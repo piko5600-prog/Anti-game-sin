@@ -152,6 +152,10 @@ button.plate{cursor:pointer;font-family:inherit}
 .figCell .slash{position:absolute;left:50%;top:14%;width:46px;height:46px;margin-left:-23px;pointer-events:none;z-index:6;
  background:linear-gradient(135deg,transparent 42%,#fff 47%,#ffe27a 52%,transparent 58%);animation:slashA .45s forwards}
 .figCell .dmg{right:-14px;top:-4px;font-size:22px;z-index:30}
+.figCell .expNum{position:absolute;left:-18px;top:-16px;color:#ffe27a;font-weight:900;font-size:14px;white-space:nowrap;-webkit-text-stroke:.6px #5b2d00;text-shadow:0 0 3px #000,1px 1px 0 #5b2d00;animation:rise 1.2s ease-out forwards;pointer-events:none;z-index:31}
+.levelUpBanner{background:linear-gradient(90deg,#7a4d00,#c9930a,#7a4d00);color:#fff8dc;border:1px solid #f2c94c;border-radius:8px;padding:6px 8px;margin-top:6px;font-weight:900;text-align:center;text-shadow:0 1px 2px #000}
+.expbar{height:7px;background:#3a2c22;border-radius:99px;overflow:hidden}.expbar>i{display:block;height:100%;background:linear-gradient(90deg,#3fb6c9,#7ee8fa)}
+.plate .plv{font-size:9px;font-weight:800;color:#ffe27a;white-space:nowrap}
 .figCell .healNum{position:absolute;right:-14px;top:-4px;color:#8dff9a;font-weight:900;font-size:19px;-webkit-text-stroke:1px #14532d;text-shadow:0 0 3px #000,2px 2px 0 #14532d,0 3px 6px rgba(0,0,0,.8);animation:rise 1.2s ease-out forwards;pointer-events:none;z-index:30}
 .segbar{position:relative;height:15px;background:rgba(8,8,8,.82);border:1px solid rgba(255,255,255,.55);border-radius:3px;overflow:hidden}
 .segbar i{position:absolute;top:0;bottom:0;display:block}
@@ -514,10 +518,33 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const ri=(a,b)=>Math.floor(rnd(a,b+1));
-function maxTroops(id){const g=G[id],st=S.gens[id];return Math.round(600+g.lead*14+st.level*120+rankOf(id)*250);}
+/* ---- 吞食天地式經驗・升級系統 ----
+   exp 為累計經驗；門檻前快後慢（參考吞食天地成長比例）：
+   Lv2=100、Lv5=600、Lv10=2,500、Lv20=12,000、Lv30=35,000、Lv50=120,000（上限） */
+const EXP_ANCHORS=[[1,0],[2,100],[3,250],[4,420],[5,600],[6,900],[7,1300],[8,1700],[9,2100],[10,2500],[12,3800],[15,6500],[20,12000],[25,21000],[30,35000],[35,52000],[40,73000],[45,95000],[50,120000]];
+const MAX_LEVEL=50;
+function expForLevel(lv){lv=Math.max(1,Math.min(MAX_LEVEL,lv));
+  for(let i=1;i<EXP_ANCHORS.length;i++){const [l1,e1]=EXP_ANCHORS[i-1],[l2,e2]=EXP_ANCHORS[i];
+    if(lv<=l2){const t=(lv-l1)/(l2-l1);return Math.round(e1+(e2-e1)*Math.pow(t,1.25));}}
+  return 120000;}
+function levelFromExp(exp){let lv=1;while(lv<MAX_LEVEL&&exp>=expForLevel(lv+1))lv++;return lv;}
+function expProgress(st){const cur=expForLevel(st.level),next=st.level>=MAX_LEVEL?cur:expForLevel(st.level+1);
+  return{cur:st.exp-cur,need:Math.max(0,next-cur),pct:st.level>=MAX_LEVEL?100:Math.min(100,(st.exp-cur)/Math.max(1,next-cur)*100)};}
+/* 能力成長：基礎值越高成長越快（強者恆強，吞食天地式）
+   每級成長 = 0.25 + 基礎/120（基礎99≈+1.08/級、基礎50≈+0.67/級、基礎30≈+0.50/級） */
+function growthPerLevel(base){return 0.25+base/120;}
+function grownStat(base,level){return Math.min(150,Math.round(base+(Math.max(1,level)-1)*growthPerLevel(base)));}
+function statGrowth(id,k,level){return grownStat(G[id][k],level||S.gens[id].level)-G[id][k];}
+/* 策略階級：Lv1-9 一階、Lv10-19 二階、Lv20-29 三階、Lv30+ 四階 */
+function stratTier(level){return level>=30?4:level>=20?3:level>=10?2:1;}
+const STRAT_NAMES={fire:["火計","大火計","猛火計","業火"],confuse:["混亂","大混亂","攪亂計","妖術混亂"],taunt:["挑撥","離間計","大離間","崩陣計"]};
+const TIER_LABEL=["","一階","二階","三階","四階"];
+function stratName(kind,level){return STRAT_NAMES[kind][stratTier(level)-1];}
+function maxTroops(id){const st=S.gens[id];return Math.round(600+grownStat(G[id].lead,st.level)*14+st.level*120+rankOf(id)*250);}
 function rankOf(id){const m=S.gens[id].merit;return m>=120?4:m>=70?3:m>=35?2:m>=15?1:0;}
-function stat(id,k){const g=G[id];let v=g[k];const eq=S.gens[id].equip;if(eq){const e=EQUIP.find(x=>x.id===eq);if(e&&e[k])v+=e[k];}return Math.min(120,v);}
-function newGenState(id){return{level:1,exp:0,merit:0,loyalty:id==="nobunaga"?100:78,equip:null,troops:0};}
+function stat(id,k){let v=grownStat(G[id][k],S.gens[id].level);const eq=S.gens[id].equip;
+  if(eq){const e=EQUIP.find(x=>x.id===eq);if(e&&e[k])v+=e[k];}return Math.min(150,v);}
+function newGenState(id){return{level:1,exp:0,expV:2,merit:0,loyalty:id==="nobunaga"?100:78,equip:null,troops:0};}
 function defaultState(){
   const gens={};GENERALS.forEach(a=>gens[a[0]]=newGenState(a[0]));
   const owners={},lords={},defs={};CITIES.forEach(c=>{owners[c.id]=c.owner;lords[c.id]=null;defs[c.id]=c.def;});
@@ -531,7 +558,13 @@ function saveAuto(){if(S)localStorage.setItem("tenka_auto",JSON.stringify(S));}
 function loadData(key){try{const d=localStorage.getItem(key);return d?JSON.parse(d):null;}catch(e){return null;}}
 function normalizeState(state){
   const d=defaultState();S=Object.assign(d,state||{});
-  GENERALS.forEach(a=>{if(!S.gens[a[0]])S.gens[a[0]]=newGenState(a[0]);});
+  GENERALS.forEach(a=>{const id=a[0];if(!S.gens[id])S.gens[id]=newGenState(id);
+    const st=S.gens[id];st.level=Math.max(1,Math.min(MAX_LEVEL,st.level||1));st.merit=st.merit||0;
+    if(st.expV!==2){/* 舊存檔：exp 為該級內進度 → 轉累計經驗，等級嚴格保留 */
+      const need=st.level>=MAX_LEVEL?0:expForLevel(st.level+1)-expForLevel(st.level);
+      st.exp=expForLevel(st.level)+Math.min(Math.max(0,st.exp||0),Math.max(0,need-1));st.expV=2;}
+    st.exp=Math.max(expForLevel(st.level),st.exp||0);
+    st.level=levelFromExp(st.exp);});
   CITIES.forEach(c=>{if(!(c.id in S.owners))S.owners[c.id]=c.owner;if(!(c.id in S.lords))S.lords[c.id]=null;if(!(c.id in S.defs))S.defs[c.id]=c.def;});
   if(!CITY[S.pos])S.pos="kiyosu";
   S.party=S.party.filter(id=>G[id]);if(!S.party.length)S.party=["nobunaga"];
@@ -652,12 +685,14 @@ function march(id){
 function randomEncounter(){
   const kinds=[["野武士隊",62],["一揆眾",55],["敵軍巡邏隊",70]];
   const k=kinds[ri(0,2)],n=ri(2,4),enemies=[];
-  for(let i=0;i<n;i++)enemies.push(genericUnit(k[0]+" "+String.fromCharCode(65+i),k[1]+ri(-8,10),S.year-1558));
+  for(let i=0;i<n;i++)enemies.push(genericUnit(k[0]+" "+String.fromCharCode(65+i),k[1]+ri(-8,10),Math.max(1,2+S.stage*2+ri(0,2))));
   startBattle(enemies,{title:"野外遭遇："+k[0],kind:"field",reward:ri(400,900)});
 }
 function genericUnit(name,base,lv){
-  return{id:"gen"+Math.random().toString(36).slice(2,8),name,faction:"敵軍",lead:base,brave:base+ri(-5,8),wis:base-5,pol:40,
-    senpo:"猛攻",eff:"dmg",traits:"",idea:"保守",amb:5,cav:0,gun:0,level:Math.max(1,lv),troops:Math.round(700+base*12+lv*80),max:Math.round(700+base*12+lv*80)};
+  lv=Math.max(1,lv||1);
+  const lead=grownStat(base,lv),mx=Math.round(700+lead*12+lv*80);
+  return{id:"gen"+Math.random().toString(36).slice(2,8),name,faction:"敵軍",lead,brave:grownStat(base+ri(-5,8),lv),wis:grownStat(base-5,lv),pol:grownStat(40,lv),
+    senpo:"猛攻",eff:"dmg",traits:"",idea:"保守",amb:5,cav:0,gun:0,level:lv,troops:mx,max:mx};
 }
 
 /* ============ 城下町 ============ */
@@ -697,6 +732,8 @@ function recruitCost(id){const g=G[id];return Math.round((g.lead+g.brave+g.wis+g
 function recruit(id){const cost=recruitCost(id);if(S.gold<cost)return;S.gold-=cost;joinParty(id);
   toast(G[id].name+" 加入織田家！");render();}
 function joinParty(id){if(!S.party.includes(id))S.party.push(id);
+  /* 新加入/登用武將一律 Lv1 起步（吞食天地式） */
+  S.gens[id].level=1;S.gens[id].exp=0;S.gens[id].expV=2;S.gens[id].merit=0;S.gens[id].equip=null;
   S.gens[id].troops=maxTroops(id);S.gens[id].loyalty=75;
   if(S.formation.length<5&&!S.formation.includes(id))S.formation.push(id);}
 function restTroops(){
@@ -721,8 +758,8 @@ function buyFood(){if(S.gold<500)return;S.gold-=500;S.food+=1000;toast("購入�
 function buyItem(id){const it=ITEMS.find(x=>x.id===id);if(S.gold<it.cost)return;S.gold-=it.cost;S.items[id]++;toast("購入"+it.name+"。");render();}
 
 /* ============ 武將 / 編成 / 存檔 ============ */
-function statBar(label,v){return `<div class="flex items-center gap-1 text-xs"><span class="w-8">${label}</span><div class="bar flex-1"><i style="width:${Math.min(100,v/120*100)}%"></i></div><b class="w-8 text-right ${v>100?"gold":""}">${v}${v>100?"▲":""}</b></div>`;}
-function genMini(id){const g=G[id];return `${portraitSVG(id,34)} <b>${g.name}</b> <span class="muted">統${stat(id,"lead")} 武${stat(id,"brave")} 智${stat(id,"wis")} 政${stat(id,"pol")}</span>`;}
+function statBar(label,v,base){return `<div class="flex items-center gap-1 text-xs"><span class="w-8">${label}</span><div class="bar flex-1"><i style="width:${Math.min(100,v/150*100)}%"></i></div><b class="w-14 text-right ${v>100?"gold":""}">${v}${v>100?"▲":""}${base!==undefined&&v>base?`<span class="muted" style="font-size:10px"> (${base}+${v-base})</span>`:""}</b></div>`;}
+function genMini(id){const g=G[id],st=S.gens[id];return `${portraitSVG(id,34)} <b>${g.name}</b> <span class="gold">Lv.${st.level}</span> <span class="muted">統${stat(id,"lead")} 武${stat(id,"brave")} 智${stat(id,"wis")} 政${stat(id,"pol")}</span>`;}
 function genCard(id){
   const g=G[id],st=S.gens[id],mx=maxTroops(id);
   const equipOpts=`<option value="">（無家寶）</option>`+S.ownedEquip.map(eid=>{const e=EQUIP.find(x=>x.id===eid);
@@ -731,16 +768,18 @@ function genCard(id){
   return `<div class="card"><div class="flex gap-2 items-start">${portraitSVG(id,72)}
     <div class="flex-1"><b class="text-base">${g.name}</b> <span class="muted">織田家臣・${RANKS[rankOf(id)]}・Lv.${st.level}</span>
     <div class="muted">戰法「${g.senpo}」・${g.traits}・主義${g.idea}・野心${g.amb}${g.cav?"・騎兵適性"+"★".repeat(g.cav):""}${g.gun?"・鐵炮適性"+"★".repeat(g.gun):""}</div>
-    <div class="text-sm">兵力 ${st.troops}/${mx}・忠誠 ${st.loyalty}${st.loyalty<40?' <span class="red font-bold">⚠️出奔警告</span>':""}・功績 ${st.merit}・經驗 ${st.exp}/${st.level*100}（距升級 ${Math.max(0,st.level*100-st.exp)}）</div></div></div>
+    <div class="text-sm">兵力 ${st.troops}/${mx}・忠誠 ${st.loyalty}${st.loyalty<40?' <span class="red font-bold">⚠️出奔警告</span>':""}・身分功績 ${st.merit}</div>
+    <div class="text-sm mt-1">⭐ Lv.${st.level}・累計經驗 ${st.exp.toLocaleString()}${st.level>=MAX_LEVEL?"（已達上限）":`・升級進度 ${expProgress(st).cur}/${expProgress(st).need}`}・策略${TIER_LABEL[stratTier(st.level)]}</div>
+    <div class="expbar mt-1"><i style="width:${expProgress(st).pct}%"></i></div></div></div>
     <div class="grid grid-cols-2 gap-x-3 gap-y-1 mt-2">
-    ${statBar("統率",stat(id,"lead"))}${statBar("武勇",stat(id,"brave"))}${statBar("智略",stat(id,"wis"))}${statBar("政務",stat(id,"pol"))}</div>
+    ${statBar("統率",stat(id,"lead"),g.lead)}${statBar("武勇",stat(id,"brave"),g.brave)}${statBar("智略",stat(id,"wis"),g.wis)}${statBar("政務",stat(id,"pol"),g.pol)}</div>
     <div class="flex items-center gap-2 mt-2"><span class="muted">家寶</span>
     <select class="flex-1" onchange="equipGen('${id}',this.value)">${equipOpts}</select></div></div>`;
 }
 function equipGen(id,eid){S.gens[id].equip=eid||null;toast(eid?G[id].name+" 裝備了家寶。":G[id].name+" 卸下家寶。");render();}
 function viewParty(){
   return `<div class="grid gap-2">${S.party.map(genCard).join("")}</div>
-  <p class="muted mt-2">忠誠受主義相性影響（信長為革新：革新派漸升、保守派漸降），任命城主與勝利可提升；低於35可能出奔。功績累積晉升身分，提升帶兵上限。</p>`;
+  <p class="muted mt-2">忠誠受主義相性影響（信長為革新：革新派漸升、保守派漸降），任命城主與勝利可提升；低於35可能出奔。功績累積晉升身分（組頭→家老），提升帶兵上限；等級則靠戰鬥指令累計經驗提升，能力與策略階級同步成長。能力括號內為（基礎+成長）。</p>`;
 }
 function viewForm(){
   return `<div class="card"><h3 class="font-black gold">出戰編成（最多5人）</h3>
@@ -768,11 +807,13 @@ function refreshStart(){const d=loadData("tenka_auto");const b=$("btnContinue");
   b.disabled=!d;b.textContent=d?`▶️ 繼續上次進度（${d.year}年${d.month}月・${CITY[d.pos].name}）`:"▶️ 繼續上次進度（無紀錄）";}
 
 /* ============ 戰鬥 ============ */
-function makeUnit(id,enemy){
+function makeUnit(id,enemy,lvOverride){
   const g=G[id],st=S.gens[id];
-  const lv=enemy?Math.max(1,S.year-1557):st.level;
-  const mx=enemy?Math.round(700+g.lead*13+lv*90):maxTroops(id);
-  return{id,name:g.name,faction:g.faction,lead:stat(id,"lead"),brave:stat(id,"brave"),wis:stat(id,"wis"),pol:g.pol,
+  const lv=enemy?Math.max(1,lvOverride||(3+S.stage*3)):st.level;
+  const mx=enemy?Math.round(700+grownStat(g.lead,lv)*13+lv*90):maxTroops(id);
+  return{id,name:g.name,faction:g.faction,
+    lead:enemy?grownStat(g.lead,lv):stat(id,"lead"),brave:enemy?grownStat(g.brave,lv):stat(id,"brave"),
+    wis:enemy?grownStat(g.wis,lv):stat(id,"wis"),pol:enemy?grownStat(g.pol,lv):stat(id,"pol"),
     senpo:g.senpo,eff:g.eff,cav:g.cav,gun:g.gun,level:lv,troops:enemy?mx:Math.max(1,st.troops),max:mx,
     buff:0,debuff:0,defend:false,confused:false,enemy:!!enemy};
 }
@@ -785,6 +826,37 @@ function damageCalc(atk,def,power){
   return Math.max(30,Math.round(d));
 }
 function stratRate(atk,def){return Math.max(0.15,Math.min(0.92,0.45+(atk.wis-def.wis)/120));}
+/* ---- 指令經驗（吞食天地式：每執行一次指令累計） ---- */
+const CMD_EXP={attack:45,cav:55,gun:55,stratOk:60,stratFail:20,senpo:65,duelWin:90,duelLose:30,defend:15,item:25,kill:80};
+function expScale(allyLv,enemyLv){return Math.max(0.5,Math.min(1.6,1+((enemyLv||allyLv)-allyLv)*0.08));}
+function gainExp(unit,amount,reason){
+  if(!unit||unit.enemy||!S.gens[unit.id]||!S.party.includes(unit.id))return 0;
+  const st=S.gens[unit.id];
+  amount=Math.max(1,Math.round(amount));
+  const oldLv=st.level,oldMax=unit.max;
+  const oldStats={lead:unit.lead,brave:unit.brave,wis:unit.wis,pol:unit.pol};
+  st.exp+=amount;
+  st.level=levelFromExp(st.exp);
+  unit.level=st.level;
+  blog(`⭐ ${unit.name} 經驗 +${amount}${reason?"（"+reason+"）":""}`);
+  if(battle&&battle.events)battle.events.push({atkId:unit.id,atkSide:"ally",tgtId:unit.id,tgtSide:"ally",
+    dmg:amount,heal:true,expText:"經驗+"+amount});
+  if(st.level>oldLv){
+    unit.lead=stat(unit.id,"lead");unit.brave=stat(unit.id,"brave");
+    unit.wis=stat(unit.id,"wis");unit.pol=stat(unit.id,"pol");
+    unit.max=maxTroops(unit.id);
+    const heal=Math.round((unit.max-oldMax)+unit.max*0.10);
+    if(unit.troops>0)unit.troops=Math.min(unit.max,unit.troops+heal);
+    const gains=["統率","武勇","智略","政務"].map((n,i)=>{
+      const k=["lead","brave","wis","pol"][i];const d=unit[k]-oldStats[k];
+      return d>0?`${n}+${d}`:"";}).filter(Boolean).join("・");
+    const tierUp=stratTier(st.level)>stratTier(oldLv)?`・策略升為${TIER_LABEL[stratTier(st.level)]}`:"";
+    const msg=`🎉 ${unit.name} 升級！Lv.${oldLv}→${st.level}${gains?"（"+gains+"）":""}・兵力上限 ${oldMax}→${unit.max}${tierUp}`;
+    blog(msg);
+    if(battle)battle.levelUpMsg=msg;
+  }
+  return amount;
+}
 function startBattle(enemies,opts){
   const allies=S.formation.filter(id=>S.gens[id].troops>0).map(id=>makeUnit(id,false));
   if(!allies.length){toast("出戰武將兵力全失，先補兵！");render();return;}
@@ -796,6 +868,7 @@ function startBattle(enemies,opts){
   renderBattle();
 }
 function blog(t){battle.log.push(t);if(battle.log.length>80)battle.log.shift();}
+function senpoScale(u){return 1+(stratTier(u.level)-1)*0.18+u.level*0.005;}
 function alive(list){return list.filter(u=>u.troops>0);}
 function curAlly(){return alive(battle.allies)[battle.idx]||null;}
 function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
@@ -812,7 +885,7 @@ function namePlate(u,side){
   if(!u)return `<div class="plate empty"></div>`;
   const active=curActor()===u&&!battle.over;
   const marks=(u.buff?"⬆️":"")+(u.debuff?"⬇️":"")+(u.confused?"😵":"")+(u.defend?"🛡️":"");
-  const inner=`<span class="pname">${active?"▶":""}${esc(u.name)}${marks}</span>
+  const inner=`<span class="pname">${active?"▶":""}${esc(u.name)}${marks}</span><span class="plv">Lv.${u.level}</span>
     <span class="pnum" data-num="${side}-${u.id}">${u.troops<=0?"敗退":Math.max(0,u.troops)}</span>`;
   const cls=`plate ${side} ${u.troops<=0?"dead":""} ${active?"active":""}`;
   if(side==="enemy"&&battle.mode&&u.troops>0&&!battle.busy)
@@ -855,21 +928,23 @@ function cmdAreaHTML(){
       <div class="retroMenu single">${menuBtn("確認","closeBattle()",{sel:true})}</div></div>`;
   const enemyTurn=actor&&actor.enemy;
   const portrait=actor?portraitSVG(actor,84):"";
-  const actorInfo=actor?`<div class="actorName">${esc(actor.name)}</div>
-    <div class="actorSub">${enemyTurn?"敵軍行動中…":battle.busy?"行動中…":"兵力 "+Math.max(0,actor.troops)}</div>`:"";
+  const actorInfo=actor?`<div class="actorName">${esc(actor.name)} <span class="gold">Lv.${actor.level}</span></div>
+    <div class="actorSub">${enemyTurn?"敵軍行動中…":battle.busy?"行動中…":"兵力 "+Math.max(0,actor.troops)}</div>
+    ${!enemyTurn&&S.gens[actor.id]?`<div class="expbar" style="width:84px;margin-top:2px"><i style="width:${expProgress(S.gens[actor.id]).pct}%"></i></div>`:""}`:"";
   let menu="";
   if(battle.view==="status"){
     menu=`<div class="retroMenu sub"><div class="subTitle">武將一覽</div>
       <div class="statusList">${battle.allies.map(u=>`<div class="statusRow ${u.troops<=0?"dead":""}">${portraitSVG(u,40)}
         <div class="statusMain"><b>${esc(u.name)}</b> <span class="muted">Lv.${u.level}・${esc(u.senpo)}</span><br>
-        <span class="muted">統${u.lead} 武${u.brave} 智${u.wis} 政${u.pol}｜兵力 ${Math.max(0,u.troops)}/${u.max}</span></div></div>`).join("")}</div>
+        <span class="muted">統${u.lead} 武${u.brave} 智${u.wis} 政${u.pol}｜兵力 ${Math.max(0,u.troops)}/${u.max}｜策略${TIER_LABEL[stratTier(u.level)]}｜經驗 ${S.gens[u.id]?S.gens[u.id].exp.toLocaleString():0}</span></div></div>`).join("")}</div>
       ${menuBtn("返回","closeView()",{sel:true})}</div>`;
   }else if(battle.view==="strat"&&a){
-    menu=`<div class="retroMenu sub"><div class="subTitle">策略（${esc(a.name)}）</div><div class="subGrid">
-      ${menuBtn("🔥 火計","chooseStrat('fire')")}
-      ${menuBtn("😵 混亂","chooseStrat('confuse')")}
-      ${menuBtn("🗣️ 挑撥","chooseStrat('taunt')")}
-      ${menuBtn("✨ 戰法「"+esc(a.senpo)+"」士氣30","useSenpo()",{disabled:battle.morale<30||battle.busy})}
+    const tier=stratTier(a.level);
+    menu=`<div class="retroMenu sub"><div class="subTitle">策略（${esc(a.name)} Lv.${a.level}・${TIER_LABEL[tier]}）</div><div class="subGrid">
+      ${menuBtn("🔥 "+stratName("fire",a.level)+"（"+TIER_LABEL[tier]+"）","chooseStrat('fire')")}
+      ${menuBtn("😵 "+stratName("confuse",a.level)+"（"+TIER_LABEL[tier]+"）","chooseStrat('confuse')")}
+      ${menuBtn("🗣️ "+stratName("taunt",a.level)+"（"+TIER_LABEL[tier]+"）","chooseStrat('taunt')")}
+      ${menuBtn("✨ 戰法「"+esc(a.senpo)+"」威力"+Math.round(senpoScale(a)*100)+"% 士氣30","useSenpo()",{disabled:battle.morale<30||battle.busy})}
       ${menuBtn("🐎 騎兵突擊","chooseMode('cav')",{disabled:!a.cav})}
       ${menuBtn("🔫 鐵炮齊射","doGun()",{disabled:!a.gun||battle.busy})}
       ${menuBtn("🤺 一騎討","chooseMode('duel')")}
@@ -916,6 +991,7 @@ function renderBattle(){
     </div>
     ${battle.opts.tutorial&&battle.turn===1&&!battle.tutorialClosed?`<div class="card !p-2 mt-2 text-sm" style="border-color:#f2c94c">🎓 <b>操作教學</b>：左下大頭像是目前行動的武將。點「攻擊」再點敵方武將；「策略」含計略與戰法（耗士氣30）；「總攻擊」全隊自動集火；「武將」查看狀態不耗回合。兵力歸零即敗退。
     <button class="btn2 w-full mt-1" onclick="battle.tutorialClosed=true;renderBattle()">知道了，開始戰鬥</button></div>`:""}
+    ${battle.levelUpMsg?`<div class="levelUpBanner">${esc(battle.levelUpMsg)}</div>`:""}
     <div class="battleCmds">${cmdAreaHTML()}</div>
     <div class="log mt-2" id="blog">${battle.log.map(t=>`<div class="logline">${esc(t)}</div>`).join("")}</div>`,"battleSheet");
   const lg=$("blog");if(lg)lg.scrollTop=lg.scrollHeight;
@@ -941,8 +1017,8 @@ async function animateEvent(ev,fast){
     if(!ev.heal){tgtEl.classList.add("shake","flash");
       const sl=document.createElement("span");sl.className="slash";tgtEl.appendChild(sl);}
     const sp=document.createElement("span");
-    sp.className=ev.heal?"healNum":"dmg";
-    sp.textContent=(ev.heal?"+":"-")+ev.dmg;
+    sp.className=ev.expText?"expNum":ev.heal?"healNum":"dmg";
+    sp.textContent=ev.expText||((ev.heal?"+":"-")+ev.dmg);
     tgtEl.appendChild(sp);
   }
   if(seg&&ev.postPct!==undefined){seg.style.transition="width .55s ease";seg.style.width=(ev.postPct/2)+"%";}
@@ -972,39 +1048,62 @@ async function clickUnit(side,id){
   const a=curAlly(),t=battle.enemies.find(u=>u.id===id);
   if(!a||!t||t.troops<=0)return;
   const mode=battle.mode;battle.mode=null;battle.actor=a;
-  if(mode==="attack")hit(a,t,1,"攻擊");
-  else if(mode==="cav"){setFx("cav");hit(a,t,1.25+a.cav*0.2,"🐎騎兵突擊");}
+  if(mode==="attack")hit(a,t,1,"攻擊",false,"attack");
+  else if(mode==="cav"){setFx("cav");hit(a,t,1.25+a.cav*0.2,"🐎騎兵突擊",false,"cav");}
   else if(mode==="duel")duel(a,t);
   else if(mode==="strat"){const k=battle.pendingStrat||"fire";battle.pendingStrat=null;applyStrat(k,a,t);}
   await afterAllyAction();
 }
-function hit(a,t,power,label,silent){
+function hit(a,t,power,label,silent,expKind){
   let p=power;
   if(battle.siege==="assault"&&!a.enemy)p*=1.15;
+  const wasAlive=t.troops>0;
   const d=damageCalc(a,t,p);t.troops-=d;
   blog(`${a.name} ${label} ${t.name}，造成 ${d} 傷害！${t.troops<=0?" 💥"+t.name+" 敗退！":""}`);
   if(t.troops<=0&&!a.enemy)battle.morale=Math.min(100,battle.morale+12);
   recordEvent(a,t,d,false);
+  if(expKind&&!a.enemy)gainExp(a,CMD_EXP[expKind]*expScale(a.level,t.level),label.replace(/^[🐎🔫💣]/,""));
+  if(wasAlive&&t.troops<=0&&!a.enemy&&t.enemy)gainExp(a,CMD_EXP.kill*expScale(a.level,t.level),"擊破"+t.name);
   if(battle.wall>0&&!a.enemy){const wd=Math.round(d*0.25);battle.wall-=wd;blog(`🏰 城防受損 ${wd}。`);}
 }
 async function doGun(){const a=curAlly();if(!a||!a.gun||battle.busy)return;battle.actor=a;battle.view=null;setFx("gun");
   blog(`🔫 ${a.name} 鐵炮齊射！敵全體受擊。`);
-  alive(battle.enemies).forEach(e=>hit(a,e,0.55+a.gun*0.18,"🔫鐵炮齊射",true));await afterAllyAction();}
+  const tg=alive(battle.enemies);tg.forEach(e=>hit(a,e,0.55+a.gun*0.18,"🔫鐵炮齊射",true));
+  if(tg.length)gainExp(a,CMD_EXP.gun*expScale(a.level,Math.max(...tg.map(e=>e.level))),"鐵炮齊射");await afterAllyAction();}
 function duel(a,t){battle.duelFx=[a,t];setFx("duel");
   const rate=0.5+(a.brave-t.brave)/80;
-  if(Math.random()<rate){const d=Math.round(t.troops*0.45+400);t.troops-=d;battle.morale=Math.min(100,battle.morale+15);
-    blog(`🤺 一騎討！${a.name} 擊退 ${t.name}，敵兵力 -${d}，我方士氣大振！`);recordEvent(a,t,d,false);}
+  if(Math.random()<rate){const wasAlive=t.troops>0;const d=Math.round(t.troops*0.45+400);t.troops-=d;battle.morale=Math.min(100,battle.morale+15);
+    blog(`🤺 一騎討！${a.name} 擊退 ${t.name}，敵兵力 -${d}，我方士氣大振！`);recordEvent(a,t,d,false);
+    gainExp(a,CMD_EXP.duelWin*expScale(a.level,t.level),"一騎討勝利");
+    if(wasAlive&&t.troops<=0)gainExp(a,CMD_EXP.kill*expScale(a.level,t.level),"擊破"+t.name);}
   else{const d=Math.round(a.troops*0.3+300);a.troops-=d;battle.morale=Math.max(0,battle.morale-10);
-    blog(`🤺 一騎討！${a.name} 不敵 ${t.name}，兵力 -${d}。`);recordEvent(t,a,d,false);}
+    blog(`🤺 一騎討！${a.name} 不敵 ${t.name}，兵力 -${d}。`);recordEvent(t,a,d,false);
+    gainExp(a,CMD_EXP.duelLose,"一騎討");}
 }
 function applyStrat(kind,a,t){
+  const tier=stratTier(a.level),nm=stratName(kind,a.level);
   const wisBonus=battle.siege==="surround"?10:0;
-  const rate=Math.min(0.95,stratRate(a,t)+wisBonus/200);
+  const rate=Math.min(0.96,stratRate(a,t)+wisBonus/200+(tier-1)*0.05);
   if(Math.random()<rate){
-    if(kind==="fire"){setFx("fire");const d=damageCalc(a,t,1.7);t.troops-=d;blog(`🔥 ${a.name} 火計成功！${t.name} 兵力 -${d}。`);recordEvent(a,t,d,false);}
-    else if(kind==="confuse"){t.confused=true;blog(`😵 ${a.name} 混亂計成功！${t.name} 陷入混亂。`);}
-    else{t.debuff+=2;blog(`🗣️ ${a.name} 挑撥成功！${t.name} 陣腳大亂（弱化）。`);}
-  }else blog(`💨 ${a.name} 計略被 ${t.name} 識破，失敗了。`);
+    if(kind==="fire"){setFx("fire");const power=[1.7,2.0,2.35,2.8][tier-1];
+      const wasAlive=t.troops>0;const d=damageCalc(a,t,power);t.troops-=d;
+      blog(`🔥 ${a.name} ${nm}成功！${t.name} 兵力 -${d}。`);recordEvent(a,t,d,false);
+      gainExp(a,CMD_EXP.stratOk*expScale(a.level,t.level),nm+"成功");
+      if(wasAlive&&t.troops<=0)gainExp(a,CMD_EXP.kill*expScale(a.level,t.level),"擊破"+t.name);
+      if(tier>=3){const others=alive(battle.enemies).filter(e=>e!==t);
+        if(others.length){const o=others[0],sd=Math.round(damageCalc(a,o,power*0.4));
+          o.troops-=sd;blog(`🔥 ${nm}火勢蔓延，${o.name} 兵力 -${sd}。`);recordEvent(a,o,sd,false);}}}
+    else if(kind==="confuse"){
+      if(tier>=4){alive(battle.enemies).forEach(e=>{if(Math.random()<rate)e.confused=true;});
+        blog(`😵 ${a.name} ${nm}成功！敵軍全體陷入混亂。`);}
+      else{t.confused=true;if(tier>=3)t.debuff+=1;
+        blog(`😵 ${a.name} ${nm}成功！${t.name} 陷入混亂${tier>=3?"並弱化":""}。`);}
+      gainExp(a,CMD_EXP.stratOk*expScale(a.level,t.level),nm+"成功");}
+    else{t.debuff+=tier+1;if(tier>=3)battle.morale=Math.min(100,battle.morale+5);
+      blog(`🗣️ ${a.name} ${nm}成功！${t.name} 陣腳大亂（弱化${tier+1}）。`);
+      gainExp(a,CMD_EXP.stratOk*expScale(a.level,t.level),nm+"成功");}
+  }else{blog(`💨 ${a.name} ${nm}被 ${t.name} 識破，失敗了。`);
+    gainExp(a,CMD_EXP.stratFail,nm+"失敗");}
 }
 async function useSenpo(){
   const a=curAlly();if(!a||battle.morale<30||battle.busy)return;
@@ -1012,20 +1111,23 @@ async function useSenpo(){
      !confirm("我方全員兵力已滿，回復戰法「"+a.senpo+"」幾乎沒有效果，仍要消耗士氣30施放嗎？"))return;
   battle.actor=a;battle.view=null;
   battle.morale-=30;
-  blog(`✨ ${a.name} 施放戰法「${a.senpo}」！`);
-  if(a.eff==="aoe"){setFx("fire");alive(battle.enemies).forEach(e=>hit(a,e,0.75,"戰法",true));}
-  else if(a.eff==="heal")alive(battle.allies).forEach(u=>{const h=Math.min(u.max-u.troops,Math.round(400+a.pol*4));u.troops+=h;blog(`💚 ${u.name} 兵力回復 ${h}。`);if(h>0)recordEvent(a,u,h,true);});
-  else if(a.eff==="buff"){alive(battle.allies).forEach(u=>u.buff+=1);battle.morale=Math.min(100,battle.morale+10);blog("⬆️ 我方全體強化，士氣上升！");}
-  else if(a.eff==="debuff"){alive(battle.enemies).forEach(u=>u.debuff+=1);blog("⬇️ 敵方全體弱化！");}
-  else{const t=alive(battle.enemies).sort((x,y)=>y.troops-x.troops)[0];if(t)hit(a,t,1.9,"戰法");}
+  const sc=senpoScale(a),tier=stratTier(a.level);
+  blog(`✨ ${a.name} 施放戰法「${a.senpo}」（威力${Math.round(sc*100)}%）！`);
+  if(a.eff==="aoe"){setFx("fire");alive(battle.enemies).forEach(e=>hit(a,e,0.75*sc,"戰法",true));}
+  else if(a.eff==="heal")alive(battle.allies).forEach(u=>{const h=Math.min(u.max-u.troops,Math.round((400+a.pol*4)*sc));u.troops+=h;blog(`💚 ${u.name} 兵力回復 ${h}。`);if(h>0)recordEvent(a,u,h,true);});
+  else if(a.eff==="buff"){alive(battle.allies).forEach(u=>u.buff+=tier>=3?2:1);battle.morale=Math.min(100,battle.morale+10);blog("⬆️ 我方全體強化，士氣上升！");}
+  else if(a.eff==="debuff"){alive(battle.enemies).forEach(u=>u.debuff+=tier>=3?2:1);blog("⬇️ 敵方全體弱化！");}
+  else{const t=alive(battle.enemies).sort((x,y)=>y.troops-x.troops)[0];if(t)hit(a,t,1.9*sc,"戰法");}
+  gainExp(a,CMD_EXP.senpo,"戰法「"+a.senpo+"」");
   await afterAllyAction();
 }
-async function doDefend(){const a=curAlly();if(!a||battle.busy)return;battle.actor=a;a.defend=true;blog(`🛡️ ${a.name} 採取防禦態勢。`);await afterAllyAction();}
+async function doDefend(){const a=curAlly();if(!a||battle.busy)return;battle.actor=a;a.defend=true;blog(`🛡️ ${a.name} 採取防禦態勢。`);gainExp(a,CMD_EXP.defend,"防禦");await afterAllyAction();}
 async function useItem(id){
   if(!S.items[id]||battle.busy)return;S.items[id]--;const a=curAlly();battle.actor=a;battle.view=null;
   if(id==="heal"){alive(battle.allies).forEach(u=>{const h=Math.min(u.max-u.troops,800);u.troops+=h;if(h>0)recordEvent(a,u,h,true);});blog("💊 使用傷藥，全隊兵力回復800。");}
   if(id==="morale"){battle.morale=Math.min(100,battle.morale+30);blog("🍶 軍酒下肚，士氣+30！");}
   if(id==="bomb"){setFx("fire");alive(battle.enemies).forEach(e=>hit(a,e,0.6,"💣焙烙玉",true));}
+  gainExp(a,CMD_EXP.item,"道具");
   await afterAllyAction();
 }
 function confirmRetreat(){if(battle.busy)return;if(confirm("確定要撤退嗎？將退回據點休整。"))retreat();}
@@ -1039,7 +1141,7 @@ async function totalAttack(){
     const targets=alive(battle.enemies);if(!targets.length)break;
     battle.actor=a;
     const t=targets.slice().sort((x,y)=>x.troops-y.troops)[0];
-    hit(a,t,1,"總攻擊");
+    hit(a,t,1,"總攻擊",false,"attack");
     renderBattle();await playEvents();
     if(checkEnd()){battle.busy=false;battle.actor=null;renderBattle();return;}
     battle.idx++;
@@ -1097,10 +1199,14 @@ function finishBattle(win,retreated){
     S.wins++;
     const expGain=battle.opts.exp||60,goldGain=battle.opts.reward||800;
     S.gold+=goldGain;
-    battle.allies.forEach(u=>{const st=S.gens[u.id];st.exp+=expGain;st.merit+=battle.opts.merit||6;
+    battle.allies.forEach(u=>{const st=S.gens[u.id];st.merit+=battle.opts.merit||6;
       st.loyalty=Math.min(100,st.loyalty+2);
-      while(st.exp>=st.level*100){st.exp-=st.level*100;st.level++;blog(`⭐ ${u.name} 升級 Lv.${st.level}！`);}});
-    blog(`🎉 勝利！獲得 ${goldGain} 金，全隊經驗 +${expGain}。`);
+      gainExp(u,expGain,"戰鬥勝利");});
+    /* 待命武將得四成經驗 */
+    S.party.filter(id=>!battle.allies.some(u=>u.id===id)).forEach(id=>{
+      const st=S.gens[id],oldLv=st.level;st.exp+=Math.round(expGain*0.4);st.level=levelFromExp(st.exp);
+      if(st.level>oldLv)blog(`🎉 ${G[id].name}（待命）升級！Lv.${oldLv}→${st.level}`);});
+    blog(`🎉 勝利！獲得 ${goldGain} 金，出戰武將經驗 +${expGain}（待命 +${Math.round(expGain*0.4)}）。`);
     // 俘虜登用
     const captives=battle.enemies.filter(e=>G[e.id]&&!S.party.includes(e.id)&&e.id!=="nobunaga");
     if(battle.opts.kind!=="story"&&captives.length&&Math.random()<0.65){const c=captives[ri(0,captives.length-1)];
@@ -1139,15 +1245,15 @@ function storyBattle(stage){
   const gate=STORY_GATE[stage];
   if(gate&&!gate.at.includes(S.pos)){toast("🧭 "+gate.hint);modal(`<h3 class="font-black gold">🧭 尚未抵達出兵地點</h3><p class="my-2">${gate.hint}</p><p class="muted">目前位置：${CITY[S.pos].name}。在地圖點相鄰城池逐步行軍前往。</p><button class="btn w-full mt-3" onclick="closeModal();render()">知道了</button>`);return;}
   if(stage===0){
-    const enemies=[makeUnit("yoshimoto",true),makeUnit("motonobu",true),genericUnit("今川本隊",66,2),genericUnit("今川先鋒",60,2)];
+    const enemies=[makeUnit("yoshimoto",true,4),makeUnit("motonobu",true,3),genericUnit("今川本隊",66,2),genericUnit("今川先鋒",60,2)];
     startBattle(enemies,{title:"桶狹間之戰",kind:"story",tutorial:true,reward:2000,exp:80,merit:10,onWin:()=>{
       S.stage=1;S.owners.sunpu="德川";
       battle.pendingStory=["桶狹間大勝！","豪雨之中，織田軍奇襲今川本陣，義元授首！\n\n尾張轉危為安，德川家康與織田結盟。接下來——攻略美濃，拿下稻葉山城（岐阜城）！\n\n（先行軍到犬山或清洲整備，再點劇情按鈕進攻岐阜；途中城池也可自由攻打。）"+settleMonths(3),
         "🎯 下一目標：行軍到犬山／清洲，攻略美濃（岐阜城）。"];
     }});
   }else if(stage===1){
-    const enemies=CITY.gifu.defenders.map(id=>makeUnit(id,true));
-    enemies.push(genericUnit("齋藤守軍",64,4));
+    const enemies=CITY.gifu.defenders.map((id,i)=>makeUnit(id,true,7-i));
+    enemies.push(genericUnit("齋藤守軍",64,5));
     startBattle(enemies,{title:"美濃攻略・岐阜城攻城戰",kind:"story",siege:"assault",wall:CITY.gifu.def,reward:3000,exp:100,merit:14,onWin:()=>{
       S.stage=2;S.owners.gifu="織田";S.defs.gifu=800;S.pos="gifu";
       const inuyamaWas=S.owners.inuyama;S.owners.inuyama="織田";
@@ -1156,7 +1262,7 @@ function storyBattle(stage){
         "🎯 下一目標：由岐阜／小谷出兵上洛，進攻京都。"];
     }});
   }else if(stage===2){
-    const enemies=[makeUnit("miyoshi3",true),makeUnit("hisahide",true),genericUnit("三好軍",70,6),genericUnit("畠山軍",64,5)];
+    const enemies=[makeUnit("miyoshi3",true,10),makeUnit("hisahide",true,9),genericUnit("三好軍",70,8),genericUnit("畠山軍",64,7)];
     startBattle(enemies,{title:"上洛・京都之戰",kind:"story",siege:"surround",wall:CITY.kyoto.def,reward:5000,exp:130,merit:18,onWin:()=>{
       S.stage=3;S.owners.kyoto="織田";S.pos="kyoto";S.chapterDone=true;
       if(!S.party.includes("mitsuhide"))joinParty("mitsuhide");
@@ -1179,9 +1285,10 @@ function siegeChoice(cityId){
 }
 function siege(cityId,mode){
   closeModal();S.pos=cityId;const c=CITY[cityId];
-  let enemies=c.defenders.filter(id=>!S.party.includes(id)).map(id=>makeUnit(id,true));
-  if(!enemies.length)enemies=[genericUnit(c.name+"守將",66,4)];
-  enemies.push(genericUnit(c.name+"守軍",62,4));
+  const siegeLv=Math.max(3,3+S.stage*2+(c.def>=750?2:c.def>=600?1:0));
+  let enemies=c.defenders.filter(id=>!S.party.includes(id)).map((id,i)=>makeUnit(id,true,siegeLv+1-i));
+  if(!enemies.length)enemies=[genericUnit(c.name+"守將",66,siegeLv)];
+  enemies.push(genericUnit(c.name+"守軍",62,Math.max(2,siegeLv-1)));
   startBattle(enemies,{title:"攻城戰・"+c.name,kind:"siege",siege:mode,wall:S.defs[cityId]||c.def,reward:1800,exp:90,merit:12,onWin:()=>{
     S.owners[cityId]="織田";S.defs[cityId]=c.def;
     S.msg=`🎉 攻陷${c.name}！威風遠播，周邊勢力為之震動。可任命城主經營。`;
