@@ -23,13 +23,19 @@ button{font-family:inherit;cursor:pointer}
 .bar{height:8px;background:#453824;border-radius:99px;overflow:hidden}.bar>i{display:block;height:100%;background:linear-gradient(90deg,#b7791f,#f2c94c)}
 .hpbar{height:10px;background:#3a2c22;border-radius:99px;overflow:hidden}.hpbar>i{display:block;height:100%;background:linear-gradient(90deg,#2e9e5b,#7ed957)}
 .hpbar.low>i{background:linear-gradient(90deg,#c0392b,#e67e22)}
-.tab{flex:1;padding:10px 2px;background:#241c14;color:#cbbd9d;border:0;border-bottom:3px solid transparent;font-weight:700}
+.tab{flex:1;padding:10px 1px;background:#241c14;color:#cbbd9d;border:0;border-bottom:3px solid transparent;font-weight:700;white-space:nowrap;font-size:.92rem}
+.stickyTop{position:sticky;top:0;z-index:40;background:#171310;padding-bottom:2px}
+.nowrap{white-space:nowrap}
+.battleCmds{position:sticky;bottom:-16px;z-index:6;background:linear-gradient(180deg,#2e2419,#1e1710);padding:8px 0 16px;margin:0 -2px}
+.unit{padding:8px!important}.unit .muted{font-size:.78rem;line-height:1.25}
 .tab.on{color:#f2c94c;border-bottom-color:#c0392b;background:#2e2318}
-.citynode{position:absolute;transform:translate(-50%,-50%);width:64px;text-align:center;background:none;border:0;color:#fff;z-index:3;padding:0}
+.citynode{position:absolute;transform:translate(-50%,-50%);width:76px;text-align:center;background:none;border:0;color:#fff;z-index:3;padding:0}
 .citynode .dot{width:34px;height:34px;margin:auto;border-radius:50%;display:grid;place-items:center;font-size:18px;border:2px solid #f2c94c;background:#5b1f16;box-shadow:0 2px 8px rgba(0,0,0,.6)}
 .citynode.own .dot{background:#8c2b1f}.citynode.neutral .dot{background:#4a4234}.citynode.enemy .dot{background:#26324a}
 .citynode.here .dot{outline:3px solid #fff;animation:pulse 1.2s infinite}
-.citynode .nm{font-size:12px;font-weight:800;text-shadow:0 1px 3px #000,0 0 6px #000;margin-top:2px;line-height:1.1}
+.citynode .nm{font-size:12px;font-weight:800;white-space:nowrap;background:rgba(10,8,5,.72);border-radius:99px;padding:1px 5px;display:inline-block;margin-top:2px;line-height:1.25}
+.citynode.adj .dot{box-shadow:0 0 0 3px rgba(242,201,76,.75),0 2px 8px rgba(0,0,0,.6)}
+@media(max-width:540px){.citynode{width:68px}.citynode .dot{width:30px;height:30px;font-size:16px}.citynode .nm{font-size:11px}.citynode .fc{display:none}.tab{font-size:.84rem}}
 .citynode .fc{font-size:10px;color:#ffe9b8;text-shadow:0 1px 3px #000}
 @keyframes pulse{50%{transform:scale(1.15)}}
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
@@ -41,7 +47,7 @@ button{font-family:inherit;cursor:pointer}
 .unit.targetable{outline:2px dashed #f2c94c}
 .unit.dead{opacity:.35;filter:grayscale(1)}
 .unit.active{outline:2px solid #7ed957}
-.log{height:130px;overflow-y:auto;background:#120e0a;border:1px solid #5c4a2e;border-radius:10px;padding:8px;font-size:.88rem;line-height:1.55}
+.log{height:104px;min-height:72px;overflow-y:auto;background:#120e0a;border:1px solid #5c4a2e;border-radius:10px;padding:8px;font-size:.88rem;line-height:1.55}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:12px}
 .sheet{background:linear-gradient(180deg,#2e2419,#1e1710);border:1px solid #c9a24d;border-radius:16px;padding:16px;width:100%;max-width:560px;margin:auto}
 .kamon{width:44px;height:44px;border-radius:50%;border:2px solid #c9a24d;display:grid;place-items:center;font-size:20px;background:#171310;flex:none}
@@ -143,18 +149,18 @@ const GENERALS=[
 ];
 const G={};GENERALS.forEach(a=>{G[a[0]]={id:a[0],name:a[1],faction:a[2],lead:a[3],brave:a[4],wis:a[5],pol:a[6],senpo:a[7],eff:a[8],traits:a[9],idea:a[10],amb:a[11],cav:a[12],gun:a[13]};});
 const CITIES=[
-{id:"kiyosu",name:"清洲城",x:56,y:60,owner:"織田",income:900,food:500,def:0,desc:"織田家本據，尾張的中心。",recruit:["nobutada","kazumasu","narimasa","tsuneoki","moriyoshi"],defenders:[]},
-{id:"atsuta",name:"熱田",x:59,y:73,owner:"織田",income:600,food:400,def:0,desc:"熱田神宮門前町，桶狹間出陣之地。",recruit:["nobukatsu"],defenders:[]},
-{id:"inuyama",name:"犬山城",x:55,y:45,owner:"織田",income:550,food:350,def:0,desc:"木曾川畔的要衝。",recruit:["nobumori"],defenders:[]},
-{id:"okazaki",name:"岡崎城",x:70,y:66,owner:"德川",income:700,food:450,def:0,desc:"盟友德川家康的居城，可休整招募。",recruit:["hanzo","yasumasa"],defenders:[],neutral:true},
-{id:"sunpu",name:"駿府城",x:86,y:60,owner:"今川",income:1100,food:700,def:900,desc:"今川家本據，東海道第一大城。",recruit:[],defenders:["ujizane","motonobu"]},
-{id:"gifu",name:"岐阜城",x:46,y:40,owner:"齋藤",income:1000,food:650,def:800,desc:"稻葉山城，美濃的要害。",recruit:["hanbei"],defenders:["tatsuoki","ittetsu","morinari"]},
-{id:"nagashima",name:"長島",x:49,y:68,owner:"一向一揆",income:650,food:500,def:600,desc:"一向一揆的據點，信徒眾多。",recruit:[],defenders:["murashige","junkei"]},
-{id:"odani",name:"小谷城",x:39,y:36,owner:"淺井",income:800,food:550,def:750,desc:"淺井長政的居城，北近江要衝。",recruit:[],defenders:["nagamasa","kagetake"]},
-{id:"ichijodani",name:"一乘谷",x:29,y:25,owner:"朝倉",income:850,food:600,def:700,desc:"朝倉家的城下町，北陸的京都。",recruit:[],defenders:["yoshikage","kagetake"]},
-{id:"kyoto",name:"京都",x:26,y:55,owner:"三好",income:1400,food:800,def:850,desc:"天下之中樞，上洛的目標。",recruit:["fujitaka","junkei","mitsuhide"],defenders:["miyoshi3","hisahide"]},
-{id:"ishiyama",name:"石山本願寺",x:18,y:70,owner:"本願寺",income:900,food:600,def:950,desc:"一向宗總本山，堅固無比。",recruit:[],defenders:["murashige","miyoshi3"]},
-{id:"sakai",name:"堺",x:16,y:85,owner:"商人自治",income:1200,food:500,def:0,desc:"自由都市，商人雲集，物資豐富。",recruit:["kanbei","murashige"],defenders:[],neutral:true}
+{id:"kiyosu",name:"清洲城",x:64,y:50,owner:"織田",income:900,food:500,def:0,desc:"織田家本據，尾張的中心。",recruit:["nobutada","kazumasu","narimasa","tsuneoki","moriyoshi"],defenders:[]},
+{id:"atsuta",name:"熱田",x:72,y:70,owner:"織田",income:600,food:400,def:0,desc:"熱田神宮門前町，桶狹間出陣之地。",recruit:["nobukatsu"],defenders:[]},
+{id:"inuyama",name:"犬山城",x:66,y:32,owner:"織田信清",income:550,food:350,def:0,desc:"木曾川畔的要衝，由織田信清據守，美濃攻略的門戶。",recruit:["nobumori"],defenders:[]},
+{id:"okazaki",name:"岡崎城",x:86,y:62,owner:"德川",income:700,food:450,def:0,desc:"盟友德川家康的居城，可休整招募。",recruit:["hanzo","yasumasa"],defenders:[],neutral:true},
+{id:"sunpu",name:"駿府城",x:90,y:36,owner:"今川",income:1100,food:700,def:900,desc:"今川家本據，東海道第一大城。",recruit:[],defenders:["ujizane","motonobu"]},
+{id:"gifu",name:"岐阜城",x:50,y:28,owner:"齋藤",income:1000,food:650,def:800,desc:"稻葉山城，美濃的要害。",recruit:["hanbei"],defenders:["tatsuoki","ittetsu","morinari"]},
+{id:"nagashima",name:"長島",x:46,y:58,owner:"一向一揆",income:650,food:500,def:600,desc:"一向一揆的據點，信徒眾多。",recruit:[],defenders:["murashige","junkei"]},
+{id:"odani",name:"小谷城",x:33,y:30,owner:"淺井",income:800,food:550,def:750,desc:"淺井長政的居城，北近江要衝。",recruit:[],defenders:["nagamasa","kagetake"]},
+{id:"ichijodani",name:"一乘谷",x:18,y:16,owner:"朝倉",income:850,food:600,def:700,desc:"朝倉家的城下町，北陸的京都。",recruit:[],defenders:["yoshikage","kagetake"]},
+{id:"kyoto",name:"京都",x:20,y:50,owner:"三好",income:1400,food:800,def:850,desc:"天下之中樞，上洛的目標。",recruit:["fujitaka","junkei","mitsuhide"],defenders:["miyoshi3","hisahide"]},
+{id:"ishiyama",name:"石山本願寺",x:11,y:70,owner:"本願寺",income:900,food:600,def:950,desc:"一向宗總本山，堅固無比。",recruit:[],defenders:["murashige","miyoshi3"]},
+{id:"sakai",name:"堺",x:24,y:88,owner:"商人自治",income:1200,food:500,def:0,desc:"自由都市，商人雲集，物資豐富。",recruit:["kanbei","murashige"],defenders:[],neutral:true}
 ];
 const EDGES=[["kiyosu","atsuta"],["kiyosu","inuyama"],["kiyosu","nagashima"],["atsuta","okazaki"],["okazaki","sunpu"],["inuyama","gifu"],["gifu","odani"],["odani","ichijodani"],["odani","kyoto"],["nagashima","kyoto"],["kyoto","ishiyama"],["ishiyama","sakai"],["inuyama","kiyosu"]];
 const CITY={};CITIES.forEach(c=>CITY[c.id]=c);
@@ -187,12 +193,23 @@ function defaultState(){
   const s={gold:6000,food:3000,year:1560,month:5,stage:0,pos:"kiyosu",party:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],
     formation:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],gens,owners,lords,defs,items:{heal:2,morale:1,bomb:0},
     ownedEquip:[],moraleBonus:0,wins:0,chapterDone:false,taxedMonth:"",msg:"今川大軍壓境尾張，決戰桶狹間的時刻到了！"};
-  s.party.forEach(id=>{gens[id].troops=600+G[id].lead*14+120;});
+  s.party.forEach(id=>{gens[id].troops=Math.round(600+G[id].lead*14+1*120+0*250);}); // 與 maxTroops 同公式（Lv1・組頭）
   return s;
 }
 function saveAuto(){if(S)localStorage.setItem("tenka_auto",JSON.stringify(S));}
 function loadData(key){try{const d=localStorage.getItem(key);return d?JSON.parse(d):null;}catch(e){return null;}}
-function startGame(state){S=state;$("startScreen").style.display="none";tab="map";render();saveAuto();}
+function normalizeState(state){
+  const d=defaultState();S=Object.assign(d,state||{});
+  GENERALS.forEach(a=>{if(!S.gens[a[0]])S.gens[a[0]]=newGenState(a[0]);});
+  CITIES.forEach(c=>{if(!(c.id in S.owners))S.owners[c.id]=c.owner;if(!(c.id in S.lords))S.lords[c.id]=null;if(!(c.id in S.defs))S.defs[c.id]=c.def;});
+  if(!CITY[S.pos])S.pos="kiyosu";
+  S.party=S.party.filter(id=>G[id]);if(!S.party.length)S.party=["nobunaga"];
+  S.formation=(S.formation||[]).filter(id=>S.party.includes(id));if(!S.formation.length)S.formation=S.party.slice(0,5);
+  S.party.forEach(id=>{const mx=maxTroops(id);S.gens[id].troops=Math.max(0,Math.min(mx,S.gens[id].troops||0));});
+  return S;
+}
+function startGame(state,loadedMsg){normalizeState(state);$("startScreen").style.display="none";closeModal();battle=null;tab="map";
+  if(loadedMsg)S.msg=loadedMsg;render();saveAuto();}
 function newGame(){
   if(loadData("tenka_auto")&&!confirm("已有自動存檔，開啟新遊戲將覆蓋自動存檔（手動槽不受影響）。確定嗎？"))return;
   startGame(defaultState());
@@ -205,12 +222,16 @@ function showLoadPanel(){
     h+=`<button class="btn2" ${d?"":"disabled"} onclick="loadSlot(${i})">存檔 ${i}：${d?`${d.year}年${d.month}月・城${Object.values(d.owners).filter(o=>o==="織田").length}座・${esc(CITY[d.pos].name)}`:"（空）"}</button>`;}
   $("loadPanel").innerHTML=h+"</div>";
 }
-function loadSlot(i){const d=loadData("tenka_slot"+i);if(d)startGame(d);}
+function loadSlot(i,fromGame){const d=loadData("tenka_slot"+i);if(!d){alert("存檔槽 "+i+" 是空的。");return;}
+  if(fromGame&&!confirm("讀取槽 "+i+"（"+d.year+"年"+d.month+"月・"+(CITY[d.pos]?CITY[d.pos].name:"")+"）？目前未存檔的進度將被取代。"))return;
+  startGame(d,"📂 已讀取存檔槽 "+i+"（"+d.year+"年"+d.month+"月），進度回復完成。");}
 function saveSlot(i){localStorage.setItem("tenka_slot"+i,JSON.stringify(S));toast("已存入存檔 "+i);render();}
 function toast(t){S.msg=t;const el=$("msgbar");if(el)el.textContent=t;saveAuto();}
 function modal(html){$("modalRoot").innerHTML=`<div class="modal"><div class="sheet">${html}</div></div>`;}
 function closeModal(){$("modalRoot").innerHTML="";}
-function storyModal(title,text){modal(`<h2 class="text-xl font-black gold mb-2">${esc(title)}</h2><p style="white-space:pre-line" class="leading-relaxed">${esc(text)}</p><button class="btn w-full mt-4" onclick="closeModal()">繼續</button>`);}
+let storyNextMsg="";
+function storyModal(title,text,nextMsg){storyNextMsg=nextMsg||"";modal(`<h2 class="text-xl font-black gold mb-2">${esc(title)}</h2><p style="white-space:pre-line" class="leading-relaxed">${esc(text)}</p><button class="btn w-full mt-4" onclick="closeStory()">繼續</button>`);}
+function closeStory(){closeModal();if(S&&storyNextMsg){S.msg=storyNextMsg;storyNextMsg="";saveAuto();render();}}
 
 /* ============ 時間與收入 ============ */
 function advanceMonth(){
@@ -234,7 +255,7 @@ function render(){
   if(!S)return;
   const cityCount=Object.values(S.owners).filter(o=>o==="織田").length;
   const stageNames=["桶狹間之戰","美濃攻略","上洛","第一章完結・自由遊玩"];
-  let h=`<header class="pt-3">
+  let h=`<header class="pt-3 stickyTop">
     <div class="flex items-center gap-2"><div class="kamon">🍈</div>
       <div class="flex-1"><div class="font-black text-lg gold leading-tight">信長野望之吞食天地</div>
       <div class="muted">${S.year}年${S.month}月・第一章：${stageNames[Math.min(S.stage,3)]}</div></div>
@@ -258,7 +279,7 @@ function viewMap(){
     return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#a98c54" stroke-width="0.7" stroke-dasharray="2 1.4" opacity="0.8"/>`;}).join("");
   const nodes=CITIES.map(c=>{const own=S.owners[c.id]==="織田",neu=c.neutral&&!own;
     const adj=neighbors(S.pos).includes(c.id);
-    return `<button class="citynode ${own?"own":neu?"neutral":"enemy"} ${S.pos===c.id?"here":""}" style="left:${c.x}%;top:${c.y}%" onclick="clickCity('${c.id}')" aria-label="${c.name}">
+    return `<button class="citynode ${own?"own":neu?"neutral":"enemy"} ${S.pos===c.id?"here":""} ${adj?"adj":""}" style="left:${c.x}%;top:${c.y}%" onclick="clickCity('${c.id}')" aria-label="${c.name}">
       <div class="dot">${own?"🏯":neu?"🏘️":"⚔️"}</div><div class="nm">${c.name}</div><div class="fc">${esc(S.owners[c.id])}${adj?"・可行軍":""}</div></button>`;}).join("");
   let story="";
   if(S.stage===0)story=`<button class="btn w-full" onclick="storyBattle(0)">⚔️ 劇情：桶狹間之戰（迎擊今川義元）</button>`;
@@ -325,12 +346,11 @@ function viewCity(){
       <button class="btn" onclick="appointLord()">任命</button></div>
       <button class="btn2 w-full mt-2" onclick="collectTax()">💰 徵收臨時稅（每月一次，忠誠微降）</button></div>`;
   }
-  if(recruitable.length){
-    h+=`<div class="card mt-3"><h3 class="font-black gold">🍺 酒館・在野武將</h3><div class="grid gap-2 mt-2">`+
-      recruitable.map(id=>{const g=G[id],cost=recruitCost(id);
-        return `<div class="flex items-center gap-2"><div class="flex-1">${genMini(id)}<div class="muted">${g.traits}・主義${g.idea}</div></div>
-        <button class="btn" ${S.gold<cost?"disabled":""} onclick="recruit('${id}')">登用 ${cost}金</button></div>`;}).join("")+"</div></div>";
-  }
+  h+=`<div class="card mt-3"><h3 class="font-black gold">🍺 酒館・在野武將</h3>`+
+    (recruitable.length?`<div class="grid gap-2 mt-2">`+recruitable.map(id=>{const g=G[id],cost=recruitCost(id);
+        return `<div class="flex items-center gap-2"><div class="flex-1">${genMini(id)}<div class="muted">${g.traits}・主義${g.idea}・現屬${g.faction}</div></div>
+        <button class="btn" ${S.gold<cost?"disabled":""} onclick="recruit('${id}')">登用 ${cost}金</button></div>`;}).join("")+"</div>"
+      :`<p class="muted mt-1">本城酒館目前沒有可登用的在野武將（已登用者會顯示為織田家臣）。</p>`)+"</div>";
   h+=`<div class="card mt-3"><h3 class="font-black gold">🔨 鍛冶屋・家寶</h3><div class="grid gap-2 mt-2">`+
     EQUIP.map(e=>{const owned=S.ownedEquip.includes(e.id);
       return `<div class="flex items-center gap-2"><div class="flex-1"><b>${e.name}</b> <span class="muted">${e.desc}</span></div>
@@ -370,7 +390,7 @@ function buyFood(){if(S.gold<500)return;S.gold-=500;S.food+=1000;toast("購入�
 function buyItem(id){const it=ITEMS.find(x=>x.id===id);if(S.gold<it.cost)return;S.gold-=it.cost;S.items[id]++;toast("購入"+it.name+"。");render();}
 
 /* ============ 武將 / 編成 / 存檔 ============ */
-function statBar(label,v){return `<div class="flex items-center gap-1 text-xs"><span class="w-8">${label}</span><div class="bar flex-1"><i style="width:${Math.min(100,v)}%"></i></div><b class="w-7 text-right">${v}</b></div>`;}
+function statBar(label,v){return `<div class="flex items-center gap-1 text-xs"><span class="w-8">${label}</span><div class="bar flex-1"><i style="width:${Math.min(100,v/120*100)}%"></i></div><b class="w-8 text-right ${v>100?"gold":""}">${v}${v>100?"▲":""}</b></div>`;}
 function genMini(id){const g=G[id];return `<b>${g.name}</b> <span class="muted">統${stat(id,"lead")} 武${stat(id,"brave")} 智${stat(id,"wis")} 政${stat(id,"pol")}</span>`;}
 function genCard(id){
   const g=G[id],st=S.gens[id],mx=maxTroops(id);
@@ -378,9 +398,9 @@ function genCard(id){
     const usedBy=S.party.find(p=>p!==id&&S.gens[p].equip===eid);
     return `<option value="${eid}" ${st.equip===eid?"selected":""} ${usedBy?"disabled":""}>${e.name}${usedBy?"（"+G[usedBy].name+"裝備中）":""}</option>`;}).join("");
   return `<div class="card"><div class="flex gap-2 items-start"><div class="kamon">${g.name[0]}</div>
-    <div class="flex-1"><b class="text-base">${g.name}</b> <span class="muted">${g.faction}・${RANKS[rankOf(id)]}・Lv.${st.level}</span>
+    <div class="flex-1"><b class="text-base">${g.name}</b> <span class="muted">織田家臣・${RANKS[rankOf(id)]}・Lv.${st.level}</span>
     <div class="muted">戰法「${g.senpo}」・${g.traits}・主義${g.idea}・野心${g.amb}${g.cav?"・騎兵適性"+"★".repeat(g.cav):""}${g.gun?"・鐵炮適性"+"★".repeat(g.gun):""}</div>
-    <div class="text-sm">兵力 ${st.troops}/${mx}・忠誠 ${st.loyalty}${st.loyalty<40?' <span class="red font-bold">⚠️出奔警告</span>':""}・功績 ${st.merit}・經驗 ${st.exp}</div></div></div>
+    <div class="text-sm">兵力 ${st.troops}/${mx}・忠誠 ${st.loyalty}${st.loyalty<40?' <span class="red font-bold">⚠️出奔警告</span>':""}・功績 ${st.merit}・經驗 ${st.exp}/${st.level*100}（距升級 ${Math.max(0,st.level*100-st.exp)}）</div></div></div>
     <div class="grid grid-cols-2 gap-x-3 gap-y-1 mt-2">
     ${statBar("統率",stat(id,"lead"))}${statBar("武勇",stat(id,"brave"))}${statBar("智略",stat(id,"wis"))}${statBar("政務",stat(id,"pol"))}</div>
     <div class="flex items-center gap-2 mt-2"><span class="muted">家寶</span>
@@ -395,7 +415,7 @@ function viewForm(){
   return `<div class="card"><h3 class="font-black gold">出戰編成（最多5人）</h3>
   <p class="muted my-1">點選切換出戰／待命。第一位為主將。</p><div class="grid gap-2 mt-2">`+
   S.party.map(id=>{const on=S.formation.includes(id);
-    return `<button class="btn2 text-left" onclick="toggleForm('${id}')">${on?"⚔️ 出戰":"💤 待命"}　${genMini(id)}　<span class="muted">兵力${S.gens[id].troops}</span></button>`;}).join("")+
+    return `<button class="btn2 text-left" onclick="toggleForm('${id}')">${on?"⚔️ 出戰":"💤 待命"}　${genMini(id)}　<span class="muted nowrap">兵力 ${S.gens[id].troops}/${maxTroops(id)}</span></button>`;}).join("")+
   `</div><p class="mt-2">目前出戰：<b>${S.formation.map(id=>G[id].name).join("、")||"（無）"}</b></p></div>`;
 }
 function toggleForm(id){
@@ -408,7 +428,7 @@ function viewSave(){
   let h=`<div class="card"><h3 class="font-black gold">存檔</h3><p class="muted my-1">自動存檔會在每次行動後更新；手動槽共3格。</p><div class="grid gap-2 mt-2">`;
   for(let i=1;i<=3;i++){const d=loadData("tenka_slot"+i);
     h+=`<div class="flex gap-2"><button class="btn flex-1" onclick="saveSlot(${i})">存入槽 ${i}</button>
-    <button class="btn2 flex-1" ${d?"":"disabled"} onclick="if(confirm('讀取槽${i}？目前進度將被取代。'))loadSlot(${i})">讀取槽 ${i}${d?`（${d.year}年${d.month}月）`:"（空）"}</button></div>`;}
+    <button class="btn2 flex-1" ${d?"":"disabled"} onclick="loadSlot(${i},true)">讀取槽 ${i}${d?`（${d.year}年${d.month}月）`:"（空）"}</button></div>`;}
   h+=`</div><button class="btn2 w-full mt-3" onclick="backToTitle()">🏠 回到標題畫面</button></div>`;
   return h;
 }
@@ -451,12 +471,12 @@ function unitCard(u,side){
   const pct=Math.max(0,Math.round(u.troops/u.max*100));
   const targetable=battle.mode&&side==="enemy"&&u.troops>0;
   const active=side==="ally"&&curAlly()===u&&!battle.over;
-  return `<button class="card unit ${u.troops<=0?"dead":""} ${targetable?"targetable":""} ${active?"active":""}" id="unit-${u.id}"
+  return `<button class="card unit ${u.troops<=0?"dead":""} ${targetable?"targetable":""} ${active?"active":""}" id="unit-${u.id}" ${u.troops<=0?"disabled":""}
     onclick="clickUnit('${side}','${u.id}')">
     <div class="flex justify-between gap-1"><b>${u.name}</b><span class="muted">Lv.${u.level}</span></div>
     <div class="muted">統${u.lead} 武${u.brave} 智${u.wis}${u.buff?" ⬆️":""}${u.debuff?" ⬇️":""}${u.confused?" 😵混亂":""}${u.defend?" 🛡️防禦":""}</div>
     <div class="hpbar ${pct<30?"low":""} my-1"><i style="width:${pct}%"></i></div>
-    <div class="text-sm">兵力 ${Math.max(0,u.troops)} / ${u.max}</div></button>`;
+    <div class="text-sm nowrap">兵力 ${Math.max(0,u.troops)} / ${u.max}${u.troops<=0?"（敗退）":""}</div></button>`;
 }
 function renderBattle(){
   const a=curAlly();
@@ -470,7 +490,7 @@ function renderBattle(){
     <button class="btn2" onclick="chooseMode('strat')">🔥 計略</button>
     <button class="btn2" onclick="chooseMode('duel')">🤺 一騎討</button>
     <button class="btn2" ${a.cav?"":"disabled"} onclick="chooseMode('cav')">🐎 騎兵突擊</button>
-    <button class="btn2" ${a.gun?"":"disabled"} onclick="chooseMode('gun')">🔫 鐵炮齊射</button>
+    <button class="btn2" ${a.gun?"":"disabled"} onclick="doGun()">🔫 鐵炮齊射</button>
     <button class="btn2" onclick="doDefend()">🛡️ 防禦</button>
     <button class="btn2" onclick="itemMenu()">🧺 道具</button>
     <button class="btn2" onclick="retreat()">🏃 撤退</button></div>`;
@@ -479,8 +499,10 @@ function renderBattle(){
     ${battle.wallMax?`<div class="my-1 text-sm">🏰 城防耐久 ${Math.max(0,battle.wall)}/${battle.wallMax}<div class="hpbar"><i style="width:${Math.max(0,battle.wall/battle.wallMax*100)}%"></i></div></div>`:""}
     <div class="grid grid-cols-2 gap-2 my-2"><div><div class="font-bold red mb-1">敵軍</div><div class="grid gap-2">${battle.enemies.map(u=>unitCard(u,"enemy")).join("")}</div></div>
     <div><div class="font-bold gold mb-1">織田軍</div><div class="grid gap-2">${battle.allies.map(u=>unitCard(u,"ally")).join("")}</div></div></div>
-    <div class="log" id="blog">${battle.log.map(esc).join("<br>")}</div>
-    <div class="mt-2 grid gap-2">${cmds}</div>`);
+    ${battle.opts.tutorial&&battle.turn===1&&!battle.tutorialClosed?`<div class="card !p-2 mt-2 text-sm" style="border-color:#f2c94c">🎓 <b>操作教學</b>：每位武將輪流下指令。先點「⚔️ 攻擊」再點敵方武將；「✨ 戰法」耗士氣30；「🔥 計略」智略越高越易成功；「🛡️ 防禦」減傷；全員行動後換敵軍回合。兵力歸零即敗退。
+    <button class="btn2 w-full mt-1" onclick="battle.tutorialClosed=true;renderBattle()">知道了，開始戰鬥</button></div>`:""}
+    <div class="log mt-2" id="blog">${battle.log.map(esc).join("<br>")}</div>
+    <div class="battleCmds grid gap-2">${cmds}</div>`);
   const lg=$("blog");if(lg)lg.scrollTop=lg.scrollHeight;
 }
 function fx(id,dmg){
@@ -495,7 +517,6 @@ function clickUnit(side,id){
   const mode=battle.mode;battle.mode=null;
   if(mode==="attack")hit(a,t,1,"攻擊");
   else if(mode==="cav")hit(a,t,1.25+a.cav*0.2,"🐎騎兵突擊");
-  else if(mode==="gun"){alive(battle.enemies).forEach(e=>hit(a,e,0.55+a.gun*0.18,"🔫鐵炮齊射",true));}
   else if(mode==="duel")duel(a,t);
   else if(mode==="strat")stratMenu(a,t);
   if(mode!=="strat")afterAllyAction();
@@ -509,6 +530,8 @@ function hit(a,t,power,label,silent){
   setTimeout(()=>fx(t.id,d),30);
   if(battle.wall>0&&!a.enemy){const wd=Math.round(d*0.25);battle.wall-=wd;blog(`🏰 城防受損 ${wd}。`);}
 }
+function doGun(){const a=curAlly();if(!a||!a.gun)return;blog(`🔫 ${a.name} 鐵炮齊射！敵全體受擊。`);
+  alive(battle.enemies).forEach(e=>hit(a,e,0.55+a.gun*0.18,"🔫鐵炮齊射",true));afterAllyAction();}
 function duel(a,t){
   const rate=0.5+(a.brave-t.brave)/80;
   if(Math.random()<rate){const d=Math.round(t.troops*0.45+400);t.troops-=d;battle.morale=Math.min(100,battle.morale+15);
@@ -529,14 +552,17 @@ function doStrat(kind,tid){
   const wisBonus=battle.siege==="surround"?10:0;
   const rate=Math.min(0.95,stratRate(a,t)+wisBonus/200);
   if(Math.random()<rate){
-    if(kind==="fire"){const d=Math.round(500+a.wis*9*rnd(0.85,1.2));t.troops-=d;blog(`🔥 ${a.name} 火計成功！${t.name} 兵力 -${d}。`);setTimeout(()=>fx(t.id,d),30);}
+    if(kind==="fire"){const d=damageCalc(a,t,1.7);t.troops-=d;blog(`🔥 ${a.name} 火計成功！${t.name} 兵力 -${d}。`);setTimeout(()=>fx(t.id,d),30);}
     else if(kind==="confuse"){t.confused=true;blog(`😵 ${a.name} 混亂計成功！${t.name} 陷入混亂。`);}
     else{t.debuff+=2;blog(`🗣️ ${a.name} 挑撥成功！${t.name} 陣腳大亂（弱化）。`);}
   }else blog(`💨 ${a.name} 計略被 ${t.name} 識破，失敗了。`);
   afterAllyAction();
 }
 function useSenpo(){
-  const a=curAlly();if(battle.morale<30)return;battle.morale-=30;
+  const a=curAlly();if(battle.morale<30)return;
+  if(a.eff==="heal"&&alive(battle.allies).every(u=>u.troops>=u.max)&&
+     !confirm("我方全員兵力已滿，回復戰法「"+a.senpo+"」幾乎沒有效果，仍要消耗士氣30施放嗎？"))return;
+  battle.morale-=30;
   blog(`✨ ${a.name} 施放戰法「${a.senpo}」！`);
   if(a.eff==="aoe")alive(battle.enemies).forEach(e=>hit(a,e,0.75,"戰法",true));
   else if(a.eff==="heal")alive(battle.allies).forEach(u=>{const h=Math.round(400+a.pol*4);u.troops=Math.min(u.max,u.troops+h);blog(`💚 ${u.name} 兵力回復 ${h}。`);});
@@ -615,12 +641,13 @@ function finishBattle(win,retreated){
     S.pos="kiyosu";
     S.party.forEach(id=>{if(S.gens[id].troops<200)S.gens[id].troops=200;});
   }
+  S.msg=win?`🎉 ${battle.opts.title} 勝利！`:`${battle.opts.title} ${retreated?"撤退":"敗北"}，退回清洲休整。`;
   saveAuto();
 }
 function closeBattle(){
   const cap=battle.capture,win=battle.win,pending=battle.pendingStory;
   battle=null;closeModal();tab="map";render();
-  if(win&&pending){storyModal(pending[0],pending[1]);return;}
+  if(win&&pending){storyModal(pending[0],pending[1],pending[2]||"");return;}
   if(win&&cap&&!S.party.includes(cap)){
     modal(`<h3 class="font-black gold">俘虜登用</h3><p class="my-2">${genMini(cap)}<br><span class="muted">${G[cap].traits}</span></p>
     <div class="grid gap-2"><button class="btn" onclick="joinParty('${cap}');closeModal();toast('${G[cap].name} 加入織田家！');render();">🙇 登用 ${G[cap].name}</button>
@@ -629,32 +656,45 @@ function closeBattle(){
 }
 
 /* ============ 劇情與攻城 ============ */
+function settleMonths(n){
+  let gold=0,food=0,left=[];
+  for(let i=0;i<n;i++){const r=advanceMonth();gold+=r.gold;food+=r.food;left=left.concat(r.left);}
+  return `\n\n【期間結算】推進 ${n} 個月（現為 ${S.year}年${S.month}月）：城池收入 金 +${gold.toLocaleString()}・糧 +${food.toLocaleString()}。`+
+    (left.length?` ⚠️ ${left.map(x=>G[x].name).join("、")}出奔。`:"");
+}
+const STORY_GATE=[{at:["atsuta","kiyosu","okazaki"],hint:"桶狹間在大高・熱田附近，請先行軍到熱田（或清洲、岡崎）再出戰。"},
+  {at:["inuyama","kiyosu"],hint:"美濃攻略需由犬山或清洲出兵，請先行軍到犬山城（或清洲城）。"},
+  {at:["gifu","odani","nagashima"],hint:"上洛需由岐阜・小谷一帶出兵，請先行軍到岐阜城（或小谷、長島）。"}];
 function storyBattle(stage){
+  const gate=STORY_GATE[stage];
+  if(gate&&!gate.at.includes(S.pos)){toast("🧭 "+gate.hint);modal(`<h3 class="font-black gold">🧭 尚未抵達出兵地點</h3><p class="my-2">${gate.hint}</p><p class="muted">目前位置：${CITY[S.pos].name}。在地圖點相鄰城池逐步行軍前往。</p><button class="btn w-full mt-3" onclick="closeModal();render()">知道了</button>`);return;}
   if(stage===0){
     const enemies=[makeUnit("yoshimoto",true),makeUnit("motonobu",true),genericUnit("今川本隊",66,2),genericUnit("今川先鋒",60,2)];
-    startBattle(enemies,{title:"桶狹間之戰",kind:"story",reward:2000,exp:80,merit:10,onWin:()=>{
-      S.stage=1;S.owners.sunpu="德川";S.year=Math.max(S.year,1560);
-      battle.pendingStory=["桶狹間大勝！","豪雨之中，織田軍奇襲今川本陣，義元授首！\n\n尾張轉危為安，德川家康與織田結盟。接下來——攻略美濃，拿下稻葉山城（岐阜城）！\n\n（可先招募整備，再點劇情按鈕進攻岐阜；途中城池也可自由攻打。）"];
+    startBattle(enemies,{title:"桶狹間之戰",kind:"story",tutorial:true,reward:2000,exp:80,merit:10,onWin:()=>{
+      S.stage=1;S.owners.sunpu="德川";
+      battle.pendingStory=["桶狹間大勝！","豪雨之中，織田軍奇襲今川本陣，義元授首！\n\n尾張轉危為安，德川家康與織田結盟。接下來——攻略美濃，拿下稻葉山城（岐阜城）！\n\n（先行軍到犬山或清洲整備，再點劇情按鈕進攻岐阜；途中城池也可自由攻打。）"+settleMonths(3),
+        "🎯 下一目標：行軍到犬山／清洲，攻略美濃（岐阜城）。"];
     }});
   }else if(stage===1){
-    S.pos="gifu";
     const enemies=CITY.gifu.defenders.map(id=>makeUnit(id,true));
     enemies.push(genericUnit("齋藤守軍",64,4));
     startBattle(enemies,{title:"美濃攻略・岐阜城攻城戰",kind:"story",siege:"assault",wall:CITY.gifu.def,reward:3000,exp:100,merit:14,onWin:()=>{
-      S.stage=2;S.owners.gifu="織田";S.defs.gifu=800;S.year=Math.max(S.year,1567);
+      S.stage=2;S.owners.gifu="織田";S.defs.gifu=800;S.pos="gifu";
+      const inuyamaWas=S.owners.inuyama;S.owners.inuyama="織田";
       if(!S.party.includes("hanbei")){joinParty("hanbei");}
-      battle.pendingStory=["美濃平定！","稻葉山城陷落，信長將此地改名「岐阜」，取周文王起於岐山之意。\n\n軍師竹中半兵衛加入織田家。\n\n「天下布武」——下一步，上洛！進攻京都，擊退三好三人眾。"];
+      battle.pendingStory=["美濃平定！","稻葉山城陷落，信長將此地改名「岐阜」，取周文王起於岐山之意。\n\n犬山城亦由"+inuyamaWas+"轉歸織田直轄，尾張與美濃連成一氣。\n\n軍師竹中半兵衛加入織田家。\n\n「天下布武」——下一步，上洛！由岐阜或小谷一帶出兵，進攻京都，擊退三好三人眾。"+settleMonths(3),
+        "🎯 下一目標：由岐阜／小谷出兵上洛，進攻京都。"];
     }});
   }else if(stage===2){
-    S.pos="kyoto";
     const enemies=[makeUnit("miyoshi3",true),makeUnit("hisahide",true),genericUnit("三好軍",70,6),genericUnit("畠山軍",64,5)];
     startBattle(enemies,{title:"上洛・京都之戰",kind:"story",siege:"surround",wall:CITY.kyoto.def,reward:5000,exp:130,merit:18,onWin:()=>{
-      S.stage=3;S.owners.kyoto="織田";S.year=Math.max(S.year,1568);S.chapterDone=true;
+      S.stage=3;S.owners.kyoto="織田";S.pos="kyoto";S.chapterDone=true;
       if(!S.party.includes("mitsuhide"))joinParty("mitsuhide");
       if(!S.party.includes("fujitaka"))joinParty("fujitaka");
       const cities=Object.values(S.owners).filter(o=>o==="織田").length;
       battle.pendingStory=["🏆 第一章完結：上洛成功！",
-        `1568年，信長奉足利義昭上洛，天下布武邁出決定性一步。\n\n明智光秀、細川藤孝加入織田家。\n\n【成績】勝利 ${S.wins} 場・勢力城池 ${cities} 座・家臣 ${S.party.length} 人・金 ${S.gold.toLocaleString()}\n\n第一章完結！可繼續自由遊玩：攻打小谷、一乘谷、石山、駿府等城，招募群雄。第二章「姊川・長篠」敬請期待。`];
+        `信長奉足利義昭上洛，天下布武邁出決定性一步。\n\n明智光秀、細川藤孝加入織田家。\n\n【成績】勝利 ${S.wins} 場・勢力城池 ${cities} 座・家臣 ${S.party.length} 人・金 ${S.gold.toLocaleString()}\n\n第一章完結！可繼續自由遊玩：攻打小谷、一乘谷、石山、駿府等城，招募群雄。第二章「姊川・長篠」敬請期待。`+settleMonths(3),
+        "🏆 第一章完結，可自由遊玩擴張勢力。"];
     }});
   }
 }
