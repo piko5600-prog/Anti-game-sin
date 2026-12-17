@@ -344,6 +344,13 @@ const GENERALS=[
 ["terumoto","毛利輝元","毛利",74,66,78,84,"三矢之訓","buff","政務","保守",8,0,1],
 ["takanobu","龍造寺隆信","龍造寺",88,90,76,72,"肥前熊","dmg","血氣","保守",10,1,1]
 ];
+const UNLOCK_STAGE={kazumasu:0,narimasa:0,tsuneoki:0,moriyoshi:0,nobumori:0,nobutada:0,nobukatsu:0,kanbei:0,murashige:0,junkei:0,hanzo:0,yasumasa:0,
+yoshimoto:1,ujizane:1,motonobu:1,ieyasu:1,tadakatsu:1,
+dosan:2,yoshitatsu:2,tatsuoki:2,ittetsu:2,morinari:2,hanbei:2,nagamasa:2,yoshikage:2,kagetake:2};
+const STAGE_NAMES=["開局","桶狹間之戰通過後","美濃攻略完成後","上洛・第一章完成後"];
+function unlockStage(id){return UNLOCK_STAGE[id]!==undefined?UNLOCK_STAGE[id]:3;}
+function recruitableHere(){return Object.keys(G).filter(id=>id!=="nobunaga"&&!S.party.includes(id)&&unlockStage(id)<=S.stage);}
+function lockedGenerals(){return Object.keys(G).filter(id=>id!=="nobunaga"&&!S.party.includes(id)&&unlockStage(id)>S.stage);}
 const G={};GENERALS.forEach(a=>{G[a[0]]={id:a[0],name:a[1],faction:a[2],lead:a[3],brave:a[4],wis:a[5],pol:a[6],senpo:a[7],eff:a[8],traits:a[9],idea:a[10],amb:a[11],cav:a[12],gun:a[13]};});
 const CITIES=[
 {id:"kiyosu",name:"清洲城",x:64,y:50,owner:"織田",income:900,food:500,def:0,desc:"織田家本據，尾張的中心。",recruit:["nobutada","kazumasu","narimasa","tsuneoki","moriyoshi"],defenders:[]},
@@ -761,7 +768,7 @@ function restCost(){return Math.ceil(troopsNeed()*0.5);}
 function cityKind(c){return S.owners[c.id]==="織田"?"own":(c.neutral?"neutral":"enemy");}
 function townTiles(){
   const c=CITY[S.pos],kind=cityKind(c),own=kind==="own",enemy=kind==="enemy";
-  const recruitable=c.recruit.filter(id=>!S.party.includes(id));
+  const recruitable=recruitableHere();
   const unownedEquip=EQUIP.filter(e=>!S.ownedEquip.includes(e.id));
   const need=troopsNeed(),rc=restCost();
   const taxed=S.taxedMonth===S.year+"-"+S.month;
@@ -891,15 +898,17 @@ function townPanelHTML(key){
       <button class="btn w-full mt-3" ${S.gold<200?"disabled":""} onclick="innRest()">🍶 住宿一晚（200 金）${S.gold<200?"・金錢不足":""}</button>`;
   }
   if(key==="tavern"){
-    const recruitable=c.recruit.filter(id=>!S.party.includes(id));
-    if(!recruitable.length)return `<p class="leading-relaxed">🍺 本城酒館目前沒有可登用的在野武將。</p>
-      <p class="muted mt-2">已登用的武將會顯示為織田家臣；到其他城池的酒館或許能遇見群雄。</p>`;
-    return `<p class="muted mb-2">在野武將在此飲酒，支付登用金即可招入織田家（Lv1 起步培養）。</p>
+    const recruitable=recruitableHere();
+    const locked=lockedGenerals();
+    const lockedHTML=locked.length?`<h4 class="font-black gold mt-3 mb-2">🔒 尚未登場（通過特定關卡後可登用）</h4><div class="grid gap-1">${[1,2,3].filter(st=>st>S.stage).map(st=>{const names=locked.filter(id=>unlockStage(id)===st).map(id=>G[id].name).join("、");return names?`<p class="muted">【${STAGE_NAMES[st]}】${names}</p>`:"";}).join("")}</div>`:"";
+    if(!recruitable.length)return `<p class="leading-relaxed">🍺 目前沒有可登用的武將。</p>
+      <p class="muted mt-2">通過劇情關卡後，更多武將會來到酒館等待登用。</p>${lockedHTML}`;
+    return `<p class="muted mb-2">通過劇情關卡後登場的武將會雲集各地酒館，支付登用金即可招入織田家（Lv1 起步培養）。</p>
       <div class="grid gap-2">${recruitable.map(id=>{const g=G[id],cost=recruitCost(id);
         return `<div class="townRow">${portraitSVG(id,52)}<div class="flex-1"><b>${g.name}</b> <span class="muted">現屬${g.faction}</span>
           <div class="muted">統${g.lead} 武${g.brave} 智${g.wis} 政${g.pol}・戰法「${g.senpo}」</div>
           <div class="muted">${g.traits}・主義${g.idea}・野心${g.amb}</div></div>
-          <button class="btn" ${S.gold<cost?"disabled":""} onclick="recruit('${id}')">登用<br>${cost.toLocaleString()}金</button></div>`;}).join("")}</div>`;
+          <button class="btn" ${S.gold<cost?"disabled":""} onclick="recruit('${id}')">登用<br>${cost.toLocaleString()}金</button></div>`;}).join("")}</div>${lockedHTML}`;
   }
   if(key==="smith"){
     return `<p class="muted mb-2">家寶購入後到「武將」頁裝備，提升武將能力。</p>
@@ -933,7 +942,7 @@ function townPanelHTML(key){
   }
   if(key==="info"){
     const defs=c.defenders.filter(id=>!S.party.includes(id));
-    const recruitable=c.recruit.filter(id=>!S.party.includes(id));
+    const recruitable=recruitableHere();
     return `<p class="leading-relaxed">${esc(c.desc)}</p>
       <div class="grid gap-2 mt-3">
       <div class="townRow"><div class="flex-1">勢力</div><b>${esc(S.owners[c.id])}</b></div>
