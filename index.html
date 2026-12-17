@@ -47,7 +47,7 @@ button{font-family:inherit;cursor:pointer}
 .unit.targetable{outline:2px dashed #f2c94c}
 .unit.dead{opacity:.35;filter:grayscale(1)}
 .unit.active{outline:2px solid #7ed957}
-.log{height:102px;overflow-y:auto;background:#120e0a;border:1px solid #5c4a2e;border-radius:10px;padding:9px 12px;font-size:14px;line-height:21px;scroll-padding:9px 0}
+.log{height:104px;overflow-y:auto;background:#120e0a;border:1px solid #5c4a2e;border-radius:10px;padding:9px 12px;font-size:14px;line-height:21px;scroll-padding:9px 0}
 .log .logline{min-height:21px;overflow-wrap:anywhere}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:12px}
 .sheet{background:linear-gradient(180deg,#2e2419,#1e1710);border:1px solid #c9a24d;border-radius:16px;padding:16px;width:100%;max-width:560px;margin:auto}
@@ -165,10 +165,11 @@ select,input{background:#171310;color:#f3ead8;border:1px solid #8a744a;border-ra
 .bfInfo{position:relative;z-index:3;display:flex;gap:6px;flex-wrap:wrap;padding:5px 8px 0}
 .bfInfo span{background:rgba(8,6,3,.72);border:1px solid rgba(255,233,184,.4);border-radius:99px;padding:0 10px;font-size:12px;font-weight:800;color:#ffe9b8;line-height:1.5}
 .brows{position:relative;z-index:2;padding:4px 4px 2px;display:flex;flex-direction:column;gap:3px}
-.brow{display:grid;grid-template-columns:62px 38px 1fr 38px 62px;align-items:center;gap:3px}
-.plate{background:rgba(10,8,5,.78);border:1px solid rgba(255,255,255,.28);border-radius:6px;color:#fff;
+.brow{display:grid;grid-template-columns:minmax(0,68px) 38px minmax(0,1fr) 38px minmax(0,68px);align-items:center;gap:3px}
+.plate{min-width:0;overflow:hidden;background:rgba(10,8,5,.78);border:1px solid rgba(255,255,255,.28);border-radius:6px;color:#fff;
  padding:2px 3px;text-align:center;line-height:1.2;min-height:38px;display:flex;flex-direction:column;justify-content:center}
-.plate .pname{font-size:13px;font-weight:900;white-space:nowrap;letter-spacing:0}
+.plate .pname{font-size:13px;font-weight:900;white-space:normal;overflow-wrap:anywhere;line-height:1.15;letter-spacing:0}
+.plate.long .pname{font-size:11px}
 .plate .pnum{font-size:11px;font-weight:700;color:#ffe9b8;white-space:nowrap}
 .plate.enemy .pnum{color:#ffb59e}
 .plate.active{border-color:#7ed957;box-shadow:0 0 7px rgba(126,217,87,.8)}
@@ -197,8 +198,11 @@ button.plate{cursor:pointer;font-family:inherit}
 @keyframes lungeL2{0%{transform:scaleX(-1) translateX(0)}34%{transform:scaleX(-1) translateX(var(--lunge,96px)) rotate(5deg)}58%{transform:scaleX(-1) translateX(var(--lunge,96px)) rotate(-3deg)}100%{transform:scaleX(-1) translateX(0)}}
 .figCell .slash{position:absolute;left:50%;top:14%;width:46px;height:46px;margin-left:-23px;pointer-events:none;z-index:6;
  background:linear-gradient(135deg,transparent 42%,#fff 47%,#ffe27a 52%,transparent 58%);animation:slashA .45s forwards}
-.figCell .dmg{right:-14px;top:-4px;font-size:22px;z-index:30}
-.figCell .expNum{position:absolute;left:-18px;top:-16px;color:#ffe27a;font-weight:900;font-size:14px;white-space:nowrap;-webkit-text-stroke:.6px #5b2d00;text-shadow:0 0 3px #000,1px 1px 0 #5b2d00;animation:rise 1.2s ease-out forwards;pointer-events:none;z-index:31}
+.figCell .dmg{right:-10px;top:6px;font-size:22px;z-index:30}
+.figCell .expNum{position:absolute;left:50%;transform:translateX(-50%);bottom:-15px;top:auto;color:#ffe27a;font-weight:900;font-size:14px;white-space:nowrap;-webkit-text-stroke:.6px #5b2d00;text-shadow:0 0 3px #000,1px 1px 0 #5b2d00;animation:expRise 1.2s ease-out forwards;pointer-events:none;z-index:31}
+@keyframes expRise{0%{transform:translate(-50%,4px);opacity:0}18%{transform:translate(-50%,0);opacity:1}78%{transform:translate(-50%,-8px);opacity:1}100%{transform:translate(-50%,-14px);opacity:0}}
+.levelUpBanner{animation:bannerFade 3.2s ease forwards}
+@keyframes bannerFade{0%,78%{opacity:1}100%{opacity:0;visibility:hidden}}
 .levelUpBanner{background:linear-gradient(90deg,#7a4d00,#c9930a,#7a4d00);color:#fff8dc;border:1px solid #f2c94c;border-radius:8px;padding:6px 8px;margin-top:6px;font-weight:900;text-align:center;text-shadow:0 1px 2px #000}
 .expbar{height:7px;background:#3a2c22;border-radius:99px;overflow:hidden}.expbar>i{display:block;height:100%;background:linear-gradient(90deg,#3fb6c9,#7ee8fa)}
 .plate .plv{font-size:9px;font-weight:800;color:#ffe27a;white-space:nowrap}
@@ -214,9 +218,9 @@ button.plate{cursor:pointer;font-family:inherit}
  background:repeating-linear-gradient(100deg,#e25822 0 9px,#f2a541 9px 15px,#c0392b 15px 23px,#f7d154 23px 28px);
  -webkit-mask-image:linear-gradient(180deg,transparent,#000 65%);mask-image:linear-gradient(180deg,transparent,#000 65%);opacity:.9}
 .cmdArea{display:flex;gap:8px;align-items:stretch}
-.actorBox{flex:none;width:96px;text-align:center}
+.actorBox{flex:none;width:100px;min-width:0;text-align:center;overflow:hidden}
 .actorBox .portrait{border-radius:6px}
-.actorName{font-weight:900;font-size:14px;white-space:nowrap;margin-top:2px}
+.actorName{font-weight:900;font-size:14px;white-space:normal;overflow-wrap:anywhere;line-height:1.2;margin-top:2px}
 .actorSub{font-size:11px;color:#cbbd9d;white-space:nowrap}
 .retroMenuWrap{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
 .cmdHint{color:#f2c94c;font-weight:800;font-size:13px}
@@ -238,11 +242,12 @@ button.plate{cursor:pointer;font-family:inherit}
 .statusRow.dead{opacity:.45;filter:grayscale(1)}
 .statusMain{font-size:13px;line-height:1.35;min-width:0}
 @media(max-width:430px){
- .brow{grid-template-columns:56px 34px 1fr 34px 56px;gap:2px}
+ .brow{grid-template-columns:minmax(0,60px) 34px minmax(0,1fr) 34px minmax(0,60px);gap:2px}
+ .plate.long .pname{font-size:10.5px}
  .plate .pname{font-size:12px}.plate .pnum{font-size:10px}
  .figCell,.figCell .fig{width:34px;height:45px}
  .segbar{height:13px}
- .actorBox{width:82px}.actorBox .portrait{width:76px!important;height:76px!important}
+ .actorBox{width:88px}.actorBox .portrait{width:76px!important;height:76px!important}
  .rbtn{font-size:15px;min-height:36px;padding:5px 2px}
  .subGrid .rbtn{font-size:13px}
 }
@@ -586,7 +591,7 @@ function stratTier(level){return level>=30?4:level>=20?3:level>=10?2:1;}
 const STRAT_NAMES={fire:["火計","大火計","猛火計","業火"],confuse:["混亂","大混亂","攪亂計","妖術混亂"],taunt:["挑撥","離間計","大離間","崩陣計"]};
 const TIER_LABEL=["","一階","二階","三階","四階"];
 function stratName(kind,level){return STRAT_NAMES[kind][stratTier(level)-1];}
-function maxTroops(id){const st=S.gens[id];return Math.round(600+grownStat(G[id].lead,st.level)*14+st.level*120+rankOf(id)*250);}
+function maxTroops(id){const st=S.gens[id];return Math.round(600+stat(id,"lead")*14+st.level*120+rankOf(id)*250);}
 function rankOf(id){const m=S.gens[id].merit;return m>=120?4:m>=70?3:m>=35?2:m>=15?1:0;}
 function stat(id,k){let v=grownStat(G[id][k],S.gens[id].level);const eq=S.gens[id].equip;
   if(eq){const e=EQUIP.find(x=>x.id===eq);if(e&&e[k])v+=e[k];}return Math.min(150,v);}
@@ -597,7 +602,7 @@ function defaultState(){
   const s={gold:6000,food:3000,year:1560,month:5,stage:0,pos:"kiyosu",party:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],
     formation:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],gens,owners,lords,defs,items:{heal:2,morale:1,bomb:0},
     ownedEquip:[],moraleBonus:0,wins:0,chapterDone:false,taxedMonth:"",msg:"今川大軍壓境尾張，決戰桶狹間的時刻到了！"};
-  s.party.forEach(id=>{gens[id].troops=Math.round(600+G[id].lead*14+1*120+0*250);}); // 與 maxTroops 同公式（Lv1・組頭）
+  s.party.forEach(id=>{gens[id].troops=Math.round(600+grownStat(G[id].lead,1)*14+1*120+0*250);}); // 與 maxTroops 同公式（Lv1・組頭・無家寶）
   return s;
 }
 function saveAuto(){if(S)localStorage.setItem("tenka_auto",JSON.stringify(S));}
@@ -794,7 +799,7 @@ function townTiles(){
     dim:own&&taxed,badge:own&&!taxed?"!":"",
     status:own?(taxed?"本月已徵收<br>下月再來":`本月可徵收<br>約 <b>+${taxGain.toLocaleString()} 金</b>`):(enemy?"攻陷後可徵收":"非我方城池")});
   tiles.push({key:"info",icon:"🏯",name:"城池情報",
-    status:`${esc(S.owners[c.id])}・月收 金${c.income}<br>相鄰 ${neighbors(c.id).length} 城可往`});
+    status:`${esc(S.owners[c.id])}・基礎月收 金${c.income}<br>相鄰 ${neighbors(c.id).length} 城可往`});
   return tiles;
 }
 function viewCity(){
@@ -806,8 +811,8 @@ function viewCity(){
   const pol=lord?stat(lord,"pol"):40;
   const stats=[
     `👑 城主 ${own?(lord?G[lord].name:"未任命"):"—"}`,
-    `💰 月收約 ${Math.round(c.income*(0.5+pol/100)).toLocaleString()} 金`,
-    `🌾 月收約 ${Math.round(c.food*(0.5+pol/100)).toLocaleString()} 糧`,
+    `💰 實際月收 ${Math.round(c.income*(0.5+pol/100)).toLocaleString()} 金（基礎${c.income}×城主政務修正${Math.round((0.5+pol/100)*100)}%）`,
+    `🌾 實際月收 ${Math.round(c.food*(0.5+pol/100)).toLocaleString()} 糧（基礎${c.food}×${Math.round((0.5+pol/100)*100)}%）`,
     kind==="enemy"?`🧱 城防 ${S.defs[c.id]}`:`🏯 勢力城 ${Object.values(S.owners).filter(o=>o==="織田").length} 座`
   ];
   const tileList=townTiles();
@@ -825,7 +830,7 @@ function viewCity(){
     <div class="townStats">${stats.map(x=>`<span>${x}</span>`).join("")}</div>
     </div>
     <div class="townGrid">${tiles}</div>
-    <p class="muted mt-2 text-center">點選方塊開啟項目，在彈窗內操作；操作後方塊狀態即時更新。</p>`;
+    <p class="muted mt-2 text-center" style="text-wrap:balance">點選方塊開啟項目並在彈窗內操作，狀態即時更新。</p>`;
 }
 /* ---- 項目彈窗 ---- */
 function openTownPanel(key,refresh){
@@ -913,7 +918,7 @@ function townPanelHTML(key){
   }
   if(key==="lord"){
     const lord=S.lords[c.id],pol=lord?stat(lord,"pol"):40;
-    return `<p class="muted mb-2">城主政務越高，月收入越多（目前月收約 金 ${Math.round(c.income*(0.5+pol/100)).toLocaleString()}／糧 ${Math.round(c.food*(0.5+pol/100)).toLocaleString()}）。任命可提升該武將忠誠 +5。</p>
+    return `<p class="muted mb-2">城主政務越高，月收入越多。實際月收＝基礎收入×（50%＋城主政務%），未任命以政務40計（修正90%）。目前實際月收 金 ${Math.round(c.income*(0.5+pol/100)).toLocaleString()}（基礎${c.income}×${Math.round((0.5+pol/100)*100)}%）／糧 ${Math.round(c.food*(0.5+pol/100)).toLocaleString()}（基礎${c.food}×${Math.round((0.5+pol/100)*100)}%）。任命可提升該武將忠誠 +5。</p>
       <p class="mb-2">現任城主：<b>${lord?G[lord].name:"（未任命）"}</b></p>
       <div class="flex gap-2"><select id="lordSel" class="flex-1">${S.party.map(id=>`<option value="${id}" ${lord===id?"selected":""}>${G[id].name}（政務${stat(id,"pol")}）</option>`).join("")}</select>
       <button class="btn" onclick="appointLord()">任命</button></div>`;
@@ -931,6 +936,7 @@ function townPanelHTML(key){
       <div class="grid gap-2 mt-3">
       <div class="townRow"><div class="flex-1">勢力</div><b>${esc(S.owners[c.id])}</b></div>
       <div class="townRow"><div class="flex-1">月收入（基礎）</div><b>金 ${c.income.toLocaleString()}／糧 ${c.food.toLocaleString()}</b></div>
+      <div class="townRow"><div class="flex-1">實際月收（城主政務修正${Math.round((0.5+(S.lords[c.id]?stat(S.lords[c.id],"pol"):40)/100)*100)}%）</div><b>金 ${Math.round(c.income*(0.5+(S.lords[c.id]?stat(S.lords[c.id],"pol"):40)/100)).toLocaleString()}／糧 ${Math.round(c.food*(0.5+(S.lords[c.id]?stat(S.lords[c.id],"pol"):40)/100)).toLocaleString()}</b></div>
       <div class="townRow"><div class="flex-1">城防</div><b>${S.defs[c.id]}</b></div>
       ${defs.length?`<div class="townRow"><div class="flex-1">守軍</div><b>${defs.map(d=>G[d].name).join("、")}</b></div>`:""}
       ${recruitable.length?`<div class="townRow"><div class="flex-1">酒館在野武將</div><b>${recruitable.map(d=>G[d].name).join("、")}</b></div>`:""}
@@ -971,7 +977,7 @@ function buyFood(){if(S.gold<500)return;S.gold-=500;S.food+=1000;toast("購入�
 function buyItem(id){const it=ITEMS.find(x=>x.id===id);if(S.gold<it.cost)return;S.gold-=it.cost;S.items[id]++;toast("購入"+it.name+"。");render();}
 
 /* ============ 武將 / 編成 / 存檔 ============ */
-function statBar(label,v,base){return `<div class="flex items-center gap-1 text-xs"><span class="w-8">${label}</span><div class="bar flex-1"><i style="width:${Math.min(100,v/150*100)}%"></i></div><b class="w-14 text-right ${v>100?"gold":""}">${v}${v>100?"▲":""}${base!==undefined&&v>base?`<span class="muted" style="font-size:10px"> (${base}+${v-base})</span>`:""}</b></div>`;}
+function statBar(label,v,base){return `<div class="flex items-center gap-1 text-xs" title="能力上限150"><span class="w-8">${label}</span><div class="bar flex-1"><i style="width:${Math.min(100,v/150*100)}%"></i></div><b class="text-right ${v>100?"gold":""}" style="min-width:64px">${v}${v>100?`<span style="font-size:9px">/150▲</span>`:""}${base!==undefined&&v>base?`<span class="muted" style="font-size:10px"> (${base}+${v-base})</span>`:""}</b></div>`;}
 function genMini(id){const g=G[id],st=S.gens[id];return `${portraitSVG(id,34)} <b>${g.name}</b> <span class="gold">Lv.${st.level}</span> <span class="muted">統${stat(id,"lead")} 武${stat(id,"brave")} 智${stat(id,"wis")} 政${stat(id,"pol")}</span>`;}
 function genCard(id){
   const g=G[id],st=S.gens[id],mx=maxTroops(id);
@@ -1027,7 +1033,7 @@ function makeUnit(id,enemy,lvOverride){
   return{id,name:g.name,faction:g.faction,
     lead:enemy?grownStat(g.lead,lv):stat(id,"lead"),brave:enemy?grownStat(g.brave,lv):stat(id,"brave"),
     wis:enemy?grownStat(g.wis,lv):stat(id,"wis"),pol:enemy?grownStat(g.pol,lv):stat(id,"pol"),
-    senpo:g.senpo,eff:g.eff,cav:g.cav,gun:g.gun,level:lv,troops:enemy?mx:Math.max(1,st.troops),max:mx,
+    senpo:g.senpo,eff:g.eff,cav:g.cav,gun:g.gun,level:lv,troops:enemy?mx:Math.max(1,Math.min(mx,st.troops)),max:mx,
     buff:0,debuff:0,defend:false,confused:false,enemy:!!enemy};
 }
 function damageCalc(atk,def,power){
@@ -1066,17 +1072,17 @@ function gainExp(unit,amount,reason){
     const tierUp=stratTier(st.level)>stratTier(oldLv)?`・策略升為${TIER_LABEL[stratTier(st.level)]}`:"";
     const msg=`🎉 ${unit.name} 升級！Lv.${oldLv}→${st.level}${gains?"（"+gains+"）":""}・兵力上限 ${oldMax}→${unit.max}${tierUp}`;
     blog(msg);
-    if(battle)battle.levelUpMsg=msg;
+    if(battle){battle.levelUpMsg=msg;battle.levelUpAt=Date.now();}
   }
   return amount;
 }
 function startBattle(enemies,opts){
-  const allies=S.formation.filter(id=>S.gens[id].troops>0).map(id=>makeUnit(id,false));
+  const allies=S.formation.filter(id=>S.gens[id].troops>0).map(id=>{const u=makeUnit(id,false);S.gens[id].troops=u.troops;return u;});
   if(!allies.length){toast("出戰武將兵力全失，先補兵！");render();return;}
   battle={allies,enemies,opts,morale:50+S.moraleBonus,turn:1,idx:0,mode:null,view:null,pendingStrat:null,actor:null,busy:false,events:[],log:[],over:false,siege:opts.siege||null,
     wall:opts.wall||0,wallMax:opts.wall||0};
   S.moraleBonus=0;
-  blog(`⚔️ ${opts.title} 開戰！`);
+  blog(`⚔️ ${opts.title} 開戰！`);S.msg=`⚔️ ${opts.title} 交戰中…`;{const mb=$("msgbar");if(mb)mb.textContent="📜 "+S.msg;}
   if(battle.siege)blog(battle.siege==="assault"?"🔥 強攻！我方武勇加成，城防受損加快。":"🏰 包圍！我方智略加成，敵軍士氣與兵力逐漸耗損。");
   renderBattle();
 }
@@ -1100,7 +1106,7 @@ function namePlate(u,side){
   const marks=(u.buff?"⬆️":"")+(u.debuff?"⬇️":"")+(u.confused?"😵":"")+(u.defend?"🛡️":"");
   const inner=`<span class="pname">${active?"▶":""}${esc(u.name)}${marks}</span><span class="plv">Lv.${u.level}</span>
     <span class="pnum" data-num="${side}-${u.id}">${u.troops<=0?"敗退":Math.max(0,u.troops)}</span>`;
-  const cls=`plate ${side} ${u.troops<=0?"dead":""} ${active?"active":""}`;
+  const cls=`plate ${side} ${u.name.length>5?"long":""} ${u.troops<=0?"dead":""} ${active?"active":""}`;
   if(side==="enemy"&&battle.mode&&u.troops>0&&!battle.busy)
     return `<button class="${cls} targetable" onclick="clickUnit('enemy','${u.id}')" aria-label="攻擊 ${esc(u.name)} 兵力${Math.max(0,u.troops)}">${inner}</button>`;
   return `<div class="${cls}">${inner}</div>`;
@@ -1141,7 +1147,7 @@ function cmdAreaHTML(){
       <div class="retroMenu single">${menuBtn("確認","closeBattle()",{sel:true})}</div></div>`;
   const enemyTurn=actor&&actor.enemy;
   const portrait=actor?portraitSVG(actor,84):"";
-  const actorInfo=actor?`<div class="actorName">${esc(actor.name)} <span class="gold">Lv.${actor.level}</span></div>
+  const actorInfo=actor?`<div class="actorName">${esc(actor.name)}<br><span class="gold">Lv.${actor.level}</span></div>
     <div class="actorSub">${enemyTurn?"敵軍行動中…":battle.busy?"行動中…":"兵力 "+Math.max(0,actor.troops)}</div>
     ${!enemyTurn&&S.gens[actor.id]?`<div class="expbar" style="width:84px;margin-top:2px"><i style="width:${expProgress(S.gens[actor.id]).pct}%"></i></div>`:""}`:"";
   let menu="";
@@ -1190,6 +1196,7 @@ function cmdAreaHTML(){
   return `<div class="cmdArea"><div class="actorBox">${portrait}${actorInfo}</div>${menu}</div>`;
 }
 function renderBattle(){
+  if(battle.levelUpMsg&&battle.levelUpAt&&Date.now()-battle.levelUpAt>3200)battle.levelUpMsg=null;
   const rows=Math.max(battle.allies.length,battle.enemies.length);
   let rowsHtml="";
   for(let i=0;i<rows;i++)rowsHtml+=battleRow(battle.allies[i]||null,battle.enemies[i]||null);
@@ -1213,8 +1220,8 @@ function renderBattle(){
 async function animateEvent(ev,fast){
   const atkEl=document.querySelector(`[data-fig="${ev.atkSide}-${ev.atkId}"]`);
   const tgtEl=document.querySelector(`[data-fig="${ev.tgtSide}-${ev.tgtId}"]`);
-  const seg=document.querySelector(`[data-seg="${ev.tgtSide}-${ev.tgtId}"]`);
-  const num=document.querySelector(`[data-num="${ev.tgtSide}-${ev.tgtId}"]`);
+  let seg=ev.expText?null:document.querySelector(`[data-seg="${ev.tgtSide}-${ev.tgtId}"]`);
+  let num=ev.expText?null:document.querySelector(`[data-num="${ev.tgtSide}-${ev.tgtId}"]`);
   if(seg&&ev.prePct!==undefined){seg.style.transition="none";seg.style.width=(ev.prePct/2)+"%";}
   if(num&&ev.pre!==undefined)num.textContent=Math.max(0,ev.pre);
   if(atkEl&&ev.atkId!==ev.tgtId){
@@ -1234,6 +1241,11 @@ async function animateEvent(ev,fast){
     sp.textContent=ev.expText||((ev.heal?"+":"-")+ev.dmg);
     tgtEl.appendChild(sp);
   }
+  /* 動畫等待期間 DOM 可能已被 renderBattle 重繪，重新查詢後再寫入結算值 */
+  if(!ev.expText){
+    seg=document.querySelector(`[data-seg="${ev.tgtSide}-${ev.tgtId}"]`)||seg;
+    num=document.querySelector(`[data-num="${ev.tgtSide}-${ev.tgtId}"]`)||num;
+  }
   if(seg&&ev.postPct!==undefined){seg.style.transition="width .55s ease";seg.style.width=(ev.postPct/2)+"%";}
   if(num&&ev.post!==undefined)num.textContent=ev.post<=0?"敗退":Math.max(0,ev.post);
   await sleep(fast?380:620);
@@ -1243,13 +1255,27 @@ async function playEvents(){
   const fast=evs.length>2;
   for(const ev of evs)await animateEvent(ev,fast);
   battle.fxKind=null;battle.duelFx=null;
+  syncBattleDisplay();
 }
-function recordEvent(a,t,dmg,heal){
+function recordEvent(a,t,dmg,heal,preTroops){
   if(!battle.events)battle.events=[];
+  const pre=(preTroops!==undefined?preTroops:t.troops+(heal?-dmg:dmg));
   battle.events.push({atkId:a.id,atkSide:a.enemy?"enemy":"ally",tgtId:t.id,tgtSide:t.enemy?"enemy":"ally",
-    dmg,heal:!!heal,pre:t.troops+(heal?-dmg:dmg),post:t.troops,
-    prePct:Math.max(0,Math.min(100,(t.troops+(heal?-dmg:dmg))/t.max*100)),
+    dmg,heal:!!heal,pre,post:t.troops,
+    prePct:Math.max(0,Math.min(100,pre/t.max*100)),
     postPct:Math.max(0,Math.min(100,t.troops/t.max*100))});
+}
+/* 強制把名牌數字與血條同步到單位實際兵力（防動畫期間 DOM 被重繪造成顯示遺漏） */
+function syncBattleDisplay(){
+  if(!battle)return;
+  [["ally",battle.allies],["enemy",battle.enemies]].forEach(([side,list])=>{
+    list.forEach(u=>{
+      const num=document.querySelector(`[data-num="${side}-${u.id}"]`);
+      if(num)num.textContent=u.troops<=0?"敗退":Math.max(0,u.troops);
+      const seg=document.querySelector(`[data-seg="${side}-${u.id}"]`);
+      if(seg){seg.style.transition="width .3s ease";seg.style.width=(Math.max(0,Math.min(100,u.troops/u.max*100))/2)+"%";}
+    });
+  });
 }
 function setFx(kind){battle.fxKind=kind;battle.fxSeq=(battle.fxSeq||0)+1;}
 function openView(v){if(battle.busy)return;battle.view=v;battle.mode=null;battle.pendingStrat=null;renderBattle();}
@@ -1270,11 +1296,11 @@ async function clickUnit(side,id){
 function hit(a,t,power,label,silent,expKind){
   let p=power;
   if(battle.siege==="assault"&&!a.enemy)p*=1.15;
-  const wasAlive=t.troops>0;
-  const d=damageCalc(a,t,p);t.troops-=d;
+  const wasAlive=t.troops>0,preTroops=t.troops;
+  const d=damageCalc(a,t,p);t.troops=preTroops-d;
   blog(`${a.name} ${label} ${t.name}，造成 ${d} 傷害！${t.troops<=0?" 💥"+t.name+" 敗退！":""}`);
   if(t.troops<=0&&!a.enemy)battle.morale=Math.min(100,battle.morale+12);
-  recordEvent(a,t,d,false);
+  recordEvent(a,t,d,false,preTroops);
   if(expKind&&!a.enemy)gainExp(a,CMD_EXP[expKind]*expScale(a.level,t.level),label.replace(/^[🐎🔫💣]/,""));
   if(wasAlive&&t.troops<=0&&!a.enemy&&t.enemy)gainExp(a,CMD_EXP.kill*expScale(a.level,t.level),"擊破"+t.name);
   if(battle.wall>0&&!a.enemy){const wd=Math.round(d*0.25);battle.wall-=wd;blog(`🏰 城防受損 ${wd}。`);}
@@ -1354,8 +1380,10 @@ async function totalAttack(){
     const targets=alive(battle.enemies);if(!targets.length)break;
     battle.actor=a;
     const t=targets.slice().sort((x,y)=>x.troops-y.troops)[0];
+    const before=t.troops;
     hit(a,t,1,"總攻擊",false,"attack");
-    renderBattle();await playEvents();
+    if(t.troops>=before)t.troops=before-1; /* 防呆：每筆總攻擊傷害必定扣減 */
+    renderBattle();await playEvents();syncBattleDisplay();
     if(checkEnd()){battle.busy=false;battle.actor=null;renderBattle();return;}
     battle.idx++;
     if(battle.idx>=alive(battle.allies).length)break;
@@ -1391,7 +1419,7 @@ async function enemyPhase(){
   }
   if(battle.siege==="surround"&&battle.wall>0){battle.wall-=180;blog("🏰 包圍持續，城防與守軍逐漸耗損。");
     alive(battle.enemies).forEach(e=>e.troops-=120);}
-  battle.turn++;battle.idx=0;battle.actor=null;
+  battle.turn++;battle.idx=0;battle.actor=null;battle.levelUpMsg=null;
   battle.morale=Math.min(100,battle.morale+8);
   battle.busy=false;
   if(checkEnd()){renderBattle();return;}
@@ -1431,6 +1459,7 @@ function finishBattle(win,retreated){
     S.party.forEach(id=>{if(S.gens[id].troops<200)S.gens[id].troops=200;});
   }
   S.msg=win?`🎉 ${battle.opts.title} 勝利！`:`${battle.opts.title} ${retreated?"撤退":"敗北"}，退回清洲休整。`;
+  {const mb=$("msgbar");if(mb)mb.textContent="📜 "+S.msg;}
   saveAuto();
 }
 function closeBattle(){
