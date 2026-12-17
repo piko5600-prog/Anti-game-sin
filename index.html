@@ -54,6 +54,57 @@ button{font-family:inherit;cursor:pointer}
 select,input{background:#171310;color:#f3ead8;border:1px solid #8a744a;border-radius:8px;padding:8px}
 :focus-visible{outline:3px solid #f2c94c;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== 武將頭像與戰鬥對峙畫面 ===== */
+.portrait{display:inline-block;border-radius:10px;overflow:hidden;border:2px solid #c9a24d;background:#241c14;flex:none;line-height:0;vertical-align:middle}
+.portrait svg{display:block;width:100%;height:100%}
+.field{position:relative;border:1px solid #6f5a36;border-radius:14px;overflow:hidden;margin:8px 0;
+ background:linear-gradient(180deg,#87a8c8 0%,#c8d8e8 34%,#8fae6a 35%,#6d8f4e 70%,#57753d 100%)}
+.field.siege{background:linear-gradient(180deg,#7d94b5 0%,#b9c9dc 30%,#9a8a70 31%,#7a6a52 100%)}
+.field .castleBg{position:absolute;right:0;top:6%;width:46%;opacity:.92;pointer-events:none}
+.field .ground{position:absolute;left:0;right:0;bottom:0;height:26%;background:repeating-linear-gradient(100deg,rgba(0,0,0,.08) 0 14px,transparent 14px 28px);pointer-events:none}
+.fieldCols{position:relative;display:flex;justify-content:space-between;padding:8px 6px;z-index:2}
+.fieldCol{display:flex;flex-direction:column;justify-content:space-around;gap:2px;width:42%}
+.fighter{position:relative;background:none;border:0;padding:1px 2px;color:#fff;text-align:center;width:100%}
+.fighter .fig{display:block;margin:0 auto;width:56px;height:74px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}
+.fighter .fig svg{width:100%;height:100%;display:block}
+.fighter.enemy .fig{transform:scaleX(-1)}
+.fighter .nm{display:block;font-size:11px;font-weight:900;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 4px #000;line-height:1.15}
+.fighter .hpwrap{display:block;width:88px;max-width:100%;margin:1px auto 0;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.65);border-radius:99px;height:9px;overflow:hidden}
+.fighter .hpwrap i{display:block;height:100%;background:linear-gradient(90deg,#2e9e5b,#7ed957);transition:width .4s}
+.fighter .hpwrap.mid i{background:linear-gradient(90deg,#d9a514,#f2c94c)}
+.fighter .hpwrap.low i{background:linear-gradient(90deg,#c0392b,#e67e22)}
+.fighter .hpnum{display:block;font-size:10px;font-weight:800;text-shadow:0 1px 2px #000;line-height:1.15}
+.fighter.active .fig{filter:drop-shadow(0 0 7px #7ed957) drop-shadow(0 3px 3px rgba(0,0,0,.45))}
+.fighter.active .nm{color:#b6ff9e}
+.fighter.targetable{cursor:pointer}
+.fighter.targetable .fig{animation:targetPulse .7s infinite}
+.fighter.targetable .nm{color:#ffe27a}
+@keyframes targetPulse{50%{filter:drop-shadow(0 0 10px #f2c94c) brightness(1.35)}}
+.fighter.dead{opacity:.45;filter:grayscale(1)}
+.fighter.dead .fig{transform:rotate(72deg) translateY(10px)}
+.fighter.enemy.dead .fig{transform:scaleX(-1) rotate(72deg) translateY(10px)}
+.fighter.lungeR .fig{animation:lungeR .45s}
+.fighter.lungeL .fig{animation:lungeL .45s}
+@keyframes lungeR{35%{transform:translateX(34px) rotate(4deg)}}
+@keyframes lungeL{35%{transform:scaleX(-1) translateX(34px) rotate(4deg)}}
+.fighter .slash{position:absolute;left:50%;top:26%;width:52px;height:52px;margin-left:-26px;pointer-events:none;z-index:6;
+ background:linear-gradient(135deg,transparent 42%,#fff 47%,#ffe27a 52%,transparent 58%);animation:slashA .4s forwards}
+@keyframes slashA{from{transform:rotate(-30deg) scale(.6);opacity:1}to{transform:rotate(35deg) scale(1.25);opacity:0}}
+.fighter .dmg{right:2px;top:0;font-size:17px;z-index:7}
+.fighter .healNum{position:absolute;right:2px;top:0;color:#8dff9a;font-weight:900;font-size:15px;text-shadow:0 2px 4px #000;animation:rise 1s forwards;pointer-events:none;z-index:7}
+.fxOverlay{position:absolute;inset:0;z-index:5;pointer-events:none;display:grid;place-items:center;font-size:64px;animation:fxFade 1.1s forwards}
+@keyframes fxFade{0%{opacity:0;transform:scale(.7)}18%{opacity:1;transform:scale(1.08)}70%{opacity:1}100%{opacity:0;transform:scale(1.15)}}
+.fxOverlay.fire{background:radial-gradient(circle at 72% 55%,rgba(255,140,0,.75),rgba(200,40,0,.45) 42%,transparent 68%)}
+.fxOverlay.gun{background:repeating-linear-gradient(178deg,transparent 0 34px,rgba(255,240,180,.85) 34px 37px,transparent 37px 72px)}
+.fxOverlay.cav{background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent)}
+.duelOverlay{position:absolute;inset:0;z-index:6;pointer-events:none;display:flex;align-items:center;justify-content:center;gap:6px;
+ background:radial-gradient(circle,rgba(0,0,0,.12),rgba(0,0,0,.55));animation:fxFade 1.3s forwards}
+.duelOverlay .fig{width:84px;height:110px}
+.duelOverlay .fig svg{width:100%;height:100%}
+.duelOverlay .flip{transform:scaleX(-1)}
+.vsMark{align-self:center;font-weight:900;color:#fff;text-shadow:0 2px 5px #000;font-size:15px;z-index:2}
+@media(max-width:430px){.fighter .fig{width:48px;height:64px}.fighter .hpwrap{width:76px}.fighter .nm{font-size:10px}}
 </style>
 </head>
 <body>
@@ -176,6 +227,164 @@ const EQUIP=[
 {id:"scroll",name:"孫子兵法書",cost:2800,wis:6,lead:4,desc:"智略+6 統率+4"}];
 const ITEMS=[{id:"heal",name:"傷藥",cost:300,desc:"回復兵力800"},{id:"morale",name:"軍酒",cost:250,desc:"士氣+30"},{id:"bomb",name:"焙烙玉",cost:400,desc:"敵全體傷害"}];
 const RANKS=["組頭","足輕大將","侍大將","部將","家老"];
+
+
+/* ============ 武將頭像（原創程式化 SVG，風格參考新生肖像呈現） ============ */
+const FACTION_COLORS={"織田":["#8c2b1f","#5b1f16"],"德川":["#2e4a6b","#1c2f47"],"今川":["#3a5f4a","#24402f"],
+"齋藤":["#5b4a7a","#3c3054"],"淺井":["#7a3b4f","#522635"],"朝倉":["#4a6b7a","#2f4754"],"武田":["#a02c22","#6d1a13"],
+"上杉":["#33526e","#1f3549"],"毛利":["#2f6b5e","#1d473e"],"北條":["#6b5a2e","#473c1d"],"島津":["#4a3b6b","#2f2547"],
+"伊達":["#274156","#16283a"],"三好":["#6e3b2e","#47251c"],"足利":["#7a6a3a","#52461f"],"長宗我部":["#3f6b3a","#294726"],
+"大友":["#7a4a2e","#52301c"],"宇喜多":["#5e3a5e","#3e2540"],"最上":["#3a5e6e","#25404d"],"南部":["#4e5e3a","#333f24"],
+"龍造寺":["#6e2e3a","#47202a"],"在野":["#5a5248","#3a352c"],"敵軍":["#4a4238","#2e2921"],"一向一揆":["#8a6d2e","#5e4a1d"],
+"本願寺":["#8a6d2e","#5e4a1d"],"織田信清":["#8c2b1f","#5b1f16"]};
+/* 專屬特徵：helmet 兜型 / beard 鬍 / extra 標誌 / face 臉型 / skin 膚色 */
+const SPECIAL={
+ masamune:{helmet:"crescent",extra:"eyepatch",beard:"none"},
+ kenshin:{helmet:"hood",beard:"none",face:"pale"},
+ shingen:{helmet:"horns",beard:"whitefull",face:"stern"},
+ nobunaga:{helmet:"none",beard:"mustache",face:"sharp"},
+ hideyoshi:{helmet:"none",beard:"none",face:"monkey"},
+ ieyasu:{helmet:"disc",beard:"mustache",face:"round"},
+ mitsuhide:{helmet:"eboshi",beard:"none",face:"pale"},
+ hanbei:{helmet:"eboshi",beard:"none",face:"sickly"},
+ motonari:{helmet:"eboshi",beard:"whitefull",face:"old"},
+ yoshihisa:{helmet:"horns",beard:"mustache",face:"stern"},
+ ujiyasu:{helmet:"mane",beard:"full",face:"lion"},
+ nagamasa:{helmet:"disc",beard:"none",face:"young"},
+ dosan:{helmet:"eboshi",beard:"goatee",face:"sinister"},
+ hisahide:{helmet:"eboshi",beard:"goatee",face:"sinister"},
+ katsuie:{helmet:"horns",beard:"full",face:"stern"},
+ tadakatsu:{helmet:"antler",beard:"mustache",face:"stern"},
+ yoshimoto:{helmet:"eboshi",beard:"none",face:"noble"},
+ kanbei:{helmet:"hood",beard:"goatee",face:"sharp"},
+ masakage:{helmet:"horns",beard:"mustache",armor:"#b02a20"},
+ yoshihiro:{helmet:"horns",beard:"full",face:"demon"},
+ dosetsu:{helmet:"disc",beard:"full",extra:"bolt"},
+ sorin:{helmet:"none",beard:"mustache",extra:"cross"},
+ hanzo:{helmet:"ninja",beard:"none",face:"sharp"},
+ fujitaka:{helmet:"eboshi",beard:"none",face:"pale"},
+ yukimura:{helmet:"antler",beard:"none",face:"young"},
+ iehisa:{helmet:"horns",beard:"mustache"},
+ motoharu:{helmet:"horns",beard:"full",face:"demon"},
+ tsunashige:{helmet:"disc",beard:"full",armor:"#8a6d1d"},
+ yoshiteru:{helmet:"none",beard:"none",face:"sharp"},
+ masayuki:{helmet:"disc",beard:"goatee",face:"sharp"}
+};
+function seedOf(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function rngOf(seed){let a=seed||1;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function kamonSVG(faction,x,y,r,color){
+  const v=seedOf(faction)%6,c=color||"#f2c94c";let inner="";
+  if(v===0)inner=`<circle cx="${x}" cy="${y}" r="${r*0.34}" fill="${c}"/><circle cx="${x-r*0.55}" cy="${y+r*0.4}" r="${r*0.3}" fill="${c}"/><circle cx="${x+r*0.55}" cy="${y+r*0.4}" r="${r*0.3}" fill="${c}"/>`;
+  else if(v===1)inner=`<path d="M${x} ${y-r*0.8} L${x+r*0.8} ${y} L${x} ${y+r*0.8} L${x-r*0.8} ${y} Z" fill="none" stroke="${c}" stroke-width="${r*0.28}"/>`;
+  else if(v===2)inner=`<path d="M${x-r*0.75} ${y+r*0.55} A${r*0.85} ${r*0.85} 0 0 1 ${x+r*0.75} ${y+r*0.55}" fill="none" stroke="${c}" stroke-width="${r*0.3}"/><circle cx="${x}" cy="${y+r*0.45}" r="${r*0.26}" fill="${c}"/>`;
+  else if(v===3)inner=`<rect x="${x-r*0.62}" y="${y-r*0.62}" width="${r*1.24}" height="${r*1.24}" fill="none" stroke="${c}" stroke-width="${r*0.26}"/><rect x="${x-r*0.3}" y="${y-r*0.3}" width="${r*0.6}" height="${r*0.6}" fill="${c}"/>`;
+  else if(v===4)inner=`<path d="M${x} ${y-r*0.85} Q${x+r*0.7} ${y-r*0.1} ${x} ${y+r*0.85} Q${x-r*0.7} ${y-r*0.1} ${x} ${y-r*0.85}" fill="${c}"/>`;
+  else inner=`<circle cx="${x}" cy="${y}" r="${r*0.72}" fill="none" stroke="${c}" stroke-width="${r*0.26}"/><circle cx="${x}" cy="${y}" r="${r*0.3}" fill="${c}"/>`;
+  return inner;
+}
+function genVisual(g){
+  const sp=SPECIAL[g.id]||{},rnd=rngOf(seedOf(g.id+"|"+g.name));
+  const fc=FACTION_COLORS[g.faction]||FACTION_COLORS["在野"];
+  const skins=["#f2c9a0","#eab88c","#dfa878","#f6d3ae","#e2b184"];
+  const helmets=["disc","horns","crescent","eboshi","none","antler"];
+  const beards=["none","mustache","goatee","full","none","mustache"];
+  return{
+    armor:sp.armor||fc[0],armorDark:fc[1],
+    skin:sp.face==="pale"||sp.face==="sickly"?"#f6ddc4":skins[Math.floor(rnd()*skins.length)],
+    helmet:sp.helmet||helmets[Math.floor(rnd()*helmets.length)],
+    beard:sp.beard!==undefined?sp.beard:beards[Math.floor(rnd()*beards.length)],
+    face:sp.face||["normal","stern","young","round","sharp"][Math.floor(rnd()*5)],
+    extra:sp.extra||"",hair:["#241a12","#17110c","#3a2a1a","#555"][Math.floor(rnd()*4)],
+    bgHue:Math.floor(rnd()*360),faceW:0.92+rnd()*0.18,eyeGap:0.92+rnd()*0.16,brow:rnd()
+  };
+}
+function headSVG(g,cx,cy,sc){
+  const v=genVisual(g),fw=17*v.faceW;
+  let h="";
+  // 兜後飾（先畫，臉後）
+  if(v.helmet==="crescent")h+=`<path d="M${cx-24*sc} ${cy-30*sc} A${30*sc} ${30*sc} 0 1 1 ${cx+24*sc} ${cy-30*sc} A${23*sc} ${23*sc} 0 1 0 ${cx-24*sc} ${cy-30*sc}" fill="#f2c94c"/>`;
+  if(v.helmet==="antler")h+=`<path d="M${cx-13*sc} ${cy-18*sc} q${-14*sc} ${-20*sc} ${-8*sc} ${-34*sc} M${cx-17*sc} ${cy-34*sc} q${-10*sc} ${-4*sc} ${-14*sc} ${-14*sc} M${cx+13*sc} ${cy-18*sc} q${14*sc} ${-20*sc} ${8*sc} ${-34*sc} M${cx+17*sc} ${cy-34*sc} q${10*sc} ${-4*sc} ${14*sc} ${-14*sc}" stroke="#e8dcc0" stroke-width="${4.5*sc}" fill="none" stroke-linecap="round"/>`;
+  if(v.helmet==="horns")h+=`<path d="M${cx-14*sc} ${cy-16*sc} q${-16*sc} ${-8*sc} ${-18*sc} ${-28*sc} q${12*sc} ${10*sc} ${22*sc} ${12*sc} Z M${cx+14*sc} ${cy-16*sc} q${16*sc} ${-8*sc} ${18*sc} ${-28*sc} q${-12*sc} ${10*sc} ${-22*sc} ${12*sc} Z" fill="#e8dcc0"/>`;
+  if(v.helmet==="mane")h+=`<circle cx="${cx}" cy="${cy-2*sc}" r="${30*sc}" fill="#c9a24d" opacity="0.9"/><circle cx="${cx}" cy="${cy-2*sc}" r="${25*sc}" fill="#a8842f"/>`;
+  // 臉
+  const chin=v.face==="round"?15:v.face==="monkey"?12:17;
+  h+=`<path d="M${cx-fw*sc} ${cy-14*sc} Q${cx-fw*sc} ${cy+10*sc} ${cx-7*sc} ${cy+chin*sc} Q${cx} ${cy+(chin+4)*sc} ${cx+7*sc} ${cy+chin*sc} Q${cx+fw*sc} ${cy+10*sc} ${cx+fw*sc} ${cy-14*sc} Q${cx} ${cy-24*sc} ${cx-fw*sc} ${cy-14*sc}" fill="${v.skin}"/>`;
+  if(v.face==="monkey")h+=`<circle cx="${cx-fw*sc}" cy="${cy-2*sc}" r="${6*sc}" fill="${v.skin}"/><circle cx="${cx+fw*sc}" cy="${cy-2*sc}" r="${6*sc}" fill="${v.skin}"/><ellipse cx="${cx}" cy="${cy+8*sc}" rx="${10*sc}" ry="${7*sc}" fill="#e8b48c"/>`;
+  // 髮型/兜
+  if(v.helmet==="hood")h+=`<path d="M${cx-21*sc} ${cy+16*sc} Q${cx-24*sc} ${cy-26*sc} ${cx} ${cy-27*sc} Q${cx+24*sc} ${cy-26*sc} ${cx+21*sc} ${cy+16*sc} L${cx+14*sc} ${cy+16*sc} Q${cx+16*sc} ${cy-18*sc} ${cx} ${cy-19*sc} Q${cx-16*sc} ${cy-18*sc} ${cx-14*sc} ${cy+16*sc} Z" fill="#e8e2d4"/>`;
+  else if(v.helmet==="ninja")h+=`<path d="M${cx-19*sc} ${cy-8*sc} Q${cx} ${cy-28*sc} ${cx+19*sc} ${cy-8*sc} L${cx+19*sc} ${cy+18*sc} L${cx-19*sc} ${cy+18*sc} Z" fill="#2e3440"/><rect x="${cx-17*sc}" y="${cy-9*sc}" width="${34*sc}" height="${11*sc}" fill="${v.skin}"/>`;
+  else if(v.helmet==="eboshi")h+=`<path d="M${cx-13*sc} ${cy-13*sc} Q${cx-10*sc} ${cy-38*sc} ${cx+3*sc} ${cy-42*sc} Q${cx+13*sc} ${cy-30*sc} ${cx+13*sc} ${cy-13*sc} Z" fill="#241c14"/><path d="M${cx-fw*sc} ${cy-13*sc} Q${cx} ${cy-20*sc} ${cx+fw*sc} ${cy-13*sc} L${cx+fw*sc} ${cy-9*sc} Q${cx} ${cy-15*sc} ${cx-fw*sc} ${cy-9*sc} Z" fill="${v.hair}"/>`;
+  else if(v.helmet==="none")h+=`<path d="M${cx-fw*sc} ${cy-8*sc} Q${cx-fw*sc} ${cy-24*sc} ${cx} ${cy-24*sc} Q${cx+fw*sc} ${cy-24*sc} ${cx+fw*sc} ${cy-8*sc} Q${cx+8*sc} ${cy-17*sc} ${cx} ${cy-16*sc} Q${cx-8*sc} ${cy-17*sc} ${cx-fw*sc} ${cy-8*sc}" fill="${v.hair}"/><rect x="${cx-3*sc}" y="${cy-31*sc}" width="${6*sc}" height="${9*sc}" rx="${3*sc}" fill="${v.hair}"/>`;
+  else h+=`<path d="M${cx-20*sc} ${cy-10*sc} A${20*sc} ${19*sc} 0 0 1 ${cx+20*sc} ${cy-10*sc} L${cx+23*sc} ${cy-4*sc} L${cx-23*sc} ${cy-4*sc} Z" fill="${v.armorDark}"/><rect x="${cx-23*sc}" y="${cy-6*sc}" width="${46*sc}" height="${4*sc}" fill="#c9a24d"/>`+
+    (v.helmet==="disc"?`<circle cx="${cx}" cy="${cy-25*sc}" r="${8*sc}" fill="#f2c94c"/><circle cx="${cx}" cy="${cy-25*sc}" r="${4*sc}" fill="${v.armor}"/>`:"")+
+    `<path d="M${cx-23*sc} ${cy-4*sc} l${-4*sc} ${14*sc} l${9*sc} ${2*sc} l${1*sc} ${-14*sc} Z M${cx+23*sc} ${cy-4*sc} l${4*sc} ${14*sc} l${-9*sc} ${2*sc} l${-1*sc} ${-14*sc} Z" fill="${v.armor}"/>`;
+  // 眉眼
+  const eg=8*v.eyeGap,stern=v.face==="stern"||v.face==="demon"||v.face==="sinister";
+  if(v.face==="noble")h+=`<ellipse cx="${cx-eg*sc}" cy="${cy-13*sc}" rx="${4.5*sc}" ry="${2.2*sc}" fill="#241a12"/><ellipse cx="${cx+eg*sc}" cy="${cy-13*sc}" rx="${4.5*sc}" ry="${2.2*sc}" fill="#241a12"/>`;
+  else h+=`<path d="M${cx-(eg+5)*sc} ${cy-(stern?8:10)*sc} L${cx-(eg-4)*sc} ${cy-(stern?5:9)*sc} M${cx+(eg+5)*sc} ${cy-(stern?8:10)*sc} L${cx+(eg-4)*sc} ${cy-(stern?5:9)*sc}" stroke="#241a12" stroke-width="${2.4*sc}" stroke-linecap="round"/>`;
+  h+=`<ellipse cx="${cx-eg*sc}" cy="${cy-1*sc}" rx="${2.6*sc}" ry="${3.2*sc}" fill="#1c1410"/><ellipse cx="${cx+eg*sc}" cy="${cy-1*sc}" rx="${2.6*sc}" ry="${3.2*sc}" fill="#1c1410"/>`;
+  if(v.extra==="eyepatch")h+=`<path d="M${cx-18*sc} ${cy-12*sc} L${cx+18*sc} ${cy+3*sc}" stroke="#171310" stroke-width="${3*sc}"/><circle cx="${cx+eg*sc}" cy="${cy-1*sc}" r="${6.5*sc}" fill="#171310"/>`;
+  // 鼻口
+  h+=`<path d="M${cx} ${cy+2*sc} l${-2*sc} ${6*sc} h${4*sc}" stroke="#c98d5e" stroke-width="${1.6*sc}" fill="none"/>`;
+  const mouthY=cy+13*sc;
+  if(v.face==="demon"||v.face==="sinister")h+=`<path d="M${cx-7*sc} ${mouthY} Q${cx} ${mouthY+5*sc} ${cx+7*sc} ${mouthY}" stroke="#7a3b2e" stroke-width="${2.2*sc}" fill="none"/>`;
+  else if(v.face==="sickly")h+=`<path d="M${cx-5*sc} ${mouthY+2*sc} h${10*sc}" stroke="#a06a5e" stroke-width="${2*sc}"/>`;
+  else h+=`<path d="M${cx-6*sc} ${mouthY} Q${cx} ${mouthY+3*sc} ${cx+6*sc} ${mouthY}" stroke="#8a4a3a" stroke-width="${2.2*sc}" fill="none"/>`;
+  // 鬍鬚
+  const bc=v.beard==="whitefull"?"#e8e2d4":v.hair;
+  if(v.beard==="mustache"||v.beard==="full"||v.beard==="whitefull"||v.beard==="goatee")
+    h+=`<path d="M${cx-9*sc} ${cy+10*sc} Q${cx} ${cy+15*sc} ${cx+9*sc} ${cy+10*sc} Q${cx} ${cy+18*sc} ${cx-9*sc} ${cy+10*sc}" fill="${bc}"/>`;
+  if(v.beard==="full"||v.beard==="whitefull")
+    h+=`<path d="M${cx-14*sc} ${cy+6*sc} Q${cx-12*sc} ${cy+30*sc} ${cx} ${cy+34*sc} Q${cx+12*sc} ${cy+30*sc} ${cx+14*sc} ${cy+6*sc} Q${cx+6*sc} ${cy+18*sc} ${cx} ${cy+18*sc} Q${cx-6*sc} ${cy+18*sc} ${cx-14*sc} ${cy+6*sc}" fill="${bc}"/>`;
+  if(v.beard==="goatee")h+=`<path d="M${cx-5*sc} ${cy+15*sc} Q${cx} ${cy+30*sc} ${cx+5*sc} ${cy+15*sc} Q${cx} ${cy+20*sc} ${cx-5*sc} ${cy+15*sc}" fill="${bc}"/>`;
+  if(v.extra==="bolt")h+=`<path d="M${cx+24*sc} ${cy-30*sc} l${-8*sc} ${14*sc} h${6*sc} l${-8*sc} ${14*sc} l${16*sc} ${-18*sc} h${-7*sc} l${7*sc} ${-10*sc} Z" fill="#f2c94c"/>`;
+  if(v.extra==="cross")h+=`<path d="M${cx+25*sc} ${cy-34*sc} h${5*sc} v${7*sc} h${7*sc} v${5*sc} h${-7*sc} v${12*sc} h${-5*sc} v${-12*sc} h${-7*sc} v${-5*sc} h${7*sc} Z" fill="#f2c94c"/>`;
+  return h;
+}
+function portraitSVG(idOrGen,size){
+  const g=typeof idOrGen==="string"?(G[idOrGen]||{id:idOrGen,name:idOrGen,faction:"在野"}):idOrGen;
+  const v=genVisual(g);
+  return `<span class="portrait" style="width:${size}px;height:${size}px" title="${esc(g.name)}"><svg viewBox="0 0 100 100" role="img" aria-label="${esc(g.name)}頭像">
+  <rect width="100" height="100" fill="hsl(${v.bgHue},32%,26%)"/>
+  <circle cx="50" cy="46" r="38" fill="hsl(${v.bgHue},38%,34%)"/>
+  ${kamonSVG(g.faction,82,18,11,"rgba(242,201,76,.85)")}
+  <path d="M14 100 Q18 74 38 68 L62 68 Q82 74 86 100 Z" fill="${v.armor}"/>
+  <path d="M30 72 L70 72 L74 100 L26 100 Z" fill="${v.armorDark}" opacity="0.55"/>
+  <path d="M38 68 L50 82 L62 68 L58 64 L50 74 L42 64 Z" fill="#e8dcc0"/>
+  ${kamonSVG(g.faction,50,90,8)}
+  ${headSVG(g,50,44,1)}
+  </svg></span>`;
+}
+function weaponOf(g){
+  const t=g.traits||"";
+  if(g.gun>=2||t.includes("炮術"))return"gun";
+  if(g.wis>=92)return"gunbai";
+  if(t.includes("槍"))return"spear";
+  if(t.includes("弓")||(g.senpo||"").includes("弓"))return"bow";
+  if(g.cav>=2)return"spear";
+  return"katana";
+}
+function figureSVG(u){
+  const g=G[u.id]||u,v=genVisual(g),w=weaponOf(g);
+  let weapon="";
+  if(w==="spear")weapon=`<path d="M78 8 L66 128" stroke="#6b4a2a" stroke-width="4"/><path d="M78 2 l4 14 l-9 2 Z" fill="#d8dee6"/>`;
+  else if(w==="gun")weapon=`<path d="M62 62 L92 44" stroke="#4a3421" stroke-width="6" stroke-linecap="round"/><path d="M84 48 L94 42" stroke="#333" stroke-width="4"/><rect x="58" y="58" width="12" height="8" rx="2" fill="#6b4a2a" transform="rotate(-28 64 62)"/>`;
+  else if(w==="bow")weapon=`<path d="M80 18 Q98 66 80 114" stroke="#6b4a2a" stroke-width="4" fill="none"/><path d="M80 18 L80 114" stroke="#e8dcc0" stroke-width="1.6"/>`;
+  else if(w==="gunbai")weapon=`<path d="M64 84 L80 52" stroke="#6b4a2a" stroke-width="4"/><ellipse cx="83" cy="44" rx="11" ry="15" fill="#c9a24d" transform="rotate(24 83 44)"/><ellipse cx="83" cy="44" rx="6" ry="9" fill="#8c2b1f" transform="rotate(24 83 44)"/>`;
+  else weapon=`<path d="M64 82 L90 40" stroke="#d8dee6" stroke-width="4.5" stroke-linecap="round"/><path d="M60 88 L67 79" stroke="#3a2a1a" stroke-width="6" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 100 140" role="img" aria-label="${esc(g.name)}">
+  ${weapon}
+  <path d="M38 104 L34 132 L44 132 L48 112 L54 132 L64 132 L60 104 Z" fill="#3a3230"/>
+  <path d="M30 132 h16 v5 h-18 Z M52 132 h16 l2 5 h-18 Z" fill="#241c14"/>
+  <path d="M28 66 Q50 56 72 66 L76 96 L66 100 L64 88 L36 88 L34 100 L24 96 Z" fill="${v.armor}"/>
+  <path d="M32 88 h36 l3 12 h-42 Z M30 100 h40 l3 10 h-46 Z" fill="${v.armorDark}"/>
+  <path d="M28 66 L14 92 L24 98 L34 78 Z M72 66 L84 88 L74 95 L66 78 Z" fill="${v.armor}"/>
+  <circle cx="20" cy="96" r="6" fill="${v.skin}"/><circle cx="79" cy="92" r="6" fill="${v.skin}"/>
+  <path d="M40 60 L50 72 L60 60 L55 56 L50 63 L45 56 Z" fill="#e8dcc0"/>
+  ${kamonSVG(g.faction,50,80,7)}
+  ${headSVG(g,50,38,0.92)}
+  </svg>`;
+}
 
 /* ============ 狀態 ============ */
 let S=null, tab="map", battle=null, deferredInstall=null;
@@ -391,13 +600,13 @@ function buyItem(id){const it=ITEMS.find(x=>x.id===id);if(S.gold<it.cost)return;
 
 /* ============ 武將 / 編成 / 存檔 ============ */
 function statBar(label,v){return `<div class="flex items-center gap-1 text-xs"><span class="w-8">${label}</span><div class="bar flex-1"><i style="width:${Math.min(100,v/120*100)}%"></i></div><b class="w-8 text-right ${v>100?"gold":""}">${v}${v>100?"▲":""}</b></div>`;}
-function genMini(id){const g=G[id];return `<b>${g.name}</b> <span class="muted">統${stat(id,"lead")} 武${stat(id,"brave")} 智${stat(id,"wis")} 政${stat(id,"pol")}</span>`;}
+function genMini(id){const g=G[id];return `${portraitSVG(id,34)} <b>${g.name}</b> <span class="muted">統${stat(id,"lead")} 武${stat(id,"brave")} 智${stat(id,"wis")} 政${stat(id,"pol")}</span>`;}
 function genCard(id){
   const g=G[id],st=S.gens[id],mx=maxTroops(id);
   const equipOpts=`<option value="">（無家寶）</option>`+S.ownedEquip.map(eid=>{const e=EQUIP.find(x=>x.id===eid);
     const usedBy=S.party.find(p=>p!==id&&S.gens[p].equip===eid);
     return `<option value="${eid}" ${st.equip===eid?"selected":""} ${usedBy?"disabled":""}>${e.name}${usedBy?"（"+G[usedBy].name+"裝備中）":""}</option>`;}).join("");
-  return `<div class="card"><div class="flex gap-2 items-start"><div class="kamon">${g.name[0]}</div>
+  return `<div class="card"><div class="flex gap-2 items-start">${portraitSVG(id,72)}
     <div class="flex-1"><b class="text-base">${g.name}</b> <span class="muted">織田家臣・${RANKS[rankOf(id)]}・Lv.${st.level}</span>
     <div class="muted">戰法「${g.senpo}」・${g.traits}・主義${g.idea}・野心${g.amb}${g.cav?"・騎兵適性"+"★".repeat(g.cav):""}${g.gun?"・鐵炮適性"+"★".repeat(g.gun):""}</div>
     <div class="text-sm">兵力 ${st.troops}/${mx}・忠誠 ${st.loyalty}${st.loyalty<40?' <span class="red font-bold">⚠️出奔警告</span>':""}・功績 ${st.merit}・經驗 ${st.exp}/${st.level*100}（距升級 ${Math.max(0,st.level*100-st.exp)}）</div></div></div>
@@ -471,12 +680,27 @@ function unitCard(u,side){
   const pct=Math.max(0,Math.round(u.troops/u.max*100));
   const targetable=battle.mode&&side==="enemy"&&u.troops>0;
   const active=side==="ally"&&curAlly()===u&&!battle.over;
-  return `<button class="card unit ${u.troops<=0?"dead":""} ${targetable?"targetable":""} ${active?"active":""}" id="unit-${u.id}" ${u.troops<=0?"disabled":""}
-    onclick="clickUnit('${side}','${u.id}')">
-    <div class="flex justify-between gap-1"><b>${u.name}</b><span class="muted">Lv.${u.level}</span></div>
-    <div class="muted">統${u.lead} 武${u.brave} 智${u.wis}${u.buff?" ⬆️":""}${u.debuff?" ⬇️":""}${u.confused?" 😵混亂":""}${u.defend?" 🛡️防禦":""}</div>
-    <div class="hpbar ${pct<30?"low":""} my-1"><i style="width:${pct}%"></i></div>
-    <div class="text-sm nowrap">兵力 ${Math.max(0,u.troops)} / ${u.max}${u.troops<=0?"（敗退）":""}</div></button>`;
+  const hpCls=pct>50?"":pct>25?"mid":"low";
+  const marks=(u.buff?"⬆️":"")+(u.debuff?"⬇️":"")+(u.confused?"😵":"")+(u.defend?"🛡️":"");
+  return `<button class="fighter ${side} ${u.troops<=0?"dead":""} ${targetable?"targetable":""} ${active?"active":""}" id="unit-${u.id}" ${u.troops<=0?"disabled":""}
+    onclick="clickUnit('${side}','${u.id}')" aria-label="${esc(u.name)} 兵力${Math.max(0,u.troops)}/${u.max}">
+    <span class="nm">${active?"▶ ":""}${esc(u.name)}${marks}</span>
+    <span class="hpwrap ${hpCls}"><i style="width:${pct}%"></i></span>
+    <span class="hpnum">${u.troops<=0?"敗退":Math.max(0,u.troops)+" / "+u.max}</span>
+    <span class="fig">${figureSVG(u)}</span></button>`;
+}
+function castleBgSVG(){
+  return `<svg class="castleBg" viewBox="0 0 200 150" aria-hidden="true">
+  <path d="M20 150 L45 92 L155 92 L180 150 Z" fill="#6e6252"/>
+  <rect x="42" y="78" width="116" height="18" fill="#e8e0cc"/>
+  <path d="M34 80 L100 56 L166 80 Z" fill="#333d4a"/>
+  <rect x="62" y="42" width="76" height="18" fill="#f0e8d4"/>
+  <path d="M54 44 L100 22 L146 44 Z" fill="#2b3442"/>
+  <rect x="80" y="14" width="40" height="14" fill="#f6efdc"/>
+  <path d="M72 16 L100 0 L128 16 Z" fill="#232c38"/>
+  <rect x="94" y="104" width="12" height="22" fill="#3a2c1e"/>
+  <rect x="58" y="82" width="8" height="9" fill="#3a2c1e"/><rect x="134" y="82" width="8" height="9" fill="#3a2c1e"/>
+  </svg>`;
 }
 function renderBattle(){
   const a=curAlly();
@@ -497,26 +721,38 @@ function renderBattle(){
   }
   modal(`<h2 class="text-lg font-black gold">${esc(battle.opts.title)}　<span class="muted">第${battle.turn}回合</span></h2>
     ${battle.wallMax?`<div class="my-1 text-sm">🏰 城防耐久 ${Math.max(0,battle.wall)}/${battle.wallMax}<div class="hpbar"><i style="width:${Math.max(0,battle.wall/battle.wallMax*100)}%"></i></div></div>`:""}
-    <div class="grid grid-cols-2 gap-2 my-2"><div><div class="font-bold red mb-1">敵軍</div><div class="grid gap-2">${battle.enemies.map(u=>unitCard(u,"enemy")).join("")}</div></div>
-    <div><div class="font-bold gold mb-1">織田軍</div><div class="grid gap-2">${battle.allies.map(u=>unitCard(u,"ally")).join("")}</div></div></div>
+    <div class="field ${battle.wallMax?"siege":""}">
+    ${battle.wallMax?castleBgSVG():""}<div class="ground"></div>
+    ${battle.fxKind?`<div class="fxOverlay ${battle.fxKind}" key="${battle.fxSeq||0}">${battle.fxKind==="fire"?"🔥":battle.fxKind==="gun"?"💥":battle.fxKind==="cav"?"🐎":"✨"}</div>`:""}
+    ${battle.duelFx?`<div class="duelOverlay"><span class="fig">${figureSVG(battle.duelFx[0])}</span><span style="font-size:34px">⚔️</span><span class="fig flip">${figureSVG(battle.duelFx[1])}</span></div>`:""}
+    <div class="fieldCols">
+      <div class="fieldCol"><div class="font-bold gold text-center" style="text-shadow:0 1px 3px #000">織田軍</div>${battle.allies.map(u=>unitCard(u,"ally")).join("")}</div>
+      <div class="vsMark">VS<br><span style="font-size:11px">士氣 ${battle.morale}</span></div>
+      <div class="fieldCol"><div class="font-bold red text-center" style="text-shadow:0 1px 3px #000">敵軍</div>${battle.enemies.map(u=>unitCard(u,"enemy")).join("")}</div>
+    </div></div>
     ${battle.opts.tutorial&&battle.turn===1&&!battle.tutorialClosed?`<div class="card !p-2 mt-2 text-sm" style="border-color:#f2c94c">🎓 <b>操作教學</b>：每位武將輪流下指令。先點「⚔️ 攻擊」再點敵方武將；「✨ 戰法」耗士氣30；「🔥 計略」智略越高越易成功；「🛡️ 防禦」減傷；全員行動後換敵軍回合。兵力歸零即敗退。
     <button class="btn2 w-full mt-1" onclick="battle.tutorialClosed=true;renderBattle()">知道了，開始戰鬥</button></div>`:""}
     <div class="log mt-2" id="blog">${battle.log.map(esc).join("<br>")}</div>
     <div class="battleCmds grid gap-2">${cmds}</div>`);
   const lg=$("blog");if(lg)lg.scrollTop=lg.scrollHeight;
 }
-function fx(id,dmg){
-  const el=$("unit-"+id);if(!el)return;el.classList.add("shake","flash");
-  if(dmg){const s=document.createElement("span");s.className="dmg";s.textContent="-"+dmg;el.appendChild(s);}
+function fx(id,dmg,atkId){
+  const el=$("unit-"+id);
+  if(atkId&&atkId!==id){const ae=$("unit-"+atkId);
+    if(ae)ae.classList.add(ae.classList.contains("enemy")?"lungeL":"lungeR");}
+  if(!el)return;el.classList.add("shake","flash");
+  const sl=document.createElement("span");sl.className="slash";el.appendChild(sl);
+  if(dmg){const sp=document.createElement("span");sp.className="dmg";sp.textContent="-"+dmg;el.appendChild(sp);}
 }
-function chooseMode(m){battle.mode=m;renderBattle();}
+function setFx(kind){battle.fxKind=kind;battle.fxSeq=(battle.fxSeq||0)+1;}
+function chooseMode(m){battle.mode=m;battle.fxKind=null;battle.duelFx=null;renderBattle();}
 function clickUnit(side,id){
   if(!battle.mode||side!=="enemy")return;
   const a=curAlly(),t=battle.enemies.find(u=>u.id===id);
   if(!a||!t||t.troops<=0)return;
   const mode=battle.mode;battle.mode=null;
   if(mode==="attack")hit(a,t,1,"攻擊");
-  else if(mode==="cav")hit(a,t,1.25+a.cav*0.2,"🐎騎兵突擊");
+  else if(mode==="cav"){setFx("cav");hit(a,t,1.25+a.cav*0.2,"🐎騎兵突擊");}
   else if(mode==="duel")duel(a,t);
   else if(mode==="strat")stratMenu(a,t);
   if(mode!=="strat")afterAllyAction();
@@ -527,17 +763,17 @@ function hit(a,t,power,label,silent){
   const d=damageCalc(a,t,p);t.troops-=d;
   blog(`${a.name} ${label} ${t.name}，造成 ${d} 傷害！${t.troops<=0?" 💥"+t.name+" 敗退！":""}`);
   if(t.troops<=0&&!a.enemy)battle.morale=Math.min(100,battle.morale+12);
-  setTimeout(()=>fx(t.id,d),30);
+  setTimeout(()=>fx(t.id,d,a.id),30);
   if(battle.wall>0&&!a.enemy){const wd=Math.round(d*0.25);battle.wall-=wd;blog(`🏰 城防受損 ${wd}。`);}
 }
-function doGun(){const a=curAlly();if(!a||!a.gun)return;blog(`🔫 ${a.name} 鐵炮齊射！敵全體受擊。`);
+function doGun(){const a=curAlly();if(!a||!a.gun)return;setFx("gun");blog(`🔫 ${a.name} 鐵炮齊射！敵全體受擊。`);
   alive(battle.enemies).forEach(e=>hit(a,e,0.55+a.gun*0.18,"🔫鐵炮齊射",true));afterAllyAction();}
-function duel(a,t){
+function duel(a,t){battle.duelFx=[a,t];setFx("duel");
   const rate=0.5+(a.brave-t.brave)/80;
   if(Math.random()<rate){const d=Math.round(t.troops*0.45+400);t.troops-=d;battle.morale=Math.min(100,battle.morale+15);
-    blog(`🤺 一騎討！${a.name} 擊退 ${t.name}，敵兵力 -${d}，我方士氣大振！`);setTimeout(()=>fx(t.id,d),30);}
+    blog(`🤺 一騎討！${a.name} 擊退 ${t.name}，敵兵力 -${d}，我方士氣大振！`);setTimeout(()=>fx(t.id,d,a.id),30);}
   else{const d=Math.round(a.troops*0.3+300);a.troops-=d;battle.morale=Math.max(0,battle.morale-10);
-    blog(`🤺 一騎討！${a.name} 不敵 ${t.name}，兵力 -${d}。`);setTimeout(()=>fx(a.id,d),30);}
+    blog(`🤺 一騎討！${a.name} 不敵 ${t.name}，兵力 -${d}。`);setTimeout(()=>fx(a.id,d,t.id),30);}
 }
 function stratMenu(a,t){
   modal(`<h3 class="font-black gold">計略（${a.name} 智略${a.wis}）</h3><p class="muted my-1">對 ${t.name} 成功率約 ${Math.round(stratRate(a,t)*100)}%</p>
@@ -552,7 +788,7 @@ function doStrat(kind,tid){
   const wisBonus=battle.siege==="surround"?10:0;
   const rate=Math.min(0.95,stratRate(a,t)+wisBonus/200);
   if(Math.random()<rate){
-    if(kind==="fire"){const d=damageCalc(a,t,1.7);t.troops-=d;blog(`🔥 ${a.name} 火計成功！${t.name} 兵力 -${d}。`);setTimeout(()=>fx(t.id,d),30);}
+    if(kind==="fire"){setFx("fire");const d=damageCalc(a,t,1.7);t.troops-=d;blog(`🔥 ${a.name} 火計成功！${t.name} 兵力 -${d}。`);setTimeout(()=>fx(t.id,d,a.id),30);}
     else if(kind==="confuse"){t.confused=true;blog(`😵 ${a.name} 混亂計成功！${t.name} 陷入混亂。`);}
     else{t.debuff+=2;blog(`🗣️ ${a.name} 挑撥成功！${t.name} 陣腳大亂（弱化）。`);}
   }else blog(`💨 ${a.name} 計略被 ${t.name} 識破，失敗了。`);
@@ -564,7 +800,7 @@ function useSenpo(){
      !confirm("我方全員兵力已滿，回復戰法「"+a.senpo+"」幾乎沒有效果，仍要消耗士氣30施放嗎？"))return;
   battle.morale-=30;
   blog(`✨ ${a.name} 施放戰法「${a.senpo}」！`);
-  if(a.eff==="aoe")alive(battle.enemies).forEach(e=>hit(a,e,0.75,"戰法",true));
+  if(a.eff==="aoe"){setFx("fire");alive(battle.enemies).forEach(e=>hit(a,e,0.75,"戰法",true));}
   else if(a.eff==="heal")alive(battle.allies).forEach(u=>{const h=Math.round(400+a.pol*4);u.troops=Math.min(u.max,u.troops+h);blog(`💚 ${u.name} 兵力回復 ${h}。`);});
   else if(a.eff==="buff"){alive(battle.allies).forEach(u=>u.buff+=1);battle.morale=Math.min(100,battle.morale+10);blog("⬆️ 我方全體強化，士氣上升！");}
   else if(a.eff==="debuff"){alive(battle.enemies).forEach(u=>u.debuff+=1);blog("⬇️ 敵方全體弱化！");}
@@ -583,7 +819,7 @@ function useItem(id){
   if(!S.items[id])return;S.items[id]--;const a=curAlly();
   if(id==="heal"){alive(battle.allies).forEach(u=>u.troops=Math.min(u.max,u.troops+800));blog("💊 使用傷藥，全隊兵力回復800。");}
   if(id==="morale"){battle.morale=Math.min(100,battle.morale+30);blog("🍶 軍酒下肚，士氣+30！");}
-  if(id==="bomb")alive(battle.enemies).forEach(e=>hit(a,e,0.6,"💣焙烙玉",true));
+  if(id==="bomb"){setFx("fire");alive(battle.enemies).forEach(e=>hit(a,e,0.6,"💣焙烙玉",true));}
   afterAllyAction();
 }
 function retreat(){blog("🏃 我方撤退……");finishBattle(false,true);}
@@ -649,7 +885,7 @@ function closeBattle(){
   battle=null;closeModal();tab="map";render();
   if(win&&pending){storyModal(pending[0],pending[1],pending[2]||"");return;}
   if(win&&cap&&!S.party.includes(cap)){
-    modal(`<h3 class="font-black gold">俘虜登用</h3><p class="my-2">${genMini(cap)}<br><span class="muted">${G[cap].traits}</span></p>
+    modal(`<h3 class="font-black gold">俘虜登用</h3><div class="text-center my-2">${portraitSVG(cap,96)}</div><p class="my-2">${genMini(cap)}<br><span class="muted">${G[cap].traits}</span></p>
     <div class="grid gap-2"><button class="btn" onclick="joinParty('${cap}');closeModal();toast('${G[cap].name} 加入織田家！');render();">🙇 登用 ${G[cap].name}</button>
     <button class="btn2" onclick="closeModal()">放走</button></div>`);
   }
