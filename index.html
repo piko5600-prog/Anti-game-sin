@@ -110,6 +110,92 @@ select,input{background:#171310;color:#f3ead8;border:1px solid #8a744a;border-ra
 .duelOverlay .flip{transform:scaleX(-1)}
 .vsMark{align-self:center;font-weight:900;color:#fff;text-shadow:0 2px 5px #000;font-size:15px;z-index:2}
 @media(max-width:430px){.fighter .fig{width:48px;height:64px}.fighter .hpwrap{width:76px}.fighter .nm{font-size:10px}.field.c4 .fighter .fig{width:42px;height:56px}.field.c5 .fighter .fig{width:37px;height:49px}.field.c5 .fighter .hpwrap{width:70px}}
+
+/* ===== 吞食天地式戰鬥介面：橫列對峙＋中央分段血條＋大頭像雙欄選單 ===== */
+.bf{position:relative;border:2px solid #3d2f1c;border-radius:10px;overflow:hidden;margin:6px 0;
+ background:linear-gradient(180deg,#1d3320 0%,#27452a 55%,#1c301e 100%)}
+.bf.siege{background:linear-gradient(180deg,#3a3f4a 0%,#565064 45%,#4a4038 100%)}
+.bf .castleBg{position:absolute;right:2%;top:0;width:34%;max-width:190px;opacity:.30;filter:saturate(.6);pointer-events:none;z-index:0}
+.bfInfo{position:relative;z-index:3;display:flex;gap:6px;flex-wrap:wrap;padding:5px 8px 0}
+.bfInfo span{background:rgba(8,6,3,.72);border:1px solid rgba(255,233,184,.4);border-radius:99px;padding:0 10px;font-size:12px;font-weight:800;color:#ffe9b8;line-height:1.5}
+.brows{position:relative;z-index:2;padding:4px 4px 2px;display:flex;flex-direction:column;gap:3px}
+.brow{display:grid;grid-template-columns:62px 38px 1fr 38px 62px;align-items:center;gap:3px}
+.plate{background:rgba(10,8,5,.78);border:1px solid rgba(255,255,255,.28);border-radius:6px;color:#fff;
+ padding:2px 3px;text-align:center;line-height:1.2;min-height:38px;display:flex;flex-direction:column;justify-content:center}
+.plate .pname{font-size:13px;font-weight:900;white-space:nowrap;letter-spacing:0}
+.plate .pnum{font-size:11px;font-weight:700;color:#ffe9b8;white-space:nowrap}
+.plate.enemy .pnum{color:#ffb59e}
+.plate.active{border-color:#7ed957;box-shadow:0 0 7px rgba(126,217,87,.8)}
+.plate.active .pname{color:#b6ff9e}
+.plate.dead{opacity:.45}
+.plate.dead .pname{text-decoration:line-through}
+.plate.empty{background:transparent;border-color:transparent}
+button.plate{cursor:pointer;font-family:inherit}
+.plate.targetable{animation:platePulse .7s infinite}
+@keyframes platePulse{50%{border-color:#f2c94c;box-shadow:0 0 10px rgba(242,201,76,.95);background:rgba(80,58,8,.9)}}
+.figCell{position:relative;background:none;border:0;padding:0;width:38px;height:50px;overflow:visible}
+.figCell .fig{display:block;width:38px;height:50px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.5))}
+.figCell .fig svg{width:100%;height:100%;display:block}
+.figCell.enemy .fig{transform:scaleX(-1)}
+.figCell.active .fig{filter:drop-shadow(0 0 7px #7ed957) drop-shadow(0 3px 3px rgba(0,0,0,.5))}
+.figCell.targetable{cursor:pointer}
+.figCell.targetable .fig{animation:targetPulse .7s infinite}
+.figCell.dead{opacity:.45;filter:grayscale(1)}
+.figCell.dead .fig{transform:rotate(72deg) translateY(8px)}
+.figCell.enemy.dead .fig{transform:scaleX(-1) rotate(72deg) translateY(8px)}
+.figCell.lungeR{z-index:8}
+.figCell.lungeL{z-index:8}
+.figCell.lungeR .fig{animation:lungeR2 .95s ease-in-out}
+.figCell.lungeL .fig{animation:lungeL2 .95s ease-in-out}
+@keyframes lungeR2{0%{transform:translateX(0)}34%{transform:translateX(var(--lunge,96px)) rotate(5deg)}58%{transform:translateX(var(--lunge,96px)) rotate(-3deg)}100%{transform:translateX(0)}}
+@keyframes lungeL2{0%{transform:scaleX(-1) translateX(0)}34%{transform:scaleX(-1) translateX(var(--lunge,96px)) rotate(5deg)}58%{transform:scaleX(-1) translateX(var(--lunge,96px)) rotate(-3deg)}100%{transform:scaleX(-1) translateX(0)}}
+.figCell .slash{position:absolute;left:50%;top:14%;width:46px;height:46px;margin-left:-23px;pointer-events:none;z-index:6;
+ background:linear-gradient(135deg,transparent 42%,#fff 47%,#ffe27a 52%,transparent 58%);animation:slashA .45s forwards}
+.figCell .dmg{right:-14px;top:-4px;font-size:22px;z-index:30}
+.figCell .healNum{position:absolute;right:-14px;top:-4px;color:#8dff9a;font-weight:900;font-size:19px;-webkit-text-stroke:1px #14532d;text-shadow:0 0 3px #000,2px 2px 0 #14532d,0 3px 6px rgba(0,0,0,.8);animation:rise 1.2s ease-out forwards;pointer-events:none;z-index:30}
+.segbar{position:relative;height:15px;background:rgba(8,8,8,.82);border:1px solid rgba(255,255,255,.55);border-radius:3px;overflow:hidden}
+.segbar i{position:absolute;top:0;bottom:0;display:block}
+.segbar .segA{left:0;background:linear-gradient(180deg,#9fe8f2,#3fb6c9 55%,#2a8fa3)}
+.segbar .segE{right:0;background:linear-gradient(180deg,#ffc08a,#f07f2e 55%,#c95d16)}
+.segbar .segMid{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:rgba(255,255,255,.85);z-index:2}
+.segbar .segTicks{position:absolute;inset:0;z-index:3;pointer-events:none;
+ background:repeating-linear-gradient(90deg,transparent 0 5px,rgba(0,0,0,.55) 5px 6px)}
+.flames{height:13px;position:relative;z-index:2;
+ background:repeating-linear-gradient(100deg,#e25822 0 9px,#f2a541 9px 15px,#c0392b 15px 23px,#f7d154 23px 28px);
+ -webkit-mask-image:linear-gradient(180deg,transparent,#000 65%);mask-image:linear-gradient(180deg,transparent,#000 65%);opacity:.9}
+.cmdArea{display:flex;gap:8px;align-items:stretch}
+.actorBox{flex:none;width:96px;text-align:center}
+.actorBox .portrait{border-radius:6px}
+.actorName{font-weight:900;font-size:14px;white-space:nowrap;margin-top:2px}
+.actorSub{font-size:11px;color:#cbbd9d;white-space:nowrap}
+.retroMenuWrap{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+.cmdHint{color:#f2c94c;font-weight:800;font-size:13px}
+.retroMenu{flex:1;display:flex;gap:0;background:rgba(10,8,5,.92);border:2px solid #e8e0cc;outline:1px solid #8a744a;outline-offset:2px;border-radius:4px;padding:6px;min-width:0}
+.retroMenu .rcol{flex:1;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.retroMenu .rcol:first-child{border-right:1px solid rgba(232,224,204,.45);padding-right:4px;margin-right:4px}
+.rbtn{background:none;border:0;color:#f3ead8;font-family:inherit;font-weight:800;font-size:16px;text-align:left;
+ padding:6px 4px;min-height:38px;white-space:nowrap;border-radius:4px}
+.rbtn .cur{display:inline-block;width:16px;color:#f2c94c}
+.rbtn:hover:not(:disabled),.rbtn.sel{background:rgba(242,201,76,.16);color:#ffe9b8}
+.rbtn:disabled{opacity:.38;cursor:not-allowed}
+.retroMenu.sub{flex-direction:column;justify-content:flex-start}
+.retroMenu.single{align-items:center;justify-content:center}
+.subTitle{font-weight:900;color:#f2c94c;font-size:14px;padding:0 4px 4px}
+.subGrid{display:grid;grid-template-columns:1fr 1fr;gap:0 6px}
+.subGrid .rbtn{font-size:14px;min-height:36px;white-space:normal}
+.statusList{overflow-y:auto;max-height:196px;display:flex;flex-direction:column;gap:4px;padding:0 2px}
+.statusRow{display:flex;gap:8px;align-items:center;background:rgba(255,255,255,.05);border-radius:8px;padding:4px 6px}
+.statusRow.dead{opacity:.45;filter:grayscale(1)}
+.statusMain{font-size:13px;line-height:1.35;min-width:0}
+@media(max-width:430px){
+ .brow{grid-template-columns:56px 34px 1fr 34px 56px;gap:2px}
+ .plate .pname{font-size:12px}.plate .pnum{font-size:10px}
+ .figCell,.figCell .fig{width:34px;height:45px}
+ .segbar{height:13px}
+ .actorBox{width:82px}.actorBox .portrait{width:76px!important;height:76px!important}
+ .rbtn{font-size:15px;min-height:36px;padding:5px 2px}
+ .subGrid .rbtn{font-size:13px}
+}
 </style>
 </head>
 <body>
@@ -702,7 +788,7 @@ function stratRate(atk,def){return Math.max(0.15,Math.min(0.92,0.45+(atk.wis-def
 function startBattle(enemies,opts){
   const allies=S.formation.filter(id=>S.gens[id].troops>0).map(id=>makeUnit(id,false));
   if(!allies.length){toast("出戰武將兵力全失，先補兵！");render();return;}
-  battle={allies,enemies,opts,morale:50+S.moraleBonus,turn:1,idx:0,mode:null,log:[],over:false,siege:opts.siege||null,
+  battle={allies,enemies,opts,morale:50+S.moraleBonus,turn:1,idx:0,mode:null,view:null,pendingStrat:null,actor:null,busy:false,events:[],log:[],over:false,siege:opts.siege||null,
     wall:opts.wall||0,wallMax:opts.wall||0};
   S.moraleBonus=0;
   blog(`⚔️ ${opts.title} 開戰！`);
@@ -712,18 +798,38 @@ function startBattle(enemies,opts){
 function blog(t){battle.log.push(t);if(battle.log.length>80)battle.log.shift();}
 function alive(list){return list.filter(u=>u.troops>0);}
 function curAlly(){return alive(battle.allies)[battle.idx]||null;}
-function unitCard(u,side){
-  const pct=Math.max(0,Math.round(u.troops/u.max*100));
-  const targetable=battle.mode&&side==="enemy"&&u.troops>0;
-  const active=side==="ally"&&curAlly()===u&&!battle.over;
-  const hpCls=pct>50?"":pct>25?"mid":"low";
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+function curActor(){return (battle&&battle.actor)||curAlly();}
+function segBar(a,e){
+  const pa=a?Math.max(0,Math.min(100,a.troops/a.max*100)):0;
+  const pe=e?Math.max(0,Math.min(100,e.troops/e.max*100)):0;
+  return `<div class="segbar" aria-hidden="true">
+    ${a?`<i class="segA" data-seg="ally-${a.id}" style="width:${pa/2}%"></i>`:""}
+    ${e?`<i class="segE" data-seg="enemy-${e.id}" style="width:${pe/2}%"></i>`:""}
+    <span class="segMid"></span><span class="segTicks"></span></div>`;
+}
+function namePlate(u,side){
+  if(!u)return `<div class="plate empty"></div>`;
+  const active=curActor()===u&&!battle.over;
   const marks=(u.buff?"⬆️":"")+(u.debuff?"⬇️":"")+(u.confused?"😵":"")+(u.defend?"🛡️":"");
-  return `<button class="fighter ${side} ${u.troops<=0?"dead":""} ${targetable?"targetable":""} ${active?"active":""}" id="unit-${u.id}" ${u.troops<=0?"disabled":""}
-    onclick="clickUnit('${side}','${u.id}')" aria-label="${esc(u.name)} 兵力${Math.max(0,u.troops)}/${u.max}">
-    <span class="nm">${active?"▶ ":""}${esc(u.name)}${marks}</span>
-    <span class="hpwrap ${hpCls}"><i style="width:${pct}%"></i></span>
-    <span class="hpnum">${u.troops<=0?"敗退":Math.max(0,u.troops)+" / "+u.max}</span>
-    <span class="fig">${figureSVG(u)}</span></button>`;
+  const inner=`<span class="pname">${active?"▶":""}${esc(u.name)}${marks}</span>
+    <span class="pnum" data-num="${side}-${u.id}">${u.troops<=0?"敗退":Math.max(0,u.troops)}</span>`;
+  const cls=`plate ${side} ${u.troops<=0?"dead":""} ${active?"active":""}`;
+  if(side==="enemy"&&battle.mode&&u.troops>0&&!battle.busy)
+    return `<button class="${cls} targetable" onclick="clickUnit('enemy','${u.id}')" aria-label="攻擊 ${esc(u.name)} 兵力${Math.max(0,u.troops)}">${inner}</button>`;
+  return `<div class="${cls}">${inner}</div>`;
+}
+function figCell(u,side){
+  if(!u)return `<div class="figCell empty"></div>`;
+  const active=curActor()===u&&!battle.over;
+  const inner=`<span class="fig">${figureSVG(u)}</span>`;
+  const cls=`figCell ${side} ${u.troops<=0?"dead":""} ${active?"active":""}`;
+  if(side==="enemy"&&battle.mode&&u.troops>0&&!battle.busy)
+    return `<button class="${cls} targetable" data-fig="${side}-${u.id}" onclick="clickUnit('enemy','${u.id}')" aria-label="攻擊 ${esc(u.name)}">${inner}</button>`;
+  return `<div class="${cls}" data-fig="${side}-${u.id}">${inner}</div>`;
+}
+function battleRow(a,e){
+  return `<div class="brow">${namePlate(a,"ally")}${figCell(a,"ally")}${segBar(a,e)}${figCell(e,"enemy")}${namePlate(e,"enemy")}</div>`;
 }
 function castleBgSVG(){
   return `<svg class="castleBg" viewBox="0 0 200 150" aria-hidden="true">
@@ -738,60 +844,139 @@ function castleBgSVG(){
   <rect x="58" y="82" width="8" height="9" fill="#3a2c1e"/><rect x="134" y="82" width="8" height="9" fill="#3a2c1e"/>
   </svg>`;
 }
-function renderBattle(){
-  const a=curAlly();
-  let cmds="";
-  if(battle.over)cmds=`<button class="btn w-full" onclick="closeBattle()">確認</button>`;
-  else if(battle.mode)cmds=`<p class="gold font-bold">選擇目標（點敵方武將）</p><button class="btn2 w-full" onclick="battle.mode=null;renderBattle()">取消</button>`;
-  else if(a){
-    cmds=`<p class="font-bold">▶ ${a.name} 的指令（士氣 ${battle.morale}）</p><div class="grid grid-cols-3 gap-2">
-    <button class="btn" onclick="chooseMode('attack')">⚔️ 攻擊</button>
-    <button class="btn" ${battle.morale<30?"disabled":""} onclick="useSenpo()">✨ 戰法「${a.senpo}」(30)</button>
-    <button class="btn2" onclick="chooseMode('strat')">🔥 計略</button>
-    <button class="btn2" onclick="chooseMode('duel')">🤺 一騎討</button>
-    <button class="btn2" ${a.cav?"":"disabled"} onclick="chooseMode('cav')">🐎 騎兵突擊</button>
-    <button class="btn2" ${a.gun?"":"disabled"} onclick="doGun()">🔫 鐵炮齊射</button>
-    <button class="btn2" onclick="doDefend()">🛡️ 防禦</button>
-    <button class="btn2" onclick="itemMenu()">🧺 道具</button>
-    <button class="btn2" onclick="retreat()">🏃 撤退</button></div>`;
+function menuBtn(label,onclick,opts){
+  opts=opts||{};
+  return `<button class="rbtn ${opts.sel?"sel":""}" ${opts.disabled?"disabled":""} onclick="${onclick}"><span class="cur">${opts.sel?"▶":""}</span>${label}</button>`;
+}
+function cmdAreaHTML(){
+  const a=curAlly(),actor=curActor();
+  if(battle.over)
+    return `<div class="cmdArea"><div class="actorBox">${actor?portraitSVG(actor,84):""}<div class="actorName">${battle.win?"🎉 勝利":"戰鬥結束"}</div></div>
+      <div class="retroMenu single">${menuBtn("確認","closeBattle()",{sel:true})}</div></div>`;
+  const enemyTurn=actor&&actor.enemy;
+  const portrait=actor?portraitSVG(actor,84):"";
+  const actorInfo=actor?`<div class="actorName">${esc(actor.name)}</div>
+    <div class="actorSub">${enemyTurn?"敵軍行動中…":battle.busy?"行動中…":"兵力 "+Math.max(0,actor.troops)}</div>`:"";
+  let menu="";
+  if(battle.view==="status"){
+    menu=`<div class="retroMenu sub"><div class="subTitle">武將一覽</div>
+      <div class="statusList">${battle.allies.map(u=>`<div class="statusRow ${u.troops<=0?"dead":""}">${portraitSVG(u,40)}
+        <div class="statusMain"><b>${esc(u.name)}</b> <span class="muted">Lv.${u.level}・${esc(u.senpo)}</span><br>
+        <span class="muted">統${u.lead} 武${u.brave} 智${u.wis} 政${u.pol}｜兵力 ${Math.max(0,u.troops)}/${u.max}</span></div></div>`).join("")}</div>
+      ${menuBtn("返回","closeView()",{sel:true})}</div>`;
+  }else if(battle.view==="strat"&&a){
+    menu=`<div class="retroMenu sub"><div class="subTitle">策略（${esc(a.name)}）</div><div class="subGrid">
+      ${menuBtn("🔥 火計","chooseStrat('fire')")}
+      ${menuBtn("😵 混亂","chooseStrat('confuse')")}
+      ${menuBtn("🗣️ 挑撥","chooseStrat('taunt')")}
+      ${menuBtn("✨ 戰法「"+esc(a.senpo)+"」士氣30","useSenpo()",{disabled:battle.morale<30||battle.busy})}
+      ${menuBtn("🐎 騎兵突擊","chooseMode('cav')",{disabled:!a.cav})}
+      ${menuBtn("🔫 鐵炮齊射","doGun()",{disabled:!a.gun||battle.busy})}
+      ${menuBtn("🤺 一騎討","chooseMode('duel')")}
+      ${menuBtn("返回","closeView()")}
+      </div></div>`;
+  }else if(battle.view==="item"){
+    menu=`<div class="retroMenu sub"><div class="subTitle">道具</div><div class="subGrid">
+      ${menuBtn("傷藥（持有"+S.items.heal+"）全隊回復800","useItem('heal')",{disabled:!S.items.heal||battle.busy})}
+      ${menuBtn("軍酒（持有"+S.items.morale+"）士氣+30","useItem('morale')",{disabled:!S.items.morale||battle.busy})}
+      ${menuBtn("焙烙玉（持有"+S.items.bomb+"）敵全體傷害","useItem('bomb')",{disabled:!S.items.bomb||battle.busy})}
+      ${menuBtn("返回","closeView()")}
+      </div></div>`;
+  }else{
+    const dis=battle.busy||enemyTurn||!a;
+    const hint=battle.mode?`<div class="cmdHint">選擇目標（點敵方武將）</div>`:"";
+    menu=`<div class="retroMenuWrap">${hint}<div class="retroMenu">
+      <div class="rcol">
+        ${menuBtn("戰鬥","closeView()",{sel:!battle.mode&&!battle.view})}
+        ${menuBtn("總攻擊","totalAttack()",{disabled:dis})}
+        ${menuBtn("撤退","confirmRetreat()",{disabled:dis})}
+      </div>
+      <div class="rcol">
+        ${menuBtn("攻擊","chooseMode('attack')",{disabled:dis,sel:battle.mode==="attack"})}
+        ${menuBtn("策略","openView('strat')",{disabled:dis,sel:!!battle.pendingStrat||battle.mode==="cav"||battle.mode==="duel"})}
+        ${menuBtn("道具","openView('item')",{disabled:dis})}
+        ${menuBtn("防禦","doDefend()",{disabled:dis})}
+        ${menuBtn("武將","openView('status')",{disabled:battle.busy})}
+      </div></div></div>`;
   }
-  modal(`<h2 class="text-lg font-black gold">${esc(battle.opts.title)}　<span class="muted">第${battle.turn}回合</span></h2>
-    ${battle.wallMax?`<div class="my-1 text-sm">🏰 城防耐久 ${Math.max(0,battle.wall)}/${battle.wallMax}<div class="hpbar"><i style="width:${Math.max(0,battle.wall/battle.wallMax*100)}%"></i></div></div>`:""}
-    <div class="field ${battle.wallMax?"siege":""} c${Math.max(battle.allies.length,battle.enemies.length)}">
-    ${battle.wallMax?castleBgSVG():""}<div class="ground"></div>
-    ${battle.fxKind?`<div class="fxOverlay ${battle.fxKind}" key="${battle.fxSeq||0}">${battle.fxKind==="fire"?"🔥":battle.fxKind==="gun"?"💥":battle.fxKind==="cav"?"🐎":"✨"}</div>`:""}
+  return `<div class="cmdArea"><div class="actorBox">${portrait}${actorInfo}</div>${menu}</div>`;
+}
+function renderBattle(){
+  const rows=Math.max(battle.allies.length,battle.enemies.length);
+  let rowsHtml="";
+  for(let i=0;i<rows;i++)rowsHtml+=battleRow(battle.allies[i]||null,battle.enemies[i]||null);
+  modal(`<h2 class="text-lg font-black gold">${esc(battle.opts.title)}</h2>
+    <div class="bf ${battle.wallMax?"siege":""}">
+    ${battle.wallMax?castleBgSVG():""}
+    <div class="bfInfo"><span>第${battle.turn}回合</span><span>士氣 ${battle.morale}</span>${battle.wallMax?`<span>🏰 城防 ${Math.max(0,battle.wall)}/${battle.wallMax}</span>`:""}</div>
+    ${battle.fxKind?`<div class="fxOverlay ${battle.fxKind}">${battle.fxKind==="fire"?"🔥":battle.fxKind==="gun"?"💥":battle.fxKind==="cav"?"🐎":"✨"}</div>`:""}
     ${battle.duelFx?`<div class="duelOverlay"><span class="fig">${figureSVG(battle.duelFx[0])}</span><span style="font-size:34px">⚔️</span><span class="fig flip">${figureSVG(battle.duelFx[1])}</span></div>`:""}
-    <div class="fieldCols">
-      <div class="fieldCol"><div class="sideLabel gold">織田軍</div>${battle.allies.map(u=>unitCard(u,"ally")).join("")}</div>
-      <div class="vsMark">VS<br><span style="font-size:11px">士氣 ${battle.morale}</span></div>
-      <div class="fieldCol"><div class="sideLabel red">敵軍</div>${battle.enemies.map(u=>unitCard(u,"enemy")).join("")}</div>
-    </div></div>
-    ${battle.opts.tutorial&&battle.turn===1&&!battle.tutorialClosed?`<div class="card !p-2 mt-2 text-sm" style="border-color:#f2c94c">🎓 <b>操作教學</b>：每位武將輪流下指令。先點「⚔️ 攻擊」再點敵方武將；「✨ 戰法」耗士氣30；「🔥 計略」智略越高越易成功；「🛡️ 防禦」減傷；全員行動後換敵軍回合。兵力歸零即敗退。
+    <div class="brows">${rowsHtml}</div>
+    <div class="flames" aria-hidden="true"></div>
+    </div>
+    ${battle.opts.tutorial&&battle.turn===1&&!battle.tutorialClosed?`<div class="card !p-2 mt-2 text-sm" style="border-color:#f2c94c">🎓 <b>操作教學</b>：左下大頭像是目前行動的武將。點「攻擊」再點敵方武將；「策略」含計略與戰法（耗士氣30）；「總攻擊」全隊自動集火；「武將」查看狀態不耗回合。兵力歸零即敗退。
     <button class="btn2 w-full mt-1" onclick="battle.tutorialClosed=true;renderBattle()">知道了，開始戰鬥</button></div>`:""}
-    <div class="log mt-2" id="blog">${battle.log.map(t=>`<div class="logline">${esc(t)}</div>`).join("")}</div>
-    <div class="battleCmds grid gap-2">${cmds}</div>`,"battleSheet");
+    <div class="battleCmds">${cmdAreaHTML()}</div>
+    <div class="log mt-2" id="blog">${battle.log.map(t=>`<div class="logline">${esc(t)}</div>`).join("")}</div>`,"battleSheet");
   const lg=$("blog");if(lg)lg.scrollTop=lg.scrollHeight;
 }
-function fx(id,dmg,atkId){
-  const el=$("unit-"+id);
-  if(atkId&&atkId!==id){const ae=$("unit-"+atkId);
-    if(ae)ae.classList.add(ae.classList.contains("enemy")?"lungeL":"lungeR");}
-  if(!el)return;el.classList.add("shake","flash");
-  const sl=document.createElement("span");sl.className="slash";el.appendChild(sl);
-  if(dmg){const sp=document.createElement("span");sp.className="dmg";sp.textContent="-"+dmg;el.appendChild(sp);}
+/* ---- 動畫播放：突進 → 斬擊/飄字/血條縮減 → 退回原位 ---- */
+async function animateEvent(ev,fast){
+  const atkEl=document.querySelector(`[data-fig="${ev.atkSide}-${ev.atkId}"]`);
+  const tgtEl=document.querySelector(`[data-fig="${ev.tgtSide}-${ev.tgtId}"]`);
+  const seg=document.querySelector(`[data-seg="${ev.tgtSide}-${ev.tgtId}"]`);
+  const num=document.querySelector(`[data-num="${ev.tgtSide}-${ev.tgtId}"]`);
+  if(seg&&ev.prePct!==undefined){seg.style.transition="none";seg.style.width=(ev.prePct/2)+"%";}
+  if(num&&ev.pre!==undefined)num.textContent=Math.max(0,ev.pre);
+  if(atkEl&&ev.atkId!==ev.tgtId){
+    if(tgtEl&&atkEl.getBoundingClientRect&&tgtEl.getBoundingClientRect){
+      const ar=atkEl.getBoundingClientRect(),tr=tgtEl.getBoundingClientRect();
+      const dist=Math.max(40,Math.abs((tr.left+tr.width/2)-(ar.left+ar.width/2))-34);
+      atkEl.style.setProperty("--lunge",dist+"px");
+    }
+    atkEl.classList.add(ev.atkSide==="enemy"?"lungeL":"lungeR");
+  }
+  await sleep(fast?200:340);
+  if(tgtEl){
+    if(!ev.heal){tgtEl.classList.add("shake","flash");
+      const sl=document.createElement("span");sl.className="slash";tgtEl.appendChild(sl);}
+    const sp=document.createElement("span");
+    sp.className=ev.heal?"healNum":"dmg";
+    sp.textContent=(ev.heal?"+":"-")+ev.dmg;
+    tgtEl.appendChild(sp);
+  }
+  if(seg&&ev.postPct!==undefined){seg.style.transition="width .55s ease";seg.style.width=(ev.postPct/2)+"%";}
+  if(num&&ev.post!==undefined)num.textContent=ev.post<=0?"敗退":Math.max(0,ev.post);
+  await sleep(fast?380:620);
+}
+async function playEvents(){
+  const evs=battle.events||[];battle.events=[];
+  const fast=evs.length>2;
+  for(const ev of evs)await animateEvent(ev,fast);
+  battle.fxKind=null;battle.duelFx=null;
+}
+function recordEvent(a,t,dmg,heal){
+  if(!battle.events)battle.events=[];
+  battle.events.push({atkId:a.id,atkSide:a.enemy?"enemy":"ally",tgtId:t.id,tgtSide:t.enemy?"enemy":"ally",
+    dmg,heal:!!heal,pre:t.troops+(heal?-dmg:dmg),post:t.troops,
+    prePct:Math.max(0,Math.min(100,(t.troops+(heal?-dmg:dmg))/t.max*100)),
+    postPct:Math.max(0,Math.min(100,t.troops/t.max*100))});
 }
 function setFx(kind){battle.fxKind=kind;battle.fxSeq=(battle.fxSeq||0)+1;}
-function chooseMode(m){battle.mode=m;battle.fxKind=null;battle.duelFx=null;renderBattle();}
-function clickUnit(side,id){
-  if(!battle.mode||side!=="enemy")return;
+function openView(v){if(battle.busy)return;battle.view=v;battle.mode=null;battle.pendingStrat=null;renderBattle();}
+function closeView(){if(battle.busy)return;battle.view=null;battle.mode=null;battle.pendingStrat=null;renderBattle();}
+function chooseMode(m){if(battle.busy)return;battle.mode=m;battle.view=null;battle.fxKind=null;battle.duelFx=null;renderBattle();}
+function chooseStrat(kind){if(battle.busy)return;battle.pendingStrat=kind;battle.mode="strat";battle.view=null;renderBattle();}
+async function clickUnit(side,id){
+  if(battle.busy||!battle.mode||side!=="enemy")return;
   const a=curAlly(),t=battle.enemies.find(u=>u.id===id);
   if(!a||!t||t.troops<=0)return;
-  const mode=battle.mode;battle.mode=null;
+  const mode=battle.mode;battle.mode=null;battle.actor=a;
   if(mode==="attack")hit(a,t,1,"攻擊");
   else if(mode==="cav"){setFx("cav");hit(a,t,1.25+a.cav*0.2,"🐎騎兵突擊");}
   else if(mode==="duel")duel(a,t);
-  else if(mode==="strat")stratMenu(a,t);
-  if(mode!=="strat")afterAllyAction();
+  else if(mode==="strat"){const k=battle.pendingStrat||"fire";battle.pendingStrat=null;applyStrat(k,a,t);}
+  await afterAllyAction();
 }
 function hit(a,t,power,label,silent){
   let p=power;
@@ -799,88 +984,101 @@ function hit(a,t,power,label,silent){
   const d=damageCalc(a,t,p);t.troops-=d;
   blog(`${a.name} ${label} ${t.name}，造成 ${d} 傷害！${t.troops<=0?" 💥"+t.name+" 敗退！":""}`);
   if(t.troops<=0&&!a.enemy)battle.morale=Math.min(100,battle.morale+12);
-  setTimeout(()=>fx(t.id,d,a.id),30);
+  recordEvent(a,t,d,false);
   if(battle.wall>0&&!a.enemy){const wd=Math.round(d*0.25);battle.wall-=wd;blog(`🏰 城防受損 ${wd}。`);}
 }
-function doGun(){const a=curAlly();if(!a||!a.gun)return;setFx("gun");blog(`🔫 ${a.name} 鐵炮齊射！敵全體受擊。`);
-  alive(battle.enemies).forEach(e=>hit(a,e,0.55+a.gun*0.18,"🔫鐵炮齊射",true));afterAllyAction();}
+async function doGun(){const a=curAlly();if(!a||!a.gun||battle.busy)return;battle.actor=a;battle.view=null;setFx("gun");
+  blog(`🔫 ${a.name} 鐵炮齊射！敵全體受擊。`);
+  alive(battle.enemies).forEach(e=>hit(a,e,0.55+a.gun*0.18,"🔫鐵炮齊射",true));await afterAllyAction();}
 function duel(a,t){battle.duelFx=[a,t];setFx("duel");
   const rate=0.5+(a.brave-t.brave)/80;
   if(Math.random()<rate){const d=Math.round(t.troops*0.45+400);t.troops-=d;battle.morale=Math.min(100,battle.morale+15);
-    blog(`🤺 一騎討！${a.name} 擊退 ${t.name}，敵兵力 -${d}，我方士氣大振！`);setTimeout(()=>fx(t.id,d,a.id),30);}
+    blog(`🤺 一騎討！${a.name} 擊退 ${t.name}，敵兵力 -${d}，我方士氣大振！`);recordEvent(a,t,d,false);}
   else{const d=Math.round(a.troops*0.3+300);a.troops-=d;battle.morale=Math.max(0,battle.morale-10);
-    blog(`🤺 一騎討！${a.name} 不敵 ${t.name}，兵力 -${d}。`);setTimeout(()=>fx(a.id,d,t.id),30);}
+    blog(`🤺 一騎討！${a.name} 不敵 ${t.name}，兵力 -${d}。`);recordEvent(t,a,d,false);}
 }
-function stratMenu(a,t){
-  modal(`<h3 class="font-black gold">計略（${a.name} 智略${a.wis}）</h3><p class="muted my-1">對 ${t.name} 成功率約 ${Math.round(stratRate(a,t)*100)}%</p>
-  <div class="grid gap-2">
-  <button class="btn" onclick="doStrat('fire','${t.id}')">🔥 火計（大傷害）</button>
-  <button class="btn" onclick="doStrat('confuse','${t.id}')">😵 混亂（敵下回合可能自相殘殺）</button>
-  <button class="btn" onclick="doStrat('taunt','${t.id}')">🗣️ 挑撥（敵防禦下降）</button>
-  <button class="btn2" onclick="renderBattle()">取消</button></div>`);
-}
-function doStrat(kind,tid){
-  const a=curAlly(),t=battle.enemies.find(u=>u.id===tid);
+function applyStrat(kind,a,t){
   const wisBonus=battle.siege==="surround"?10:0;
   const rate=Math.min(0.95,stratRate(a,t)+wisBonus/200);
   if(Math.random()<rate){
-    if(kind==="fire"){setFx("fire");const d=damageCalc(a,t,1.7);t.troops-=d;blog(`🔥 ${a.name} 火計成功！${t.name} 兵力 -${d}。`);setTimeout(()=>fx(t.id,d,a.id),30);}
+    if(kind==="fire"){setFx("fire");const d=damageCalc(a,t,1.7);t.troops-=d;blog(`🔥 ${a.name} 火計成功！${t.name} 兵力 -${d}。`);recordEvent(a,t,d,false);}
     else if(kind==="confuse"){t.confused=true;blog(`😵 ${a.name} 混亂計成功！${t.name} 陷入混亂。`);}
     else{t.debuff+=2;blog(`🗣️ ${a.name} 挑撥成功！${t.name} 陣腳大亂（弱化）。`);}
   }else blog(`💨 ${a.name} 計略被 ${t.name} 識破，失敗了。`);
-  afterAllyAction();
 }
-function useSenpo(){
-  const a=curAlly();if(battle.morale<30)return;
+async function useSenpo(){
+  const a=curAlly();if(!a||battle.morale<30||battle.busy)return;
   if(a.eff==="heal"&&alive(battle.allies).every(u=>u.troops>=u.max)&&
      !confirm("我方全員兵力已滿，回復戰法「"+a.senpo+"」幾乎沒有效果，仍要消耗士氣30施放嗎？"))return;
+  battle.actor=a;battle.view=null;
   battle.morale-=30;
   blog(`✨ ${a.name} 施放戰法「${a.senpo}」！`);
   if(a.eff==="aoe"){setFx("fire");alive(battle.enemies).forEach(e=>hit(a,e,0.75,"戰法",true));}
-  else if(a.eff==="heal")alive(battle.allies).forEach(u=>{const h=Math.round(400+a.pol*4);u.troops=Math.min(u.max,u.troops+h);blog(`💚 ${u.name} 兵力回復 ${h}。`);});
+  else if(a.eff==="heal")alive(battle.allies).forEach(u=>{const h=Math.min(u.max-u.troops,Math.round(400+a.pol*4));u.troops+=h;blog(`💚 ${u.name} 兵力回復 ${h}。`);if(h>0)recordEvent(a,u,h,true);});
   else if(a.eff==="buff"){alive(battle.allies).forEach(u=>u.buff+=1);battle.morale=Math.min(100,battle.morale+10);blog("⬆️ 我方全體強化，士氣上升！");}
   else if(a.eff==="debuff"){alive(battle.enemies).forEach(u=>u.debuff+=1);blog("⬇️ 敵方全體弱化！");}
   else{const t=alive(battle.enemies).sort((x,y)=>y.troops-x.troops)[0];if(t)hit(a,t,1.9,"戰法");}
-  afterAllyAction();
+  await afterAllyAction();
 }
-function doDefend(){const a=curAlly();a.defend=true;blog(`🛡️ ${a.name} 採取防禦態勢。`);afterAllyAction();}
-function itemMenu(){
-  modal(`<h3 class="font-black gold">道具</h3><div class="grid gap-2 mt-2">
-  <button class="btn2" ${S.items.heal?"":"disabled"} onclick="useItem('heal')">傷藥（持有${S.items.heal}）：全隊回復兵力800</button>
-  <button class="btn2" ${S.items.morale?"":"disabled"} onclick="useItem('morale')">軍酒（持有${S.items.morale}）：士氣+30</button>
-  <button class="btn2" ${S.items.bomb?"":"disabled"} onclick="useItem('bomb')">焙烙玉（持有${S.items.bomb}）：敵全體傷害</button>
-  <button class="btn2" onclick="renderBattle()">取消</button></div>`);
-}
-function useItem(id){
-  if(!S.items[id])return;S.items[id]--;const a=curAlly();
-  if(id==="heal"){alive(battle.allies).forEach(u=>u.troops=Math.min(u.max,u.troops+800));blog("💊 使用傷藥，全隊兵力回復800。");}
+async function doDefend(){const a=curAlly();if(!a||battle.busy)return;battle.actor=a;a.defend=true;blog(`🛡️ ${a.name} 採取防禦態勢。`);await afterAllyAction();}
+async function useItem(id){
+  if(!S.items[id]||battle.busy)return;S.items[id]--;const a=curAlly();battle.actor=a;battle.view=null;
+  if(id==="heal"){alive(battle.allies).forEach(u=>{const h=Math.min(u.max-u.troops,800);u.troops+=h;if(h>0)recordEvent(a,u,h,true);});blog("💊 使用傷藥，全隊兵力回復800。");}
   if(id==="morale"){battle.morale=Math.min(100,battle.morale+30);blog("🍶 軍酒下肚，士氣+30！");}
   if(id==="bomb"){setFx("fire");alive(battle.enemies).forEach(e=>hit(a,e,0.6,"💣焙烙玉",true));}
-  afterAllyAction();
+  await afterAllyAction();
 }
-function retreat(){blog("🏃 我方撤退……");finishBattle(false,true);}
-function afterAllyAction(){
-  if(checkEnd()){renderBattle();return;}
-  battle.idx++;
-  if(battle.idx>=alive(battle.allies).length){enemyPhase();return;}
-  renderBattle();
+function confirmRetreat(){if(battle.busy)return;if(confirm("確定要撤退嗎？將退回據點休整。"))retreat();}
+function retreat(){blog("🏃 我方撤退……");finishBattle(false,true);renderBattle();}
+async function totalAttack(){
+  if(battle.busy||battle.over)return;
+  blog("⚔️ 總攻擊！全隊集火！");
+  battle.busy=true;
+  while(true){
+    const a=curAlly();if(!a)break;
+    const targets=alive(battle.enemies);if(!targets.length)break;
+    battle.actor=a;
+    const t=targets.slice().sort((x,y)=>x.troops-y.troops)[0];
+    hit(a,t,1,"總攻擊");
+    renderBattle();await playEvents();
+    if(checkEnd()){battle.busy=false;battle.actor=null;renderBattle();return;}
+    battle.idx++;
+    if(battle.idx>=alive(battle.allies).length)break;
+  }
+  battle.busy=false;
+  await enemyPhase();
 }
-function enemyPhase(){
+async function afterAllyAction(){
+  battle.busy=true;renderBattle();await playEvents();
+  if(checkEnd()){battle.busy=false;battle.actor=null;renderBattle();return;}
+  battle.idx++;battle.actor=null;
+  if(battle.idx>=alive(battle.allies).length){battle.busy=false;await enemyPhase();return;}
+  battle.busy=false;renderBattle();
+}
+async function enemyPhase(){
+  battle.busy=true;battle.view=null;battle.mode=null;
   battle.allies.forEach(u=>u.defend=false);
-  alive(battle.enemies).forEach(e=>{
-    const targets=alive(battle.allies);if(!targets.length)return;
+  for(const e of alive(battle.enemies)){
+    if(e.troops<=0)continue;
+    const targets=alive(battle.allies);if(!targets.length)break;
+    battle.actor=e;renderBattle();await sleep(420);
     if(e.confused){e.confused=false;
       const mates=alive(battle.enemies).filter(x=>x!==e);
-      if(mates.length&&Math.random()<0.7){hit(e,mates[ri(0,mates.length-1)],0.8,"😵混亂中攻擊友軍");return;}
-      blog(`😵 ${e.name} 混亂中無法行動。`);return;}
-    const t=targets[ri(0,targets.length-1)];
-    if(Math.random()<0.18&&e.eff==="aoe")targets.forEach(x=>hit(e,x,0.55,"戰法「"+e.senpo+"」",true));
-    else hit(e,t,rnd(0.85,1.1),"攻擊");
-  });
+      if(mates.length&&Math.random()<0.7)hit(e,mates[ri(0,mates.length-1)],0.8,"😵混亂中攻擊友軍");
+      else blog(`😵 ${e.name} 混亂中無法行動。`);
+    }else{
+      const t=targets[ri(0,targets.length-1)];
+      if(Math.random()<0.18&&e.eff==="aoe"){setFx("fire");targets.forEach(x=>hit(e,x,0.55,"戰法「"+e.senpo+"」",true));}
+      else hit(e,t,rnd(0.85,1.1),"攻擊");
+    }
+    renderBattle();await playEvents();
+    if(checkEnd()){battle.busy=false;battle.actor=null;renderBattle();return;}
+  }
   if(battle.siege==="surround"&&battle.wall>0){battle.wall-=180;blog("🏰 包圍持續，城防與守軍逐漸耗損。");
     alive(battle.enemies).forEach(e=>e.troops-=120);}
-  battle.turn++;battle.idx=0;
+  battle.turn++;battle.idx=0;battle.actor=null;
   battle.morale=Math.min(100,battle.morale+8);
+  battle.busy=false;
   if(checkEnd()){renderBattle();return;}
   renderBattle();
 }
