@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#171310"/>
+  <circle cx="256" cy="256" r="216" fill="none" stroke="#c9a24d" stroke-width="14"/>
+  <!-- 織田木瓜紋風格原創圖案：五瓣瓜紋 -->
+  <g fill="#f3ead8" stroke="#8c2b1f" stroke-width="6">
+    <ellipse cx="256" cy="150" rx="52" ry="78"/>
+    <ellipse cx="356" cy="222" rx="52" ry="78" transform="rotate(72 356 222)"/>
+    <ellipse cx="318" cy="340" rx="52" ry="78" transform="rotate(144 318 340)"/>
+    <ellipse cx="194" cy="340" rx="52" ry="78" transform="rotate(216 194 340)"/>
+    <ellipse cx="156" cy="222" rx="52" ry="78" transform="rotate(288 156 222)"/>
+  </g>
+  <circle cx="256" cy="256" r="34" fill="#8c2b1f" stroke="#c9a24d" stroke-width="6"/>
+</svg>
