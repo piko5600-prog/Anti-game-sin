@@ -1,11 +1,15 @@
 // 信長野望之吞食天地 — 離線快取
-const CACHE_NAME = 'tenka-fubu-v1';
+const CACHE_NAME = 'tenka-fubu-v3';
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(CORE_ASSETS))
+      .then(async (cache) => {
+        await cache.addAll(CORE_ASSETS);
+        // Tailwind CDN 一併預快取，離線首次開啟版面才不會跑掉（失敗不影響安裝）
+        try { await cache.add('https://cdn.tailwindcss.com'); } catch (e) {}
+      })
       .then(() => self.skipWaiting())
   );
 });
