@@ -255,6 +255,8 @@ button.plate{cursor:pointer;font-family:inherit}
 </head>
 <body>
 <div id="app" class="max-w-3xl mx-auto px-3 pb-24"></div>
+<button id="btn-bgm" type="button" onclick="toggleBgm()" title="背景音樂開關" style="position:fixed;top:10px;right:10px;z-index:200;width:44px;height:44px;border-radius:9999px;background:rgba(28,25,23,.88);border:2px solid #b45309;font-size:20px;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.5);">🎵</button>
+<audio id="bgm-audio" src="bgm.mp3" loop preload="auto"></audio>
 <div id="startScreen" class="modal">
   <div class="sheet text-center">
     <div class="text-6xl my-2">🏯</div>
@@ -1568,6 +1570,34 @@ async function triggerInstall(){
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.protocol==="http:")){
   window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
+// ===== 背景音樂（bgm.mp3，置於儲存庫根目錄）=====
+let bgmOn = localStorage.getItem('tenka_bgm_on') !== '0';
+function bgmApply() {
+  const a = document.getElementById('bgm-audio');
+  const b = document.getElementById('btn-bgm');
+  if (!a || !b) return;
+  b.textContent = bgmOn ? '🎵' : '🔕';
+  try {
+    if (bgmOn) { const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); }
+    else a.pause();
+  } catch (e) {}
+}
+function toggleBgm() {
+  bgmOn = !bgmOn;
+  localStorage.setItem('tenka_bgm_on', bgmOn ? '1' : '0');
+  bgmApply();
+}
+document.addEventListener('pointerdown', function bgmKick() {
+  if (bgmOn) bgmApply();
+}, { once: true });
+window.addEventListener('load', () => {
+  const a = document.getElementById('bgm-audio');
+  const b = document.getElementById('btn-bgm');
+  if (a && b) {
+    b.textContent = bgmOn ? '🎵' : '🔕';
+    a.addEventListener('error', () => { b.style.opacity = '0.35'; b.title = '背景音樂檔案尚未上傳（bgm.mp3）'; }, true);
+  }
+});
 refreshStart();
 </script>
 </body>
