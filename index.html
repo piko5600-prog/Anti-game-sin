@@ -251,6 +251,13 @@ button.plate{cursor:pointer;font-family:inherit}
  .rbtn{font-size:15px;min-height:36px;padding:5px 2px}
  .subGrid .rbtn{font-size:13px}
 }
+.fld-grid{display:grid;grid-template-columns:repeat(20,1fr);gap:2px;margin:10px 0}
+.fld{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:12px;background:#2c3a26;border-radius:4px;position:relative;line-height:1}
+.fld-w{background:#1d3a5f}.fld-r{background:#274b63}.fld-m{background:#4c4438}.fld-f{background:#22402a}.fld-road{background:#4a3b28}.fld-city{background:#5a4526}
+.fld-here{box-shadow:inset 0 0 0 2px #ffd94a}
+.fld-me{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;filter:drop-shadow(0 0 3px #ffd94a)}
+.fld-pad{display:grid;grid-template-columns:repeat(3,64px);gap:6px;justify-content:center;margin:10px 0}
+.fld-pad .btn2{padding:10px 0;font-size:16px}
 </style>
 </head>
 <body>
@@ -622,7 +629,7 @@ function defaultState(){
   const owners={},lords={},defs={};CITIES.forEach(c=>{owners[c.id]=c.owner;lords[c.id]=null;defs[c.id]=c.def;});
   const s={gold:15000,food:3000,year:1560,month:5,stage:0,pos:"kiyosu",party:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],
     formation:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],gens,owners,lords,defs,items:{heal:2,morale:1,bomb:0},
-    ownedEquip:[],moraleBonus:0,wins:0,chapterDone:false,taxedMonth:"",msg:"今川大軍壓境尾張，決戰桶狹間的時刻到了！"};
+    ownedEquip:[],moraleBonus:0,wins:0,field:null,chapterDone:false,taxedMonth:"",msg:"今川大軍壓境尾張，決戰桶狹間的時刻到了！"};
   s.party.forEach(id=>{gens[id].troops=Math.round(600+grownStat(G[id].lead,1)*14+1*120+0*250);}); // 與 maxTroops 同公式（Lv1・組頭・無家寶）
   return s;
 }
@@ -713,7 +720,100 @@ function render(){
   $("app").innerHTML=h;
   if(tab==="city"&&townPanel&&townPanel.city===S.pos)openTownPanel(townPanel.key,true);
 }
+/* ============ 野外行走（自由移動・隨機遇敵） ============ */
+const FIELD_COLS=20,FIELD_ROWS=14;
+const FIELD_CITY_POS={};CITIES.forEach(c=>{FIELD_CITY_POS[c.id]={x:Math.round(c.x/100*(FIELD_COLS-1)),y:Math.round(c.y/100*(FIELD_ROWS-1))};});
+const FIELD_CITY_AT={};Object.entries(FIELD_CITY_POS).forEach(([id,p])=>{FIELD_CITY_AT[p.x+","+p.y]=id;});
+const FIELD_MAP=(()=>{
+  const g=Array.from({length:FIELD_ROWS},()=>Array(FIELD_COLS).fill("."));
+  const put=(x,y,t)=>{if(x>=0&&x<FIELD_COLS&&y>=0&&y<FIELD_ROWS)g[y][x]=t;};
+  [[13,11],[14,11],[15,11],[16,11],[17,11],[18,11],[19,11],[13,12],[14,12],[15,12],[16,12],[17,12],[18,12],[19,12],[14,13],[15,13],[16,13],[17,13],[18,13],[19,13]].forEach(([x,y])=>put(x,y,"W"));
+  put(5,3,"W");put(6,3,"W");
+  for(let y=0;y<=6;y++)put(11,y,"R");put(11,4,"B");
+  [[0,0],[2,0],[5,0],[8,0],[10,0],[14,0],[17,0],[19,0],[1,1],[6,1],[12,1],[15,1],[18,2],[9,2],[16,3],[0,3]].forEach(([x,y])=>put(x,y,"M"));
+  [[8,6],[9,6],[8,7],[12,9],[13,8],[4,9],[3,9],[15,6],[16,7],[10,10],[11,9],[7,10],[18,7],[2,6],[17,8]].forEach(([x,y])=>put(x,y,"F"));
+  EDGES.forEach(([a,b])=>{const A=FIELD_CITY_POS[a],B=FIELD_CITY_POS[b];let x=A.x,y=A.y;
+    const stepRoad=(x,y)=>{if(g[y][x]==="."||g[y][x]==="F")g[y][x]="=";};
+    while(x!==B.x){stepRoad(x,y);x+=Math.sign(B.x-x);}
+    while(y!==B.y){stepRoad(x,y);y+=Math.sign(B.y-y);}
+  });
+  Object.entries(FIELD_CITY_POS).forEach(([id,p])=>{g[p.y][p.x]="C";});
+  return g.map(r=>r.join(""));
+})();
+function fieldNearCity(x,y){let best=null,bd=1e9;CITIES.forEach(c=>{const p=FIELD_CITY_POS[c.id];const d=Math.abs(p.x-x)+Math.abs(p.y-y);if(d<bd){bd=d;best=c.id;}});return best;}
+function enterField(){
+  const p=FIELD_CITY_POS[S.pos];
+  S.field={active:true,x:p.x,y:p.y,grace:2};
+  S.msg="🗺️ 出城行走：點相鄰格或用方向鈕／方向鍵移動，踩到城池格即抵達該城。野外隨機遇敵，可練功賺金。";
+  saveAuto();render();
+}
+function exitField(){if(S.field)S.field.active=false;S.msg="🏯 結束野外行走，回到"+CITY[S.pos].name+"。";saveAuto();render();}
+function fieldArrive(cid){
+  S.pos=cid;if(S.field)S.field.active=false;
+  S.msg=`🚶 步行抵達${CITY[cid].name}（${S.owners[cid]}）。`;
+  saveAuto();render();
+}
+function fieldStep(dx,dy){
+  const F=S.field;if(!F||!F.active||battle)return;
+  const nx=F.x+dx,ny=F.y+dy;
+  if(nx<0||ny<0||nx>=FIELD_COLS||ny>=FIELD_ROWS)return;
+  const t=FIELD_MAP[ny][nx];
+  if(t==="W"){toast("🌊 前方是水域，無法通行。");return;}
+  if(t==="R"){toast("🏞️ 河川湍急，請走橋樑通行。");return;}
+  if(S.food<6){toast("軍糧不足，無法繼續行走！請結束行走回城補給。");return;}
+  S.food-=6;F.x=nx;F.y=ny;
+  const cid=FIELD_CITY_AT[nx+","+ny];
+  if(cid){fieldArrive(cid);return;}
+  if(F.grace>0){F.grace--;saveAuto();render();return;}
+  const nearId=fieldNearCity(nx,ny),owner=S.owners[nearId];
+  let rate=t==="="?0.04:t==="B"?0.05:t==="F"?0.17:t==="M"?0.19:0.10;
+  if(owner==="織田")rate*=0.7;else if(!CITY[nearId].neutral)rate*=1.2;
+  if(Math.random()<rate){saveAuto();randomEncounter();return;}
+  saveAuto();render();
+}
+function fieldTap(x,y){const F=S.field;if(!F||!F.active)return;const dx=x-F.x,dy=y-F.y;if(Math.abs(dx)+Math.abs(dy)===1)fieldStep(dx,dy);}
+function viewField(){
+  const F=S.field,nearId=fieldNearCity(F.x,F.y);
+  const t=FIELD_MAP[F.y][F.x];
+  const tName={"=":"街道","B":"橋樑","F":"森林","M":"山地",".":"平原","C":"城池","W":"水域","R":"河川"}[t]||"平原";
+  let cells="";
+  for(let y=0;y<FIELD_ROWS;y++)for(let x=0;x<FIELD_COLS;x++){
+    const tt=FIELD_MAP[y][x],cid=FIELD_CITY_AT[x+","+y];
+    const here=F.x===x&&F.y===y,adj=Math.abs(F.x-x)+Math.abs(F.y-y)===1;
+    let icon="",cls="fld";
+    if(cid){const own=S.owners[cid]==="織田";icon=own?"🏯":(CITY[cid].neutral&&!own?"🏘️":"⚔️");cls+=" fld-city";}
+    else if(tt==="W"){icon="🌊";cls+=" fld-w";}
+    else if(tt==="R"){icon="💧";cls+=" fld-r";}
+    else if(tt==="B"){icon="🌉";cls+=" fld-road";}
+    else if(tt==="M"){icon="⛰️";cls+=" fld-m";}
+    else if(tt==="F"){icon="🌲";cls+=" fld-f";}
+    else if(tt==="="){icon="🟫";cls+=" fld-road";}
+    if(here)cls+=" fld-here";
+    cells+=`<div class="${cls}" ${adj?`onclick="fieldTap(${x},${y})" style="cursor:pointer"`:''} title="${cid?esc(CITY[cid].name):''}">${here?'<span class="fld-me">🚩</span>':icon}</div>`;
+  }
+  return `<div class="card">
+    <h3 class="font-black gold">🗺️ 野外行走（${esc(CITY[nearId].name)}一帶・${esc(S.owners[nearId])}領）</h3>
+    <p class="muted">所在地形：${tName}｜軍糧 ${S.food.toLocaleString()}（每步耗 6）｜踩到城池格即抵達該城；在敵領・森林・山地遇敵率較高。</p>
+    <div class="fld-grid">${cells}</div>
+    <div class="fld-pad">
+      <span></span><button class="btn2" onclick="fieldStep(0,-1)">▲</button><span></span>
+      <button class="btn2" onclick="fieldStep(-1,0)">◀</button><button class="btn2" onclick="fieldStep(0,1)">▼</button><button class="btn2" onclick="fieldStep(1,0)">▶</button>
+    </div>
+    <p class="muted">操作：點棋盤上相鄰格、方向鈕，或鍵盤方向鍵／WASD。戰鬥勝利後會回到野外原地；戰敗或撤退將退回清洲城。</p>
+    <button class="btn2 w-full" onclick="exitField()">🏯 結束行走（回${esc(CITY[S.pos].name)}）</button>
+  </div>`;
+}
+document.addEventListener("keydown",e=>{
+  if(!S||!S.field||!S.field.active||battle)return;
+  const mr=$("modalRoot");if(mr&&mr.innerHTML)return;
+  const k=e.key;
+  if(k==="ArrowUp"||k==="w"||k==="W"){fieldStep(0,-1);e.preventDefault();}
+  else if(k==="ArrowDown"||k==="s"||k==="S"){fieldStep(0,1);e.preventDefault();}
+  else if(k==="ArrowLeft"||k==="a"||k==="A"){fieldStep(-1,0);e.preventDefault();}
+  else if(k==="ArrowRight"||k==="d"||k==="D"){fieldStep(1,0);e.preventDefault();}
+});
 function viewMap(){
+  if(S.field&&S.field.active)return viewField();
   const lines=EDGES.map(e=>{const a=CITY[e[0]],b=CITY[e[1]];
     return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#a98c54" stroke-width="0.7" stroke-dasharray="2 1.4" opacity="0.8"/>`;}).join("");
   const nodes=CITIES.map(c=>{const own=S.owners[c.id]==="織田",neu=c.neutral&&!own;
@@ -728,6 +828,7 @@ function viewMap(){
     <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">${lines}</svg>
     <div class="absolute top-2 left-3 font-black" style="text-shadow:0 1px 3px #000">東海・近畿</div>${nodes}</div>
     <div class="grid gap-2 mt-3">${story}
+    <button class="btn2 w-full" onclick="enterField()">🗺️ 出城・野外行走（自由移動・每步耗糧6・隨機遇敵練功）</button>
     <p class="muted">點相鄰城池行軍（耗軍糧150，途中可能遇敵）；點所在城池進入城下町；點敵城可查看並攻城。每月結算我方城池收入，城主政務越高收入越多。</p></div>`;
 }
 function clickCity(id){
@@ -1482,7 +1583,7 @@ function finishBattle(win,retreated){
     if(battle.opts.onWin)battle.opts.onWin();
   }else{
     blog(retreated?"撤退成功，退回據點休整。":"💀 敗北……退回清洲城休整。");
-    S.pos="kiyosu";
+    S.pos="kiyosu";if(S.field)S.field.active=false;
     S.party.forEach(id=>{if(S.gens[id].troops<200)S.gens[id].troops=200;});
   }
   S.msg=win?`🎉 ${battle.opts.title} 勝利！`:`${battle.opts.title} ${retreated?"撤退":"敗北"}，退回清洲休整。`;
