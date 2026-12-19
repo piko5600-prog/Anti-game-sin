@@ -696,8 +696,12 @@ function advanceMonth(){
 }
 
 /* ============ 主畫面 ============ */
+function fieldActive(){return !!(S&&S.field&&S.field.active);}
+function townBlocked(){if(!fieldActive())return false;toast("🗺️ 野外行走中，無法使用城下町設施。請先抵達城池，或結束行走回城。");return true;}
+function goTab(t){townPanel=null;if(t==="city"&&fieldActive()){tab="map";render();townBlocked();return;}tab=t;render();}
 function render(){
   if(!S)return;
+  if(tab==="city"&&fieldActive())tab="map";
   const cityCount=Object.values(S.owners).filter(o=>o==="織田").length;
   const stageNames=["桶狹間之戰","美濃攻略","上洛","第一章完結・自由遊玩"];
   let h=`<header class="pt-3 stickyTop">
@@ -713,7 +717,7 @@ function render(){
     </div>
     <div id="msgbar" class="card !py-2 text-sm">📜 ${esc(S.msg)}</div>
     <nav class="flex mt-2 rounded-t-xl overflow-hidden">
-      ${[["map","🗺️ 地圖"],["city","🏘️ 城下町"],["party","👥 武將"],["form","⚔️ 編成"],["save","💾 存檔"]].map(t=>`<button class="tab ${tab===t[0]?"on":""}" onclick="townPanel=null;tab='${t[0]}';render()">${t[1]}</button>`).join("")}
+      ${[["map","🗺️ 地圖"],["city","🏘️ 城下町"],["party","👥 武將"],["form","⚔️ 編成"],["save","💾 存檔"]].map(t=>`<button class="tab ${tab===t[0]?"on":""}" onclick="goTab('${t[0]}')">${t[1]}</button>`).join("")}
     </nav></header><main class="pt-3">`;
   h+= tab==="map"?viewMap():tab==="city"?viewCity():tab==="party"?viewParty():tab==="form"?viewForm():viewSave();
   h+="</main>";
@@ -959,6 +963,7 @@ function viewCity(){
 }
 /* ---- 項目彈窗 ---- */
 function openTownPanel(key,refresh){
+  if(townBlocked())return;
   const c=CITY[S.pos];
   townPanel={key,city:c.id};
   const t=townTiles().find(x=>x.key===key)||{icon:"🏯",name:"城下町"};
@@ -1075,7 +1080,7 @@ function townPanelHTML(key){
   return `<p class="muted">項目內容準備中。</p>`;
 }
 function recruitCost(id){const g=G[id];return Math.round((g.lead+g.brave+g.wis+g.pol)*6+g.amb*120);}
-function recruit(id){const cost=recruitCost(id);if(S.gold<cost)return;S.gold-=cost;joinParty(id);
+function recruit(id){if(townBlocked())return;const cost=recruitCost(id);if(S.gold<cost)return;S.gold-=cost;joinParty(id);
   toast(G[id].name+" 加入織田家！");render();}
 function joinParty(id){if(!S.party.includes(id))S.party.push(id);
   /* 新加入/登用武將一律 Lv1 起步（吞食天地式） */
@@ -1083,6 +1088,7 @@ function joinParty(id){if(!S.party.includes(id))S.party.push(id);
   S.gens[id].troops=maxTroops(id);S.gens[id].loyalty=75;
   if(S.formation.length<5&&!S.formation.includes(id))S.formation.push(id);}
 function restTroops(){
+  if(townBlocked())return;
   let need=0;S.party.forEach(id=>need+=Math.max(0,maxTroops(id)-S.gens[id].troops));
   const cost=Math.ceil(need*0.5);
   if(need===0){toast("全隊兵力充足。");render();return;}
@@ -1090,18 +1096,18 @@ function restTroops(){
   S.gold-=cost;S.party.forEach(id=>S.gens[id].troops=maxTroops(id));
   toast(`補兵完成，花費 ${cost} 金，全隊兵力補滿。`);render();
 }
-function innRest(){if(S.gold<200){toast("金錢不足。");render();return;}S.gold-=200;S.moraleBonus=20;toast("在宿屋休整，下場戰鬥士氣+20。");render();}
-function appointLord(){const id=$("lordSel").value;S.lords[S.pos]=id;S.gens[id].loyalty=Math.min(100,S.gens[id].loyalty+5);
+function innRest(){if(townBlocked())return;if(S.gold<200){toast("金錢不足。");render();return;}S.gold-=200;S.moraleBonus=20;toast("在宿屋休整，下場戰鬥士氣+20。");render();}
+function appointLord(){if(townBlocked())return;const id=$("lordSel").value;S.lords[S.pos]=id;S.gens[id].loyalty=Math.min(100,S.gens[id].loyalty+5);
   toast(`任命 ${G[id].name} 為${CITY[S.pos].name}城主。`);render();}
-function collectTax(){const key=S.year+"-"+S.month;
+function collectTax(){if(townBlocked())return;const key=S.year+"-"+S.month;
   if(S.taxedMonth===key){toast("本月已徵收過臨時稅。");render();return;}
   S.taxedMonth=key;const c=CITY[S.pos];const gain=Math.round(c.income*0.8);S.gold+=gain;
   S.party.forEach(id=>{if(id!=="nobunaga")S.gens[id].loyalty-=2;});
   toast(`徵收臨時稅 ${gain} 金（家臣忠誠微降）。`);render();}
-function buyEquip(id){const e=EQUIP.find(x=>x.id===id);if(S.gold<e.cost)return;S.gold-=e.cost;S.ownedEquip.push(id);
+function buyEquip(id){if(townBlocked())return;const e=EQUIP.find(x=>x.id===id);if(S.gold<e.cost)return;S.gold-=e.cost;S.ownedEquip.push(id);
   toast("購入家寶「"+e.name+"」，到武將頁裝備。");render();}
-function buyFood(){if(S.gold<500)return;S.gold-=500;S.food+=1000;toast("購入軍糧1000。");render();}
-function buyItem(id){const it=ITEMS.find(x=>x.id===id);if(S.gold<it.cost)return;S.gold-=it.cost;S.items[id]++;toast("購入"+it.name+"。");render();}
+function buyFood(){if(townBlocked())return;if(S.gold<500)return;S.gold-=500;S.food+=1000;toast("購入軍糧1000。");render();}
+function buyItem(id){if(townBlocked())return;const it=ITEMS.find(x=>x.id===id);if(S.gold<it.cost)return;S.gold-=it.cost;S.items[id]++;toast("購入"+it.name+"。");render();}
 
 /* ============ 武將 / 編成 / 存檔 ============ */
 function statBar(label,v,base){return `<div class="flex items-center gap-1 text-xs" title="能力上限150"><span class="w-8">${label}</span><div class="bar flex-1"><i style="width:${Math.min(100,v/150*100)}%"></i></div><b class="text-right ${v>100?"gold":""}" style="min-width:64px">${v}${v>100?`<span style="font-size:9px">/150▲</span>`:""}${base!==undefined&&v>base?`<span class="muted" style="font-size:10px"> (${base}+${v-base})</span>`:""}</b></div>`;}
@@ -1613,6 +1619,7 @@ const STORY_GATE=[{at:["atsuta","kiyosu","okazaki"],hint:"桶狹間在大高・�
   {at:["inuyama","kiyosu"],hint:"美濃攻略需由犬山或清洲出兵，請先行軍到犬山城（或清洲城）。"},
   {at:["gifu","odani","nagashima"],hint:"上洛需由岐阜・小谷一帶出兵，請先行軍到岐阜城（或小谷、長島）。"}];
 function storyBattle(stage){
+  if(townBlocked())return;
   const gate=STORY_GATE[stage];
   if(gate&&!gate.at.includes(S.pos)){toast("🧭 "+gate.hint);modal(`<h3 class="font-black gold">🧭 尚未抵達出兵地點</h3><p class="my-2">${gate.hint}</p><p class="muted">目前位置：${CITY[S.pos].name}。在地圖點相鄰城池逐步行軍前往。</p><button class="btn w-full mt-3" onclick="closeModal();render()">知道了</button>`);return;}
   if(stage===0){
@@ -1646,6 +1653,7 @@ function storyBattle(stage){
   }
 }
 function siegeChoice(cityId){
+  if(townBlocked())return;
   const c=CITY[cityId];
   modal(`<h3 class="font-black gold">攻打${c.name}（${esc(S.owners[cityId])}）</h3>
   <p class="muted my-1">守軍：${c.defenders.filter(d=>!S.party.includes(d)).map(d=>G[d].name).join("、")||"城兵"}・城防 ${S.defs[cityId]}</p>
@@ -1655,6 +1663,7 @@ function siegeChoice(cityId){
   <button class="btn2" onclick="closeModal()">取消</button></div>`);
 }
 function siege(cityId,mode){
+  if(townBlocked())return;
   closeModal();S.pos=cityId;const c=CITY[cityId];
   const siegeLv=Math.max(3,3+S.stage*2+(c.def>=750?2:c.def>=600?1:0));
   let enemies=c.defenders.filter(id=>!S.party.includes(id)).map((id,i)=>makeUnit(id,true,siegeLv+1-i));
