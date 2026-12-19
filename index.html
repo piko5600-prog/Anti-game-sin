@@ -642,7 +642,7 @@ function defaultState(){
   const owners={},lords={},defs={};CITIES.forEach(c=>{owners[c.id]=c.owner;lords[c.id]=null;defs[c.id]=c.def;});
   const s={gold:15000,food:3000,year:1560,month:5,stage:0,pos:"kiyosu",party:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],
     formation:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],gens,owners,lords,defs,items:{heal:2,morale:1,bomb:0},
-    ownedEquip:[],moraleBonus:0,wins:0,field:null,chapterDone:false,chapter2Done:false,taxedMonth:"",msg:"今川大軍壓境尾張，決戰桶狹間的時刻到了！"};
+    ownedEquip:[],equipCycle:0,moraleBonus:0,wins:0,field:null,chapterDone:false,chapter2Done:false,taxedMonth:"",msg:"今川大軍壓境尾張，決戰桶狹間的時刻到了！"};
   s.party.forEach(id=>{gens[id].troops=Math.round(600+grownStat(G[id].lead,1)*14+1*120+0*250);}); // 與 maxTroops 同公式（Lv1・組頭・無家寶）
   return s;
 }
@@ -658,6 +658,7 @@ function normalizeState(state){
     st.exp=Math.max(expForLevel(st.level),st.exp||0);
     st.level=levelFromExp(st.exp);});
   CITIES.forEach(c=>{if(!(c.id in S.owners))S.owners[c.id]=c.owner;if(!(c.id in S.lords))S.lords[c.id]=null;if(!(c.id in S.defs))S.defs[c.id]=c.def;});
+  if(S.equipCycle===undefined)S.equipCycle=0;
   if(!CITY[S.pos])S.pos="kiyosu";
   S.party=S.party.filter(id=>G[id]);if(!S.party.length)S.party=["nobunaga"];
   S.formation=(S.formation||[]).filter(id=>S.party.includes(id));if(!S.formation.length)S.formation=S.party.slice(0,5);
@@ -907,7 +908,7 @@ function cityKind(c){return S.owners[c.id]==="織田"?"own":(c.neutral?"neutral"
 function townTiles(){
   const c=CITY[S.pos],kind=cityKind(c),own=kind==="own",enemy=kind==="enemy";
   const recruitable=recruitableHere();
-  const unownedEquip=EQUIP.filter(e=>!S.ownedEquip.includes(e.id));
+  refreshEquipStock();const unownedEquip=EQUIP.filter(e=>equipBuyable(e));
   const need=troopsNeed(),rc=restCost();
   const taxed=S.taxedMonth===S.year+"-"+S.month;
   const taxGain=Math.round(c.income*0.8);
@@ -937,7 +938,7 @@ function townTiles(){
     status:lockStatus||(recruitable.length?`可登用武將 <b>${recruitable.length} 人</b>`:"目前無在野武將")});
   tiles.push({key:"smith",icon:"🔨",name:"鍛冶屋・家寶",locked:enemy,
     badge:!enemy&&unownedEquip.length?String(unownedEquip.length):"",
-    status:lockStatus||(unownedEquip.length?`未持有家寶 <b>${unownedEquip.length} 件</b>`:"家寶已全數集齊")});
+    status:lockStatus||(unownedEquip.length?`可購買家寶 <b>${unownedEquip.length} 件</b>`:"家寶已全數集齊")});
   tiles.push({key:"merchant",icon:"🧺",name:"商人",locked:enemy,
     status:lockStatus||`軍糧 <b>${S.food.toLocaleString()}</b><br>道具持有 ${ITEMS.reduce((a,it)=>a+S.items[it.id],0)} 件`});
   tiles.push({key:"lord",icon:"👑",name:"任命城主",locked:!own,
@@ -1038,24 +1039,23 @@ function townPanelHTML(key){
   }
   if(key==="tavern"){
     const recruitable=recruitableHere();
-    const locked=lockedGenerals();
-    const lockedHTML=locked.length?`<h4 class="font-black gold mt-3 mb-2">🔒 尚未登場（通過特定關卡後可登用）</h4><div class="grid gap-1">${[1,2,3,4,5,6,7,8].filter(st=>st>S.stage).map(st=>{const names=locked.filter(id=>unlockStage(id)===st).map(id=>G[id].name).join("、");return names?`<p class="muted">【${STAGE_NAMES[st]}】${names}</p>`:"";}).join("")}</div>`:"";
     if(!recruitable.length)return `<p class="leading-relaxed">🍺 目前沒有可登用的武將。</p>
-      <p class="muted mt-2">通過劇情關卡後，更多武將會來到酒館等待登用。</p>${lockedHTML}`;
+      <p class="muted mt-2">通過劇情關卡後，更多武將會來到酒館等待登用。</p>`;
     return `<p class="muted mb-2">通過劇情關卡後登場的武將會雲集各地酒館，支付登用金即可招入織田家（Lv1 起步培養）。</p>
       <div class="grid gap-2">${recruitable.map(id=>{const g=G[id],cost=recruitCost(id);
         return `<div class="townRow">${portraitSVG(id,52)}<div class="flex-1"><b>${g.name}</b> <span class="muted">現屬${g.faction}</span>
           <div class="muted">統${g.lead} 武${g.brave} 智${g.wis} 政${g.pol}・戰法「${g.senpo}」</div>
           <div class="muted">${g.traits}・主義${g.idea}・野心${g.amb}</div></div>
-          <button class="btn" ${S.gold<cost?"disabled":""} onclick="recruit('${id}')">登用<br>${cost.toLocaleString()}金</button></div>`;}).join("")}</div>${lockedHTML}`;
+          <button class="btn" ${S.gold<cost?"disabled":""} onclick="recruit('${id}')">登用<br>${cost.toLocaleString()}金</button></div>`;}).join("")}</div>`;
   }
   if(key==="smith"){
-    return `<p class="muted mb-2">家寶購入後到「武將」頁裝備，提升武將能力。</p>
-      <div class="grid gap-2">${EQUIP.map(e=>{const owned=S.ownedEquip.includes(e.id);
-        const holder=owned?S.party.find(id=>S.gens[id].equip===e.id):null;
+    refreshEquipStock();
+    return `<p class="muted mb-2">家寶購入後到「武將」頁裝備，提升武將能力。${(S.equipCycle||0)>0?`<br>🔄 家寶已重新進貨上架（第 ${(S.equipCycle||0)+1} 批），可再次購買，為其他武將添購。`:""}</p>
+      <div class="grid gap-2">${EQUIP.map(e=>{const copies=equipOwnedCount(e.id),buyable=equipBuyable(e);
+        const holders=S.party.filter(id=>S.gens[id].equip===e.id);
         return `<div class="townRow"><div class="flex-1"><b>${e.name}</b> <span class="muted">${e.desc}</span>
-          ${owned?`<div class="muted">${holder?G[holder].name+" 裝備中":"已持有（未裝備）"}</div>`:""}</div>
-          ${owned?'<span class="gold font-bold">已持有</span>':`<button class="btn" ${S.gold<e.cost?"disabled":""} onclick="buyEquip('${e.id}')">購買 ${e.cost.toLocaleString()}</button>`}</div>`;}).join("")}</div>`;
+          ${copies?`<div class="muted">已持有 ×${copies}${holders.length?`（${holders.map(id=>G[id].name).join("、")} 裝備中）`:"（未裝備）"}</div>`:""}</div>
+          ${buyable?`<button class="btn" ${S.gold<e.cost?"disabled":""} onclick="buyEquip('${e.id}')">購買 ${e.cost.toLocaleString()}</button>`:'<span class="gold font-bold">本批已售出</span>'}</div>`;}).join("")}</div>`;
   }
   if(key==="merchant"){
     return `<p class="muted mb-2">持有金 ${S.gold.toLocaleString()}・軍糧 ${S.food.toLocaleString()}（行軍每城耗糧 150）。</p>
@@ -1122,6 +1122,9 @@ function collectTax(){if(townBlocked())return;const key=S.year+"-"+S.month;
   S.taxedMonth=key;const c=CITY[S.pos];const gain=Math.round(c.income*0.8);S.gold+=gain;
   S.party.forEach(id=>{if(id!=="nobunaga")S.gens[id].loyalty-=2;});
   toast(`徵收臨時稅 ${gain} 金（家臣忠誠微降）。`);render();}
+function equipOwnedCount(id){return S.ownedEquip.filter(x=>x===id).length;}
+function equipBuyable(e){return equipOwnedCount(e.id)<=(S.equipCycle||0);}
+function refreshEquipStock(){if(EQUIP.length&&EQUIP.every(e=>!equipBuyable(e)))S.equipCycle=(S.equipCycle||0)+1;}
 function buyEquip(id){if(townBlocked())return;const e=EQUIP.find(x=>x.id===id);if(S.gold<e.cost)return;S.gold-=e.cost;S.ownedEquip.push(id);
   toast("購入家寶「"+e.name+"」，到武將頁裝備。");render();}
 function buyFood(){if(townBlocked())return;if(S.gold<500)return;S.gold-=500;S.food+=1000;toast("購入軍糧1000。");render();}
@@ -1132,9 +1135,11 @@ function statBar(label,v,base){return `<div class="flex items-center gap-1 text-
 function genMini(id){const g=G[id],st=S.gens[id];return `${portraitSVG(id,34)} <b>${g.name}</b> <span class="gold">Lv.${st.level}</span> <span class="muted">統${stat(id,"lead")} 武${stat(id,"brave")} 智${stat(id,"wis")} 政${stat(id,"pol")}</span>`;}
 function genCard(id){
   const g=G[id],st=S.gens[id],mx=maxTroops(id);
-  const equipOpts=`<option value="">（無家寶）</option>`+S.ownedEquip.map(eid=>{const e=EQUIP.find(x=>x.id===eid);
-    const usedBy=S.party.find(p=>p!==id&&S.gens[p].equip===eid);
-    return `<option value="${eid}" ${st.equip===eid?"selected":""} ${usedBy?"disabled":""}>${e.name}${usedBy?"（"+G[usedBy].name+"裝備中）":""}</option>`;}).join("");
+  const equipOpts=`<option value="">（無家寶）</option>`+[...new Set(S.ownedEquip)].map(eid=>{const e=EQUIP.find(x=>x.id===eid);
+    const copies=S.ownedEquip.filter(x=>x===eid).length;
+    const others=S.party.filter(p=>p!==id&&S.gens[p].equip===eid);
+    const exhausted=others.length>=copies;
+    return `<option value="${eid}" ${st.equip===eid?"selected":""} ${exhausted?"disabled":""}>${e.name}${copies>1?" ×"+copies:""}${others.length?"（"+others.map(p=>G[p].name).join("、")+"裝備中）":""}</option>`;}).join("");
   return `<div class="card"><div class="flex gap-2 items-start">${portraitSVG(id,72)}
     <div class="flex-1"><b class="text-base">${g.name}</b> <span class="muted">織田家臣・${RANKS[rankOf(id)]}・Lv.${st.level}</span>
     <div class="muted">戰法「${g.senpo}」・${g.traits}・主義${g.idea}・野心${g.amb}${g.cav?"・騎兵適性"+"★".repeat(g.cav):""}${g.gun?"・鐵炮適性"+"★".repeat(g.gun):""}</div>
