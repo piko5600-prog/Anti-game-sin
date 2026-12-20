@@ -251,11 +251,12 @@ button.plate{cursor:pointer;font-family:inherit}
  .rbtn{font-size:15px;min-height:36px;padding:5px 2px}
  .subGrid .rbtn{font-size:13px}
 }
-.fld-grid{display:grid;grid-template-columns:repeat(20,1fr);gap:2px;margin:10px 0}
+.fld-grid{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:2px;margin:10px 0}
 .fld{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:12px;background:#2c3a26;border-radius:4px;position:relative;line-height:1}
 .fld-w{background:#1d3a5f}.fld-r{background:#274b63}.fld-m{background:#4c4438}.fld-f{background:#22402a}.fld-road{background:#4a3b28}.fld-city{background:#5a4526}
 .fld-here{box-shadow:inset 0 0 0 2px #ffd94a}
 .fld-target{box-shadow:inset 0 0 0 2px #ff7847,0 0 7px #ff7847}
+.fld-tgt{position:absolute;top:-3px;right:-3px;font-size:10px;line-height:1;z-index:2;filter:drop-shadow(0 0 2px #000)}
 .fld-me{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;filter:drop-shadow(0 0 3px #ffd94a)}
 .fld-pad{display:grid;grid-template-columns:repeat(3,64px);gap:6px;justify-content:center;margin:10px 0}
 .fld-pad .btn2{padding:10px 0;font-size:16px}
@@ -679,7 +680,7 @@ function continueGame(){const d=loadData("tenka2_auto");if(d)startGame(d);}
 function showLoadPanel(){
   let h='<div class="grid gap-2 mt-2">';
   for(let i=1;i<=3;i++){const d=loadData("tenka2_slot"+i);
-    h+=`<button class="btn2" ${d?"":"disabled"} onclick="loadSlot(${i})">存檔 ${i}：${d?`${d.year}年${d.month}月・城${Object.values(d.owners).filter(o=>o==="織田").length}座・${esc(CITY[d.pos].name)}`:"（空）"}</button>`;}
+    h+=`<button class="btn2" ${d?"":"disabled"} onclick="loadSlot(${i})">存檔 ${i}：${d?`${d.year}年${d.month}月・城${Object.values(d.owners).filter(o=>o==="織田").length}座・${esc(CITY[d.pos]?CITY[d.pos].name:"")}`:"（空）"}</button>`;}
   $("loadPanel").innerHTML=h+"</div>";
 }
 function loadSlot(i,fromGame){const d=loadData("tenka2_slot"+i);if(!d){alert("存檔槽 "+i+" 是空的。");return;}
@@ -803,8 +804,8 @@ function viewField(){
   for(let y=0;y<FIELD_ROWS;y++)for(let x=0;x<FIELD_COLS;x++){
     const tt=FIELD_MAP[y][x],cid=FIELD_CITY_AT[x+","+y];
     const here=F.x===x&&F.y===y,adj=Math.abs(F.x-x)+Math.abs(F.y-y)===1;
-    let icon="",cls="fld";
-    if(cid){const own=S.owners[cid]==="織田";icon=own?"🏯":(CITY[cid].neutral&&!own?"🏘️":"⚔️");cls+=" fld-city";if(F.march&&cid===F.march.target){icon="🎯"+icon;cls+=" fld-target";}}
+    let icon="",cls="fld",mark="";
+    if(cid){const own=S.owners[cid]==="織田";icon=own?"🏯":(CITY[cid].neutral&&!own?"🏘️":"⚔️");cls+=" fld-city";if(F.march&&cid===F.march.target){cls+=" fld-target";mark='<span class="fld-tgt">🎯</span>';}}
     else if(tt==="W"){icon="🌊";cls+=" fld-w";}
     else if(tt==="R"){icon="💧";cls+=" fld-r";}
     else if(tt==="B"){icon="🌉";cls+=" fld-road";}
@@ -812,7 +813,7 @@ function viewField(){
     else if(tt==="F"){icon="🌲";cls+=" fld-f";}
     else if(tt==="="){icon="🟫";cls+=" fld-road";}
     if(here)cls+=" fld-here";
-    cells+=`<div class="${cls}" ${adj?`onclick="fieldTap(${x},${y})" style="cursor:pointer"`:''} title="${cid?esc(CITY[cid].name):''}">${here?'<span class="fld-me">🚩</span>':icon}</div>`;
+    cells+=`<div class="${cls}" ${adj?`onclick="fieldTap(${x},${y})" style="cursor:pointer"`:''} title="${cid?esc(CITY[cid].name):''}">${here?'<span class="fld-me">🚩</span>':icon}${mark}</div>`;
   }
   return `<div class="card">
     <h3 class="font-black gold">${F.march?`🚩 行軍中：目標 ${esc(CITY[F.march.target].name)}`:`🗺️ 野外行走（${esc(CITY[nearId].name)}一帶・${esc(S.owners[nearId])}領）`}</h3>
@@ -1194,7 +1195,7 @@ function clearAllSaves(){
   alert("已清除所有存檔紀錄，下次開啟將是全新遊戲。");
 }
 function refreshStart(){const d=loadData("tenka2_auto");const b=$("btnContinue");
-  b.disabled=!d;b.textContent=d?`▶️ 繼續上次進度（${d.year}年${d.month}月・${CITY[d.pos].name}）`:"▶️ 繼續上次進度（無紀錄）";}
+  b.disabled=!d;b.textContent=d?`▶️ 繼續上次進度（${d.year}年${d.month}月・${CITY[d.pos]?CITY[d.pos].name:""}）`:"▶️ 繼續上次進度（無紀錄）";}
 
 /* ============ 戰鬥 ============ */
 function makeUnit(id,enemy,lvOverride){
@@ -1630,7 +1631,7 @@ function finishBattle(win,retreated){
     if(battle.opts.onWin)battle.opts.onWin();
   }else{
     blog(retreated?"撤退成功，退回據點休整。":"💀 敗北……退回清洲城休整。");
-    S.pos="kiyosu";if(S.field)S.field.active=false;
+    S.pos="kiyosu";if(S.field){S.field.active=false;delete S.field.march;}
     S.party.forEach(id=>{if(S.gens[id].troops<200)S.gens[id].troops=200;});
   }
   S.msg=win?`🎉 ${battle.opts.title} 勝利！`:`${battle.opts.title} ${retreated?"撤退":"敗北"}，退回清洲休整。`;
