@@ -1,5 +1,5 @@
 // 信長野望之吞食天地 — 離線快取
-const CACHE_NAME = 'tenka-fubu-v19';
+const CACHE_NAME = 'tenka-fubu-v20';
 const NAV_TIMEOUT_MS = 2500;
 // v19: with no cache at all, also cap the network wait; on timeout serve a waiting page
 // (auto-retries) while the real download continues in the background into the cache.
@@ -13,6 +13,11 @@ const FALLBACK_HTML = '<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="
   + '<p style="font-size:12px;color:#a8a29e;margin-top:14px">若已連上穩定 Wi-Fi，請稍候片刻再試。</p></div>'
   + '<script>setTimeout(function(){location.reload();},45000);</' + 'script></body></html>';
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+// Progressive loading: portraits/audio live in assets.js, precached best-effort in the
+// background so install/activation never wait on the multi-MB download. The page also
+// loads assets.js itself; the fetch handler below dedupes against this promise and
+// caches the response, so offline-after-first-online-visit still gets full assets.
+let assetsPrecache = null;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -21,6 +26,8 @@ self.addEventListener('install', (event) => {
         await cache.addAll(CORE_ASSETS);
         // Tailwind CDN 一併預快取，離線首次開啟版面才不會跑掉（失敗不影響安裝）
         try { await cache.add('https://cdn.tailwindcss.com'); } catch (e) {}
+        assetsPrecache = cache.add('./assets.js').catch(() => {});
+        event.waitUntil(assetsPrecache);
       })
       .then(() => self.skipWaiting())
   );
@@ -71,6 +78,22 @@ self.addEventListener('fetch', (event) => {
       } catch (e) {
         return cached;
       }
+    })());
+    return;
+  }
+  if (new URL(request.url).pathname.endsWith('/assets.js')) {
+    // Cache-first, no background revalidation: assets only change with a cache-version
+    // bump, and re-downloading MBs every visit would saturate a slow link.
+    event.respondWith((async () => {
+      let hit = await caches.match('./assets.js');
+      if (!hit && assetsPrecache) { try { await assetsPrecache; } catch (e) {} hit = await caches.match('./assets.js'); }
+      if (hit) return hit;
+      const response = await fetch(request);
+      if (response && response.ok) {
+        const copy = response.clone();
+        event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put('./assets.js', copy)).catch(() => {}));
+      }
+      return response;
     })());
     return;
   }
