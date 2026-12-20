@@ -255,6 +255,7 @@ button.plate{cursor:pointer;font-family:inherit}
 .fld{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:12px;background:#2c3a26;border-radius:4px;position:relative;line-height:1}
 .fld-w{background:#1d3a5f}.fld-r{background:#274b63}.fld-m{background:#4c4438}.fld-f{background:#22402a}.fld-road{background:#4a3b28}.fld-city{background:#5a4526}
 .fld-here{box-shadow:inset 0 0 0 2px #ffd94a}
+.fld-target{box-shadow:inset 0 0 0 2px #ff7847,0 0 7px #ff7847}
 .fld-me{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;filter:drop-shadow(0 0 3px #ffd94a)}
 .fld-pad{display:grid;grid-template-columns:repeat(3,64px);gap:6px;justify-content:center;margin:10px 0}
 .fld-pad .btn2{padding:10px 0;font-size:16px}
@@ -284,6 +285,7 @@ button.plate{cursor:pointer;font-family:inherit}
       <button class="btn" onclick="newGame()">🌸 開啟新遊戲</button>
       <button class="btn2" id="btnContinue" onclick="continueGame()">▶️ 繼續上次進度</button>
       <button class="btn2" onclick="showLoadPanel()">📂 讀取存檔紀錄</button>
+      <button class="btn2" onclick="clearAllSaves()">🗑️ 清除所有存檔</button>
       <button class="btn2" onclick="triggerInstall()">📲 安裝到手機離線遊玩</button>
     </div>
     <div id="loadPanel"></div>
@@ -642,11 +644,11 @@ function defaultState(){
   const owners={},lords={},defs={};CITIES.forEach(c=>{owners[c.id]=c.owner;lords[c.id]=null;defs[c.id]=c.def;});
   const s={gold:15000,food:3000,year:1560,month:5,stage:0,pos:"kiyosu",party:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],
     formation:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],gens,owners,lords,defs,items:{heal:2,morale:1,bomb:0},
-    ownedEquip:[],equipCycle:0,moraleBonus:0,wins:0,field:null,chapterDone:false,chapter2Done:false,taxedMonth:"",msg:"今川大軍壓境尾張，決戰桶狹間的時刻到了！"};
+    ownedEquip:[],equipCycle:0,moraleBonus:0,wins:0,field:null,chapterDone:false,chapter2Done:false,phaseCleared:{},taxedMonth:"",msg:"今川大軍壓境尾張，決戰桶狹間的時刻到了！"};
   s.party.forEach(id=>{gens[id].troops=Math.round(600+grownStat(G[id].lead,1)*14+1*120+0*250);}); // 與 maxTroops 同公式（Lv1・組頭・無家寶）
   return s;
 }
-function saveAuto(){if(S)localStorage.setItem("tenka_auto",JSON.stringify(S));}
+function saveAuto(){if(S)localStorage.setItem("tenka2_auto",JSON.stringify(S));}
 function loadData(key){try{const d=localStorage.getItem(key);return d?JSON.parse(d):null;}catch(e){return null;}}
 function normalizeState(state){
   const d=defaultState();S=Object.assign(d,state||{});
@@ -659,6 +661,7 @@ function normalizeState(state){
     st.level=levelFromExp(st.exp);});
   CITIES.forEach(c=>{if(!(c.id in S.owners))S.owners[c.id]=c.owner;if(!(c.id in S.lords))S.lords[c.id]=null;if(!(c.id in S.defs))S.defs[c.id]=c.def;});
   if(S.equipCycle===undefined)S.equipCycle=0;
+  if(!S.phaseCleared)S.phaseCleared={};
   if(!CITY[S.pos])S.pos="kiyosu";
   S.party=S.party.filter(id=>G[id]);if(!S.party.length)S.party=["nobunaga"];
   S.formation=(S.formation||[]).filter(id=>S.party.includes(id));if(!S.formation.length)S.formation=S.party.slice(0,5);
@@ -668,21 +671,21 @@ function normalizeState(state){
 function startGame(state,loadedMsg){townPanel=null;normalizeState(state);$("startScreen").style.display="none";closeModal();battle=null;tab="map";setBgmZone("game");
   if(loadedMsg)S.msg=loadedMsg;render();saveAuto();}
 function newGame(){
-  if(loadData("tenka_auto")&&!confirm("已有自動存檔，開啟新遊戲將覆蓋自動存檔（手動槽不受影響）。確定嗎？"))return;
+  if(loadData("tenka2_auto")&&!confirm("已有自動存檔，開啟新遊戲將覆蓋自動存檔（手動槽不受影響）。確定嗎？"))return;
   startGame(defaultState());
-  storyModal("第一章・桶狹間","1560年5月，今川義元率大軍上洛，尾張岌岌可危。\n\n信長：「人生五十年，與天地相比，不過渺小一物。——出陣！」\n\n在地圖上點「⚔️ 桶狹間之戰」迎擊今川軍，或先在清洲城整備招募。");
+  storyModal("第一章・桶狹間","1560年5月，今川義元率大軍上洛，尾張岌岌可危。\n\n信長：「人生五十年，與天地相比，不過渺小一物。——出陣！」\n\n點「⚔️ 劇情出陣」後率軍行軍前往熱田，抵達後迎擊今川軍；也可先在清洲城整備招募。");
 }
-function continueGame(){const d=loadData("tenka_auto");if(d)startGame(d);}
+function continueGame(){const d=loadData("tenka2_auto");if(d)startGame(d);}
 function showLoadPanel(){
   let h='<div class="grid gap-2 mt-2">';
-  for(let i=1;i<=3;i++){const d=loadData("tenka_slot"+i);
+  for(let i=1;i<=3;i++){const d=loadData("tenka2_slot"+i);
     h+=`<button class="btn2" ${d?"":"disabled"} onclick="loadSlot(${i})">存檔 ${i}：${d?`${d.year}年${d.month}月・城${Object.values(d.owners).filter(o=>o==="織田").length}座・${esc(CITY[d.pos].name)}`:"（空）"}</button>`;}
   $("loadPanel").innerHTML=h+"</div>";
 }
-function loadSlot(i,fromGame){const d=loadData("tenka_slot"+i);if(!d){alert("存檔槽 "+i+" 是空的。");return;}
+function loadSlot(i,fromGame){const d=loadData("tenka2_slot"+i);if(!d){alert("存檔槽 "+i+" 是空的。");return;}
   if(fromGame&&!confirm("讀取槽 "+i+"（"+d.year+"年"+d.month+"月・"+(CITY[d.pos]?CITY[d.pos].name:"")+"）？目前未存檔的進度將被取代。"))return;
   startGame(d,"📂 已讀取存檔槽 "+i+"（"+d.year+"年"+d.month+"月），進度回復完成。");}
-function saveSlot(i){localStorage.setItem("tenka_slot"+i,JSON.stringify(S));toast("已存入存檔 "+i);render();}
+function saveSlot(i){localStorage.setItem("tenka2_slot"+i,JSON.stringify(S));toast("已存入存檔 "+i);render();}
 function toast(t){S.msg=t;const el=$("msgbar");if(el)el.textContent=t;saveAuto();}
 function modal(html,cls){$("modalRoot").innerHTML=`<div class="modal"><div class="sheet ${cls||""}">${html}</div></div>`;}
 function closeModal(){$("modalRoot").innerHTML="";}
@@ -765,7 +768,7 @@ function enterField(){
   S.msg="🗺️ 出城行走：點相鄰格或用方向鈕／方向鍵移動，踩到城池格即抵達該城。野外隨機遇敵，可練功賺金。";
   saveAuto();render();
 }
-function exitField(){if(S.field)S.field.active=false;S.msg="🏯 結束野外行走，回到"+CITY[S.pos].name+"。";saveAuto();render();}
+function exitField(){if(S.field){S.field.active=false;delete S.field.march;}S.msg="🏯 結束行走，回到"+CITY[S.pos].name+"。";saveAuto();render();}
 function fieldArrive(cid){
   S.pos=cid;if(S.field)S.field.active=false;
   S.msg=`🚶 步行抵達${CITY[cid].name}（${S.owners[cid]}）。`;
@@ -781,7 +784,9 @@ function fieldStep(dx,dy){
   if(S.food<6){toast("軍糧不足，無法繼續行走！請結束行走回城補給。");return;}
   S.food-=6;F.x=nx;F.y=ny;
   const cid=FIELD_CITY_AT[nx+","+ny];
-  if(cid){fieldArrive(cid);return;}
+  if(cid&&!F.march){fieldArrive(cid);return;}
+  if(cid&&F.march&&cid===F.march.target){saveAuto();render();return;}
+  if(cid&&F.march)toast(`🚩 行軍通過${CITY[cid].name}——目標是${CITY[F.march.target].name}，繼續前進！`);
   if(F.grace>0){F.grace--;saveAuto();render();return;}
   const nearId=fieldNearCity(nx,ny),owner=S.owners[nearId];
   let rate=t==="="?0.04:t==="B"?0.05:t==="F"?0.17:t==="M"?0.19:0.10;
@@ -799,7 +804,7 @@ function viewField(){
     const tt=FIELD_MAP[y][x],cid=FIELD_CITY_AT[x+","+y];
     const here=F.x===x&&F.y===y,adj=Math.abs(F.x-x)+Math.abs(F.y-y)===1;
     let icon="",cls="fld";
-    if(cid){const own=S.owners[cid]==="織田";icon=own?"🏯":(CITY[cid].neutral&&!own?"🏘️":"⚔️");cls+=" fld-city";}
+    if(cid){const own=S.owners[cid]==="織田";icon=own?"🏯":(CITY[cid].neutral&&!own?"🏘️":"⚔️");cls+=" fld-city";if(F.march&&cid===F.march.target){icon="🎯"+icon;cls+=" fld-target";}}
     else if(tt==="W"){icon="🌊";cls+=" fld-w";}
     else if(tt==="R"){icon="💧";cls+=" fld-r";}
     else if(tt==="B"){icon="🌉";cls+=" fld-road";}
@@ -810,15 +815,15 @@ function viewField(){
     cells+=`<div class="${cls}" ${adj?`onclick="fieldTap(${x},${y})" style="cursor:pointer"`:''} title="${cid?esc(CITY[cid].name):''}">${here?'<span class="fld-me">🚩</span>':icon}</div>`;
   }
   return `<div class="card">
-    <h3 class="font-black gold">🗺️ 野外行走（${esc(CITY[nearId].name)}一帶・${esc(S.owners[nearId])}領）</h3>
-    <p class="muted">所在地形：${tName}｜軍糧 ${S.food.toLocaleString()}（每步耗 6）｜踩到城池格即抵達該城；在敵領・森林・山地遇敵率較高。</p>
+    <h3 class="font-black gold">${F.march?`🚩 行軍中：目標 ${esc(CITY[F.march.target].name)}`:`🗺️ 野外行走（${esc(CITY[nearId].name)}一帶・${esc(S.owners[nearId])}領）`}</h3>
+    <p class="muted">所在地形：${tName}｜軍糧 ${S.food.toLocaleString()}（每步耗 6）｜${F.march?"行軍目標以 🎯 標示，抵達後點「發動攻勢」；途中會遭遇盜匪與關卡士兵，行軍中無法使用城下町設施。":"踩到城池格即抵達該城；在敵領・森林・山地遇敵率較高。"}</p>${F.march&&FIELD_CITY_AT[F.x+","+F.y]===F.march.target?`<button class="btn w-full my-2" onclick="marchAssault()">⚔️ 已抵達${esc(CITY[F.march.target].name)}——發動攻勢！</button>`:""}
     <div class="fld-grid">${cells}</div>
     <div class="fld-pad">
       <span></span><button class="btn2" onclick="fieldStep(0,-1)">▲</button><span></span>
       <button class="btn2" onclick="fieldStep(-1,0)">◀</button><button class="btn2" onclick="fieldStep(0,1)">▼</button><button class="btn2" onclick="fieldStep(1,0)">▶</button>
     </div>
     <p class="muted">操作：點棋盤上相鄰格、方向鈕，或鍵盤方向鍵／WASD。戰鬥勝利後會回到野外原地；戰敗或撤退將退回清洲城。</p>
-    <button class="btn2 w-full" onclick="exitField()">🏯 結束行走（回${esc(CITY[S.pos].name)}）</button>
+    <button class="btn2 w-full" onclick="exitField()">${F.march?`🚩 放棄行軍（回${esc(CITY[S.pos].name)}）`:`🏯 結束行走（回${esc(CITY[S.pos].name)}）`}</button>
   </div>`;
 }
 document.addEventListener("keydown",e=>{
@@ -880,10 +885,11 @@ function march(id){
   tab="city";render();
 }
 function randomEncounter(){
-  const kinds=[["野武士隊",62],["一揆眾",55],["敵軍巡邏隊",70]];
-  const k=kinds[ri(0,2)],n=ri(2,4),enemies=[];
+  const marching=!!(S.field&&S.field.march);
+  const kinds=marching?[["盜匪",56],["關卡士兵",70]]:[["野武士隊",62],["一揆眾",55],["敵軍巡邏隊",70]];
+  const k=kinds[ri(0,kinds.length-1)],n=ri(2,4),enemies=[];
   for(let i=0;i<n;i++)enemies.push(genericUnit(k[0]+" "+String.fromCharCode(65+i),k[1]+ri(-8,10),Math.max(1,2+S.stage*2+ri(0,2))));
-  startBattle(enemies,{title:"野外遭遇："+k[0],kind:"field",reward:ri(400,900)});
+  startBattle(enemies,{title:(marching?"行軍遭遇：":"野外遭遇：")+k[0],kind:"field",reward:ri(400,900)});
 }
 function genericUnit(name,base,lv){
   lv=Math.max(1,lv||1);
@@ -1171,14 +1177,23 @@ function toggleForm(id){
 }
 function viewSave(){
   let h=`<div class="card"><h3 class="font-black gold">存檔</h3><p class="muted my-1">自動存檔會在每次行動後更新；手動槽共3格。</p><div class="grid gap-2 mt-2">`;
-  for(let i=1;i<=3;i++){const d=loadData("tenka_slot"+i);
+  for(let i=1;i<=3;i++){const d=loadData("tenka2_slot"+i);
     h+=`<div class="flex gap-2"><button class="btn flex-1" onclick="saveSlot(${i})">存入槽 ${i}</button>
     <button class="btn2 flex-1" ${d?"":"disabled"} onclick="loadSlot(${i},true)">讀取槽 ${i}${d?`（${d.year}年${d.month}月）`:"（空）"}</button></div>`;}
   h+=`</div><button class="btn2 w-full mt-3" onclick="backToTitle()">🏠 回到標題畫面</button></div>`;
   return h;
 }
 function backToTitle(){townPanel=null;closeModal();saveAuto();$("startScreen").style.display="flex";setBgmZone("title");refreshStart();}
-function refreshStart(){const d=loadData("tenka_auto");const b=$("btnContinue");
+function clearAllSaves(){
+  const keys=["tenka2_auto","tenka2_slot1","tenka2_slot2","tenka2_slot3"];
+  if(!keys.some(k=>localStorage.getItem(k))){alert("目前沒有任何存檔紀錄。");return;}
+  if(!confirm("確定要清除所有存檔紀錄嗎？自動存檔與 3 個手動存檔槽都會被刪除，無法復原。"))return;
+  keys.forEach(k=>localStorage.removeItem(k));
+  const lp=$("loadPanel");if(lp)lp.innerHTML="";
+  refreshStart();
+  alert("已清除所有存檔紀錄，下次開啟將是全新遊戲。");
+}
+function refreshStart(){const d=loadData("tenka2_auto");const b=$("btnContinue");
   b.disabled=!d;b.textContent=d?`▶️ 繼續上次進度（${d.year}年${d.month}月・${CITY[d.pos].name}）`:"▶️ 繼續上次進度（無紀錄）";}
 
 /* ============ 戰鬥 ============ */
@@ -1198,6 +1213,7 @@ function damageCalc(atk,def,power){
   let d=base*mitig*rnd(0.85,1.15);
   d*=1+(atk.buff||0)*0.15-(atk.debuff||0)*0.12;
   if(def.defend)d*=0.55;
+  if(battle&&battle.wallMax&&battle.wall>0&&def.enemy)d*=0.72; /* 城防掩護：城防未破前守軍受傷減輕 */
   return Math.max(30,Math.round(d));
 }
 function stratRate(atk,def){return Math.max(0.15,Math.min(0.92,0.45+(atk.wis-def.wis)/120));}
@@ -1236,10 +1252,11 @@ function startBattle(enemies,opts){
   const allies=S.formation.filter(id=>S.gens[id].troops>0).map(id=>{const u=makeUnit(id,false);S.gens[id].troops=u.troops;return u;});
   if(!allies.length){toast("出戰武將兵力全失，先補兵！");render();return;}
   battle={allies,enemies,opts,morale:50+S.moraleBonus,turn:1,idx:0,mode:null,view:null,pendingStrat:null,actor:null,busy:false,events:[],log:[],over:false,siege:opts.siege||null,
-    wall:opts.wall||0,wallMax:opts.wall||0};
+    wall:opts.wall||0,wallMax:opts.wall||0,wallBroken:false};
   S.moraleBonus=0;
   blog(`⚔️ ${opts.title} 開戰！`);S.msg=`⚔️ ${opts.title} 交戰中…`;{const mb=$("msgbar");if(mb)mb.textContent="📜 "+S.msg;}
   if(battle.siege)blog(battle.siege==="assault"?"🔥 強攻！我方武勇加成，城防受損加快。":"🏰 包圍！我方智略加成，敵軍士氣與兵力逐漸耗損。");
+  if(opts.wall)blog("🎯 攻城戰目標：擊敗全部守將！城防歸零只會瓦解守軍的城防掩護，不會結束戰鬥。");
   enterBattleBgm();
   renderBattle();
 }
@@ -1360,7 +1377,7 @@ function renderBattle(){
   modal(`<h2 class="text-lg font-black gold">${esc(battle.opts.title)}</h2>
     <div class="bf ${battle.wallMax?"siege":""}">
     ${battle.wallMax?castleBgSVG():""}
-    <div class="bfInfo"><span>第${battle.turn}回合</span><span>士氣 ${battle.morale}</span>${battle.wallMax?`<span>🏰 城防 ${Math.max(0,battle.wall)}/${battle.wallMax}</span>`:""}</div>
+    <div class="bfInfo"><span>第${battle.turn}回合</span><span>士氣 ${battle.morale}</span>${battle.wallMax?`<span>${battle.wall>0?`🏰 城防 ${Math.max(0,battle.wall)}/${battle.wallMax}`:"🏯 城防已破"}</span><span>🎯 擊敗全部守將</span>`:""}</div>
     ${battle.fxKind?`<div class="fxOverlay ${battle.fxKind}">${battle.fxKind==="fire"?"🔥":battle.fxKind==="gun"?"💥":battle.fxKind==="cav"?"🐎":"✨"}</div>`:""}
     ${battle.duelFx?`<div class="duelOverlay"><span class="fig">${figureSVG(battle.duelFx[0])}</span><span style="font-size:34px">⚔️</span><span class="fig flip">${figureSVG(battle.duelFx[1])}</span></div>`:""}
     <div class="brows">${rowsHtml}</div>
@@ -1450,6 +1467,7 @@ async function clickUnit(side,id){
   else if(mode==="strat"){const k=battle.pendingStrat||"fire";battle.pendingStrat=null;applyStrat(k,a,t);}
   await afterAllyAction();
 }
+function announceWallBreak(){if(battle&&battle.wallMax&&battle.wall<=0&&!battle.wallBroken){battle.wallBroken=true;blog("🏯 城防已破！守軍失去城防掩護，但仍在抵抗——擊敗全部守將！");}}
 function hit(a,t,power,label,silent,expKind){
   let p=power;
   if(battle.siege==="assault"&&!a.enemy)p*=1.15;
@@ -1460,7 +1478,7 @@ function hit(a,t,power,label,silent,expKind){
   recordEvent(a,t,d,false,preTroops);
   if(expKind&&!a.enemy)gainExp(a,CMD_EXP[expKind]*expScale(a.level,t.level),label.replace(/^[🐎🔫💣]/,""));
   if(wasAlive&&t.troops<=0&&!a.enemy&&t.enemy)gainExp(a,CMD_EXP.kill*expScale(a.level,t.level),"擊破"+t.name);
-  if(battle.wall>0&&!a.enemy){const wd=Math.round(d*0.25);battle.wall-=wd;blog(`🏰 城防受損 ${wd}。`);}
+  if(battle.wall>0&&!a.enemy){const wd=Math.round(d*0.25);battle.wall-=wd;blog(`🏰 城防受損 ${wd}。`);announceWallBreak();}
 }
 async function doGun(){const a=curAlly();if(!a||!a.gun||battle.busy)return;battle.actor=a;battle.view=null;setFx("gun");
   blog(`🔫 ${a.name} 鐵炮齊射！敵全體受擊。`);
@@ -1574,7 +1592,7 @@ async function enemyPhase(){
     renderBattle();await playEvents();
     if(checkEnd()){battle.busy=false;battle.actor=null;renderBattle();return;}
   }
-  if(battle.siege==="surround"&&battle.wall>0){battle.wall-=180;blog("🏰 包圍持續，城防與守軍逐漸耗損。");
+  if(battle.siege==="surround"&&battle.wall>0){battle.wall-=180;blog("🏰 包圍持續，城防與守軍逐漸耗損。");announceWallBreak();
     alive(battle.enemies).forEach(e=>e.troops-=120);}
   battle.turn++;battle.idx=0;battle.actor=null;battle.levelUpMsg=null;
   battle.morale=Math.min(100,battle.morale+8);
@@ -1585,7 +1603,7 @@ async function enemyPhase(){
 function checkEnd(){
   if(battle.over)return true;
   const eAlive=alive(battle.enemies).length,aAlive=alive(battle.allies).length;
-  if(eAlive===0||(battle.wallMax&&battle.wall<=0)){finishBattle(true);return true;}
+  if(eAlive===0){finishBattle(true);return true;}
   if(aAlive===0){finishBattle(false);return true;}
   return false;
 }
@@ -1619,16 +1637,31 @@ function finishBattle(win,retreated){
   {const mb=$("msgbar");if(mb)mb.textContent="📜 "+S.msg;}
   saveAuto();
 }
+function showCaptureModal(cap){
+  modal(`<h3 class="font-black gold">俘虜登用</h3><div class="text-center my-2">${portraitSVG(cap,96)}</div><p class="my-2">${genMini(cap)}<br><span class="muted">${G[cap].traits}</span></p>
+  <div class="grid gap-2"><button class="btn" onclick="joinParty('${cap}');closeModal();toast('${G[cap].name} 加入織田家！');render();">🙇 登用 ${G[cap].name}</button>
+  <button class="btn2" onclick="closeModal()">放走</button></div>`);
+}
+/* ============ 兩階段戰鬥（野戰→攻城）銜接 ============ */
+let phaseCfg=null;
+function phaseChoiceModal(cfg){
+  phaseCfg=cfg;
+  modal(`<h3 class="font-black gold">🎉 野戰勝利！</h3>
+  <p class="my-2">${esc(cfg.text)}</p>
+  <div class="grid gap-2">
+  <button class="btn" onclick="phaseAdvance()">${esc(cfg.btn)}</button>
+  <button class="btn2" onclick="phaseRetreat()">↩️ 暫時撤退（保留野戰進度，回地圖整備）</button></div>`);
+}
+function phaseAdvance(){const c=phaseCfg;phaseCfg=null;closeModal();if(c&&c.start2)c.start2();}
+function phaseRetreat(){const c=phaseCfg;phaseCfg=null;closeModal();if(c)S.msg=c.retreatMsg||"↩️ 暫時撤退。";saveAuto();render();
+  if(c&&c.cap&&!S.party.includes(c.cap))showCaptureModal(c.cap);}
 function closeBattle(){
   exitBattleBgm();
-  const cap=battle.capture,win=battle.win,pending=battle.pendingStory;
+  const cap=battle.capture,win=battle.win,pending=battle.pendingStory,phase=battle.pendingPhase;
   battle=null;closeModal();tab="map";render();
+  if(win&&phase){if(cap)phase.cap=cap;phaseChoiceModal(phase);return;}
   if(win&&pending){storyModal(pending[0],pending[1],pending[2]||"");return;}
-  if(win&&cap&&!S.party.includes(cap)){
-    modal(`<h3 class="font-black gold">俘虜登用</h3><div class="text-center my-2">${portraitSVG(cap,96)}</div><p class="my-2">${genMini(cap)}<br><span class="muted">${G[cap].traits}</span></p>
-    <div class="grid gap-2"><button class="btn" onclick="joinParty('${cap}');closeModal();toast('${G[cap].name} 加入織田家！');render();">🙇 登用 ${G[cap].name}</button>
-    <button class="btn2" onclick="closeModal()">放走</button></div>`);
-  }
+  if(win&&cap&&!S.party.includes(cap))showCaptureModal(cap);
 }
 
 /* ============ 劇情與攻城 ============ */
@@ -1647,31 +1680,78 @@ const STORY_GATE=[{at:["atsuta","kiyosu","okazaki"],hint:"桶狹間在大高・�
   {at:["hamamatsu","okazaki","sunpu"],hint:"武田信玄率大軍上洛，三方原在濱松北方，請先行軍到濱松城（或岡崎、駿府）。"},
   {at:["nagashino","hamamatsu","okazaki"],hint:"長篠決戰需先抵達長篠城，請先行軍到長篠城（或濱松、岡崎）。"}];
 function storyFoe(id,lv,fbName,fbBase){return S.party.includes(id)?genericUnit(fbName,fbBase,lv):makeUnit(id,true,lv);}
+/* ============ 劇情出征：行軍→野戰→攻城（兩階段） ============ */
+const STORY_TARGET=["atsuta","gifu","kyoto","sawayama","odani","ichijodani","hamamatsu","nagashino"];
 function storyBattle(stage){
   if(townBlocked())return;
-  const gate=STORY_GATE[stage];
+  const gate=STORY_GATE[stage],target=STORY_TARGET[stage],key="story"+stage;
+  if(S.phaseCleared&&S.phaseCleared[key]&&S.pos===target){storyPhase2Battle(stage);return;}
   if(gate&&!gate.at.includes(S.pos)){toast("🧭 "+gate.hint);modal(`<h3 class="font-black gold">🧭 尚未抵達出兵地點</h3><p class="my-2">${gate.hint}</p><p class="muted">目前位置：${CITY[S.pos].name}。在地圖點相鄰城池逐步行軍前往。</p><button class="btn w-full mt-3" onclick="closeModal();render()">知道了</button>`);return;}
+  startMarch(stage);
+}
+function startMarch(stage){
+  closeModal();
+  const target=STORY_TARGET[stage];
+  if(S.pos===target){storyAssault(stage);return;}
+  const p=FIELD_CITY_POS[S.pos];
+  S.field={active:true,x:p.x,y:p.y,grace:2,march:{stage:stage,target:target}};
+  S.msg=`🚩 出征行軍：率軍前往${CITY[target].name}！在地圖上點相鄰格（或方向鍵）移動，抵達${CITY[target].name}後點「發動攻勢」。途中每步耗糧 6，小心盜匪與關卡士兵；行軍中無法使用城下町設施。`;
+  tab="map";saveAuto();render();
+}
+function storyAssault(stage){
+  const key="story"+stage;
+  if(S.phaseCleared&&S.phaseCleared[key]){storyPhase2Battle(stage);return;}
+  startStoryPhase1(stage);
+}
+function marchAssault(){
+  const F=S.field;if(!F||!F.march)return;
+  const stage=F.march.stage,target=F.march.target;
+  F.active=false;delete F.march;S.pos=target;
+  S.msg=`⚔️ 抵達${CITY[target].name}！準備發動攻勢。`;saveAuto();
+  storyAssault(stage);
+}
+function startStoryPhase1(stage){
+  const key="story"+stage;
+  const P1=[
+    {title:"桶狹間・前哨戰",enemies:()=>[makeUnit("motonobu",true,3),genericUnit("今川先鋒",60,2),genericUnit("今川前衛",62,2)],reward:700,exp:35,merit:4,tutorial:true,verb:"決戰今川本陣",place:"桶狹間"},
+    {title:"美濃攻略・岐阜城外野戰",enemies:()=>[makeUnit("ittetsu",true,6),makeUnit("morinari",true,5),genericUnit("齋藤野戰隊",63,5)],reward:900,exp:45,merit:5,verb:"攻城",place:"岐阜城"},
+    {title:"上洛・京都城外野戰",enemies:()=>[makeUnit("hisahide",true,9),genericUnit("三好先鋒",68,8),genericUnit("畠山軍",64,7)],reward:1200,exp:50,merit:6,verb:"攻城",place:"京都"},
+    {title:"姊川之戰・先鋒戰",enemies:()=>[storyFoe("isono",13,"淺井先鋒",70),genericUnit("朝倉先鋒",64,11),genericUnit("淺井先鋒隊",66,11)],reward:1500,exp:60,merit:7,verb:"決戰敵軍本陣",place:"姊川"},
+    {title:"小谷城・城外野戰",enemies:()=>[storyFoe("isono",14,"小谷守軍",68),genericUnit("小谷野戰隊",66,13)],reward:1600,exp:65,merit:8,verb:"攻城",place:"小谷城"},
+    {title:"一乘谷・城外野戰",enemies:()=>[storyFoe("kagetake",15,"朝倉軍",66),genericUnit("朝倉先鋒",66,14)],reward:1700,exp:70,merit:8,verb:"攻城",place:"一乘谷"},
+    {title:"三方原之戰・先鋒戰",enemies:()=>[storyFoe("masakage",19,"武田騎馬隊",74),genericUnit("武田騎馬隊",72,17)],reward:2000,exp:80,merit:10,verb:"決戰武田本陣",place:"三方原"},
+    {title:"長篠之戰・先鋒戰",enemies:()=>[storyFoe("masakage",21,"武田騎馬隊",74),storyFoe("masatsugu",20,"武田軍",70)],reward:2600,exp:95,merit:12,verb:"決戰武田本陣",place:"長篠"}
+  ][stage];
+  startBattle(P1.enemies(),{title:P1.title,kind:"story",tutorial:!!P1.tutorial,reward:P1.reward,exp:P1.exp,merit:P1.merit,onWin:()=>{
+    if(!S.phaseCleared)S.phaseCleared={};
+    S.phaseCleared[key]=1;
+    battle.pendingPhase={btn:"🔥 乘勝追擊・"+P1.verb,
+      text:`野戰部隊已被擊潰！${P1.place}就在眼前——乘勝${P1.verb}，或暫時撤退回地圖整備（野戰進度會保留，下次抵達可直接${P1.verb}）。`,
+      start2:()=>storyPhase2Battle(stage),
+      retreatMsg:`↩️ 暫時撤退回地圖整備。${P1.place}的野戰部隊已被擊潰，下次抵達可直接${P1.verb}。`};
+  }});
+}
+function storyPhase2Battle(stage){
   if(stage===0){
-    const enemies=[makeUnit("yoshimoto",true,4),makeUnit("motonobu",true,3),genericUnit("今川本隊",66,2),genericUnit("今川先鋒",60,2)];
-    startBattle(enemies,{title:"桶狹間之戰",kind:"story",tutorial:true,reward:2000,exp:80,merit:10,onWin:()=>{
-      S.stage=1;S.owners.sunpu="德川";
+    const enemies=[makeUnit("yoshimoto",true,4),genericUnit("今川本隊",66,2),genericUnit("今川旗本",63,2)];
+    startBattle(enemies,{title:"桶狹間之戰・今川本陣",kind:"story",reward:1500,exp:65,merit:8,onWin:()=>{
+      if(S.phaseCleared)delete S.phaseCleared["story0"];S.stage=1;S.owners.sunpu="德川";
       battle.pendingStory=["桶狹間大勝！","豪雨之中，織田軍奇襲今川本陣，義元授首！\n\n尾張轉危為安，德川家康與織田結盟。接下來——攻略美濃，拿下稻葉山城（岐阜城）！\n\n（先行軍到犬山或清洲整備，再點劇情按鈕進攻岐阜；途中城池也可自由攻打。）"+settleMonths(3),
         "🎯 下一目標：行軍到犬山／清洲，攻略美濃（岐阜城）。"];
     }});
   }else if(stage===1){
-    const enemies=CITY.gifu.defenders.map((id,i)=>makeUnit(id,true,7-i));
-    enemies.push(genericUnit("齋藤守軍",64,5));
-    startBattle(enemies,{title:"美濃攻略・岐阜城攻城戰",kind:"story",siege:"assault",wall:CITY.gifu.def,reward:3000,exp:100,merit:14,onWin:()=>{
-      S.stage=2;S.owners.gifu="織田";S.defs.gifu=800;S.pos="gifu";
+    const enemies=[makeUnit("tatsuoki",true,7),genericUnit("齋藤守軍",64,6),genericUnit("岐阜城兵",62,5)];
+    startBattle(enemies,{title:"美濃攻略・岐阜城攻城戰",kind:"story",siege:"assault",wall:CITY.gifu.def,reward:2300,exp:75,merit:11,onWin:()=>{
+      if(S.phaseCleared)delete S.phaseCleared["story1"];S.stage=2;S.owners.gifu="織田";S.defs.gifu=800;S.pos="gifu";
       const inuyamaWas=S.owners.inuyama;S.owners.inuyama="織田";
       if(!S.party.includes("hanbei")){joinParty("hanbei");}
       battle.pendingStory=["美濃平定！","稻葉山城陷落，信長將此地改名「岐阜」，取周文王起於岐山之意。\n\n犬山城亦由"+inuyamaWas+"轉歸織田直轄，尾張與美濃連成一氣。\n\n軍師竹中半兵衛加入織田家。\n\n「天下布武」——下一步，上洛！由岐阜或小谷一帶出兵，進攻京都，擊退三好三人眾。"+settleMonths(3),
         "🎯 下一目標：由岐阜／小谷出兵上洛，進攻京都。"];
     }});
   }else if(stage===2){
-    const enemies=[makeUnit("miyoshi3",true,10),makeUnit("hisahide",true,9),genericUnit("三好軍",70,8),genericUnit("畠山軍",64,7)];
-    startBattle(enemies,{title:"上洛・京都之戰",kind:"story",siege:"surround",wall:CITY.kyoto.def,reward:5000,exp:130,merit:18,onWin:()=>{
-      S.stage=3;S.owners.kyoto="織田";S.pos="kyoto";S.chapterDone=true;
+    const enemies=[makeUnit("miyoshi3",true,10),genericUnit("三好軍",70,8),genericUnit("京都守軍",66,8)];
+    startBattle(enemies,{title:"上洛・京都攻城戰",kind:"story",siege:"surround",wall:CITY.kyoto.def,reward:3800,exp:90,merit:14,onWin:()=>{
+      if(S.phaseCleared)delete S.phaseCleared["story2"];S.stage=3;S.owners.kyoto="織田";S.pos="kyoto";S.chapterDone=true;
       if(!S.party.includes("mitsuhide"))joinParty("mitsuhide");
       if(!S.party.includes("fujitaka"))joinParty("fujitaka");
       const cities=Object.values(S.owners).filter(o=>o==="織田").length;
@@ -1680,38 +1760,38 @@ function storyBattle(stage){
         "⚔️ 第二章開幕：行軍到佐和山，迎擊淺井・朝倉聯軍。"];
     }});
   }else if(stage===3){
-    const enemies=[storyFoe("nagamasa",13,"淺井本隊",72),storyFoe("isono",13,"淺井先鋒",70),storyFoe("kagetake",12,"朝倉軍",68),storyFoe("naotsune",12,"淺井軍",66),genericUnit("朝倉先鋒",64,11)];
-    startBattle(enemies,{title:"姊川之戰",kind:"story",reward:4500,exp:140,merit:18,onWin:()=>{
-      S.stage=4;
+    const enemies=[storyFoe("nagamasa",13,"淺井本隊",72),storyFoe("kagetake",12,"朝倉軍",68),storyFoe("naotsune",12,"淺井軍",66),genericUnit("淺井本隊",68,12)];
+    startBattle(enemies,{title:"姊川之戰・本陣決戰",kind:"story",reward:3200,exp:100,merit:13,onWin:()=>{
+      if(S.phaseCleared)delete S.phaseCleared["story3"];S.stage=4;
       battle.pendingStory=["姊川大捷！","1570年，淺井長政背棄盟約，與朝倉義景聯軍南下。織田・德川聯軍在姊川迎擊，磯野員昌奮戰、遠藤直經突陣，戰況慘烈，最終淺井・朝倉聯軍敗退。\n\n信長之妹・阿市還在小谷城中。下一步——攻下小谷城，滅淺井家！\n\n（先行軍到佐和山城整備，再點劇情按鈕進攻小谷城。）"+settleMonths(3),
         "🎯 下一目標：行軍到佐和山，攻打小谷城。"];
     }});
   }else if(stage===4){
-    const enemies=[storyFoe("hisamasa",15,"小谷守軍",66),storyFoe("nagamasa",16,"淺井本隊",72),storyFoe("isono",14,"小谷守軍",68),genericUnit("小谷守軍",64,13)];
-    startBattle(enemies,{title:"小谷城攻城戰",kind:"story",siege:"assault",wall:CITY.odani.def,reward:5000,exp:160,merit:20,onWin:()=>{
-      S.stage=5;S.owners.odani="織田";S.defs.odani=750;S.pos="odani";
+    const enemies=[storyFoe("nagamasa",16,"淺井本隊",72),storyFoe("hisamasa",15,"小谷守軍",66),genericUnit("小谷守軍",64,13)];
+    startBattle(enemies,{title:"小谷城攻城戰",kind:"story",siege:"assault",wall:CITY.odani.def,reward:3600,exp:110,merit:14,onWin:()=>{
+      if(S.phaseCleared)delete S.phaseCleared["story4"];S.stage=5;S.owners.odani="織田";S.defs.odani=750;S.pos="odani";
       if(!S.party.includes("oichi"))joinParty("oichi");
       battle.pendingStory=["小谷城陷落・淺井家滅亡","1573年，小谷城陷落，淺井久政切腹、長政自盡。信長之妹阿市與三位女兒由織田家保護，阿市加入麾下。\n\n北近江平定。下一步——越前一乘谷，滅朝倉家！"+settleMonths(3),
         "🎯 下一目標：由小谷出兵，攻打一乘谷。"];
     }});
   }else if(stage===5){
-    const enemies=[storyFoe("yoshikage",17,"朝倉本隊",70),storyFoe("kagemasa",16,"朝倉軍",68),storyFoe("kagetake",15,"朝倉軍",66),genericUnit("朝倉守軍",64,14)];
-    startBattle(enemies,{title:"一乘谷攻城戰",kind:"story",siege:"surround",wall:CITY.ichijodani.def,reward:5500,exp:180,merit:22,onWin:()=>{
-      S.stage=6;S.owners.ichijodani="織田";S.defs.ichijodani=700;S.pos="ichijodani";
+    const enemies=[storyFoe("yoshikage",17,"朝倉本隊",70),storyFoe("kagemasa",16,"朝倉軍",68),genericUnit("朝倉守軍",64,14)];
+    startBattle(enemies,{title:"一乘谷攻城戰",kind:"story",siege:"surround",wall:CITY.ichijodani.def,reward:4000,exp:120,merit:16,onWin:()=>{
+      if(S.phaseCleared)delete S.phaseCleared["story5"];S.stage=6;S.owners.ichijodani="織田";S.defs.ichijodani=700;S.pos="ichijodani";
       battle.pendingStory=["一乘谷陷落・朝倉家滅亡","1573年，一乘谷城下町付之一炬，朝倉義景自盡。淺井・朝倉兩家平定，織田家聲勢大振。\n\n然而——甲斐的武田信玄已率大軍上洛，德川家康告急！下一步：馳援三河，在三方原迎擊信玄。"+settleMonths(3),
         "🎯 下一目標：行軍到濱松，迎擊武田信玄。"];
     }});
   }else if(stage===6){
-    const enemies=[storyFoe("shingen",20,"武田本隊",76),storyFoe("masakage",19,"武田騎馬隊",74),storyFoe("nobuharu",19,"武田騎馬隊",74),storyFoe("naito",18,"武田軍",72),genericUnit("武田騎馬隊",72,17)];
-    startBattle(enemies,{title:"三方原之戰",kind:"story",reward:6000,exp:200,merit:26,onWin:()=>{
-      S.stage=7;
+    const enemies=[storyFoe("shingen",20,"武田本隊",76),storyFoe("nobuharu",19,"武田騎馬隊",74),storyFoe("naito",18,"武田軍",72),genericUnit("武田本隊",74,18)];
+    startBattle(enemies,{title:"三方原之戰・本陣決戰",kind:"story",reward:4200,exp:140,merit:18,onWin:()=>{
+      if(S.phaseCleared)delete S.phaseCleared["story6"];S.stage=7;
       battle.pendingStory=["三方原激戰","1572年，武田信玄上洛，在三方原大破德川軍——這是信長與家康生涯中最險惡的一戰。織田援軍拚死抵抗，信玄卻在此後病重，武田軍撤退，信玄於歸途病逝。\n\n甲斐的巨星殞落，但武田騎馬隊仍在。下一步——長篠決戰！"+settleMonths(4),
         "🎯 下一目標：行軍到長篠城，與武田勝賴決戰。"];
     }});
   }else if(stage===7){
-    const enemies=[storyFoe("katsuyori",22,"武田本隊",74),storyFoe("masakage",21,"武田騎馬隊",74),storyFoe("nobuharu",21,"武田騎馬隊",74),storyFoe("masatsugu",20,"武田軍",70),storyFoe("naito",20,"武田軍",72)];
-    startBattle(enemies,{title:"長篠之戰",kind:"story",reward:9000,exp:240,merit:32,onWin:()=>{
-      S.stage=8;S.chapter2Done=true;S.owners.nagashino="織田";
+    const enemies=[storyFoe("katsuyori",22,"武田本隊",74),storyFoe("nobuharu",21,"武田騎馬隊",74),storyFoe("naito",20,"武田軍",72),genericUnit("武田本隊",74,20)];
+    startBattle(enemies,{title:"長篠之戰・本陣決戰",kind:"story",reward:6600,exp:170,merit:22,onWin:()=>{
+      if(S.phaseCleared)delete S.phaseCleared["story7"];S.stage=8;S.chapter2Done=true;S.owners.nagashino="織田";
       const cities=Object.values(S.owners).filter(o=>o==="織田").length;
       battle.pendingStory=["🏆 第二章完結：長篠大捷！",
         `1575年，織田・德川聯軍在長篠設馬防柵，以鐵炮隊迎擊武田騎馬隊。山縣昌景、馬場信春、內藤昌豐等名將接連戰死，最強的武田騎馬隊就此崩壞。\n\n【成績】勝利 ${S.wins} 場・勢力城池 ${cities} 座・家臣 ${S.party.length} 人・金 ${S.gold.toLocaleString()}\n\n第二章完結！天下布武再進一步。可繼續自由遊玩：攻打石山、駿府等城，招募群雄，邁向天下統一。`+settleMonths(4),
@@ -1724,6 +1804,7 @@ function siegeChoice(cityId){
   const c=CITY[cityId];
   modal(`<h3 class="font-black gold">攻打${c.name}（${esc(S.owners[cityId])}）</h3>
   <p class="muted my-1">守軍：${c.defenders.filter(d=>!S.party.includes(d)).map(d=>G[d].name).join("、")||"城兵"}・城防 ${S.defs[cityId]}</p>
+  <p class="muted my-1">攻城分兩階段：先在城外野戰擊潰野戰部隊，再攻城——城防歸零不會結束戰鬥，必須擊敗全部守將。</p>
   <div class="grid gap-2">
   <button class="btn" onclick="siege('${cityId}','assault')">🔥 強攻（武勇加成，速戰速決）</button>
   <button class="btn" onclick="siege('${cityId}','surround')">🏰 包圍（智略加成，逐漸耗損城防）</button>
@@ -1733,10 +1814,30 @@ function siege(cityId,mode){
   if(townBlocked())return;
   closeModal();S.pos=cityId;const c=CITY[cityId];
   const siegeLv=Math.max(3,3+S.stage*2+(c.def>=750?2:c.def>=600?1:0));
-  let enemies=c.defenders.filter(id=>!S.party.includes(id)).map((id,i)=>makeUnit(id,true,siegeLv+1-i));
+  const defs=c.defenders.filter(id=>!S.party.includes(id));
+  const key="city"+cityId;
+  if(S.phaseCleared&&S.phaseCleared[key]){startSiegePhase2(cityId,mode,siegeLv,defs);return;}
+  let p1;
+  if(defs.length>=2)p1=defs.slice(0,Math.floor(defs.length/2)).map((id,i)=>makeUnit(id,true,siegeLv+1-i));
+  else p1=[genericUnit(c.name+"城外守備隊",64,siegeLv),genericUnit(c.name+"巡邏隊",60,Math.max(2,siegeLv-1))];
+  startBattle(p1,{title:"野戰・"+c.name+"城外",kind:"siege",reward:700,exp:40,merit:5,onWin:()=>{
+    if(!S.phaseCleared)S.phaseCleared={};
+    S.phaseCleared[key]=1;
+    battle.pendingPhase={btn:"🔥 乘勝攻城・"+c.name,
+      text:`${c.name}的野戰部隊已被擊潰！乘勝攻城，或暫時撤退回地圖整備（野戰進度會保留，下次可直接攻城）。`,
+      start2:()=>startSiegePhase2(cityId,mode,siegeLv,defs),
+      retreatMsg:`↩️ 暫時撤退回地圖整備。${c.name}的野戰部隊已被擊潰，下次可直接攻城。`};
+  }});
+}
+function startSiegePhase2(cityId,mode,siegeLv,defs){
+  const c=CITY[cityId];
+  let enemies;
+  if(defs.length>=2)enemies=defs.slice(Math.floor(defs.length/2)).map((id,i)=>makeUnit(id,true,siegeLv+1-i));
+  else enemies=defs.map((id,i)=>makeUnit(id,true,siegeLv+1-i));
   if(!enemies.length)enemies=[genericUnit(c.name+"守將",66,siegeLv)];
   enemies.push(genericUnit(c.name+"守軍",62,Math.max(2,siegeLv-1)));
   startBattle(enemies,{title:"攻城戰・"+c.name,kind:"siege",siege:mode,wall:S.defs[cityId]||c.def,reward:1800,exp:90,merit:12,onWin:()=>{
+    if(S.phaseCleared)delete S.phaseCleared["city"+cityId];
     S.owners[cityId]="織田";S.defs[cityId]=c.def;
     S.msg=`🎉 攻陷${c.name}！威風遠播，周邊勢力為之震動。可任命城主經營。`;
     if(cityId==="gifu"&&S.stage===1){/* 劇情按鈕仍可完成 */}
