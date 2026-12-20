@@ -1,5 +1,5 @@
 // 信長野望之吞食天地 — 離線快取
-const CACHE_NAME = 'tenka-fubu-v17';
+const CACHE_NAME = 'tenka-fubu-v18';
 const NAV_TIMEOUT_MS = 2500;
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 

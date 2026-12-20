@@ -723,7 +723,7 @@ function render(){
   const cityCount=Object.values(S.owners).filter(o=>o==="織田").length;
   const stageNames=["第一章：桶狹間之戰","第一章：美濃攻略","第一章：上洛","第二章：姊川之戰","第二章：小谷城攻城戰","第二章：一乘谷攻城戰","第二章：三方原之戰","第二章：長篠之戰","第二章完結・自由遊玩"];
   let h=`<header class="pt-3 stickyTop">
-    <div class="flex items-center gap-2"><div class="kamon">🍈</div>
+    <div class="flex items-center gap-2" style="padding-right:52px"><div class="kamon">🍈</div>
       <div class="flex-1"><div class="font-black text-lg gold leading-tight">信長野望之吞食天地</div>
       <div class="muted">${S.year}年${S.month}月・${stageNames[Math.min(S.stage,8)]}</div></div>
       <button class="btn2" onclick="triggerInstall()">📲 安裝</button></div>
