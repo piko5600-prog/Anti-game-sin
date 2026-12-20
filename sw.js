@@ -1,5 +1,6 @@
 // 信長野望之吞食天地 — 離線快取
-const CACHE_NAME = 'tenka-fubu-v16';
+const CACHE_NAME = 'tenka-fubu-v17';
+const NAV_TIMEOUT_MS = 2500;
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -26,15 +27,31 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
+    event.respondWith((async () => {
+      const cached = await caches.match('./index.html');
+      const network = fetch(request).then(async (response) => {
+        if (response && response.ok) {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
-          return response;
-        })
-        .catch(() => caches.match('./index.html'))
-    );
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put('./index.html', copy);
+        }
+        return response;
+      });
+      // 慢網路逾時先用快取開啟，網路在背景跑完後更新快取，下次開啟即新版
+      event.waitUntil(network.catch(() => {}));
+      if (!cached) {
+        try { return await network; }
+        catch (e) { return new Response('', { status: 504, statusText: 'Offline' }); }
+      }
+      try {
+        return await Promise.race([
+          network,
+          new Promise((resolve) => setTimeout(() => resolve(cached), NAV_TIMEOUT_MS))
+        ]);
+      } catch (e) {
+        return cached;
+      }
+    })());
     return;
   }
   event.respondWith(
