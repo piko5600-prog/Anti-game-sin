@@ -35,7 +35,8 @@ button{font-family:inherit;cursor:pointer}
 .citynode.here .dot{outline:3px solid #fff;animation:pulse 1.2s infinite}
 .citynode .nm{font-size:12px;font-weight:800;white-space:nowrap;background:rgba(10,8,5,.72);border-radius:99px;padding:1px 5px;display:inline-block;margin-top:2px;line-height:1.25}
 .citynode.adj .dot{box-shadow:0 0 0 3px rgba(242,201,76,.75),0 2px 8px rgba(0,0,0,.6)}
-@media(max-width:540px){.citynode{width:68px}.citynode .dot{width:30px;height:30px;font-size:16px}.citynode .nm{font-size:11px}.citynode .fc{display:none}.tab{font-size:.84rem}}
+.citynode.edge-r{transform:translate(-58%,-50%)}
+@media(max-width:540px){.citynode{width:52px}.citynode .dot{width:30px;height:30px;font-size:16px}.citynode .nm{font-size:11px}.citynode .fc{display:none}.tab{font-size:.84rem}}
 .citynode .fc{font-size:10px;color:#ffe9b8;text-shadow:0 1px 3px #000}
 @keyframes pulse{50%{transform:scale(1.15)}}
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
@@ -877,7 +878,7 @@ function viewMap(){
     return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#a98c54" stroke-width="0.7" stroke-dasharray="2 1.4" opacity="0.8"/>`;}).join("");
   const nodes=CITIES.map(c=>{const own=S.owners[c.id]==="織田",neu=c.neutral&&!own;
     const adj=neighbors(S.pos).includes(c.id);
-    return `<button class="citynode ${own?"own":neu?"neutral":"enemy"} ${S.pos===c.id?"here":""} ${adj?"adj":""}" style="left:${c.x}%;top:${c.y}%" onclick="clickCity('${c.id}')" aria-label="${c.name}">
+    return `<button class="citynode ${own?"own":neu?"neutral":"enemy"} ${S.pos===c.id?"here":""} ${adj?"adj":""} ${c.x>=92?"edge-r":""}" style="left:${c.x}%;top:${c.y}%" onclick="clickCity('${c.id}')" aria-label="${c.name}">
       <div class="dot">${own?"🏯":neu?"🏘️":"⚔️"}</div><div class="nm">${c.name}</div><div class="fc">${esc(S.owners[c.id])}${adj?"・可行軍":""}</div></button>`;}).join("");
   let story="";
   if(S.stage===0)story=`<button class="btn w-full" onclick="storyBattle(0)">⚔️ 劇情：桶狹間之戰（迎擊今川義元）</button>`;
