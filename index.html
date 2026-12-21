@@ -394,14 +394,19 @@ const GENERALS=[
 ["nobukado","武田信廉","武田",76,70,74,78,"激勵","buff","歌道・威信","中庸",5,0,1],
 ["tadatsugu","酒井忠次","德川",84,80,76,82,"堅陣","buff","盡心・外交","中庸",4,1,1],
 ["naomasa","井伊直政","德川",82,88,68,64,"猛攻","dmg","攻勢・赤備","革新",6,2,1],
-["oichi","阿市","織田",62,44,80,84,"激勵","buff","威信・盡心","中庸",2,0,0]
+["oichi","阿市","織田",62,44,80,84,"激勵","buff","威信・盡心","中庸",2,0,0],
+["kennyo","本願寺顯如","本願寺",78,42,88,90,"御文章","heal","威信・信仰","保守",3,0,1],
+["magoichi","雜賀孫市","一向一揆",84,88,76,60,"鈴木流鐵炮","aoe","鐵炮・傭兵","革新",5,0,2],
+["momochi","百地丹波","伊賀眾",76,86,84,52,"伊賀忍","debuff","忍術・奇襲","中庸",4,1,0],
+["munenori","清水宗治","毛利",82,84,78,70,"堅陣","buff","忠義・守城","保守",4,1,0],
+["baisetsu","穴山梅雪","武田",74,68,82,84,"調略","debuff","外交・調略","中庸",3,1,0]
 ];
 const UNLOCK_STAGE={kazumasu:0,narimasa:0,tsuneoki:0,moriyoshi:0,nobumori:0,nobutada:0,nobukatsu:0,kanbei:8,murashige:3,junkei:8,hanzo:1,yasumasa:4,
 yoshimoto:1,ujizane:1,motonobu:1,ieyasu:1,tadakatsu:1,
-dosan:2,yoshitatsu:2,tatsuoki:2,ittetsu:2,morinari:2,hanbei:2,nagamasa:2,yoshikage:2,kagetake:2,isono:4,naotsune:4,tadatsugu:4,hisamasa:5,oichi:5,kagemasa:6,nobukado:7,naito:8,masatsugu:8,naomasa:8};
-const STAGE_NAMES=["開局","桶狹間之戰通過後","美濃攻略完成後","上洛・第一章完成後","姊川之戰通過後","小谷城陷落後","一乘谷陷落後","三方原之戰通過後","長篠之戰・第二章完成後"];
+dosan:2,yoshitatsu:2,tatsuoki:2,ittetsu:2,morinari:2,hanbei:2,nagamasa:2,yoshikage:2,kagetake:2,isono:4,naotsune:4,tadatsugu:4,hisamasa:5,oichi:5,kagemasa:6,nobukado:7,naito:8,masatsugu:8,naomasa:8,kennyo:15,magoichi:9,momochi:13,munenori:15,baisetsu:12,kagekatsu:10,masayuki:12,terumoto:14,naoie:14};
+const STAGE_NAMES=["開局","桶狹間之戰通過後","美濃攻略完成後","上洛・第一章完成後","姊川之戰通過後","小谷城陷落後","一乘谷陷落後","三方原之戰通過後","長篠之戰・第二章完成後","石山合戰通過後","手取川之戰通過後","有岡城之戰通過後","甲州征伐完成後","天正伊賀之亂通過後","備中高松城之戰通過後","本能寺之變・第三章完成後"];
 function unlockStage(id){return UNLOCK_STAGE[id]!==undefined?UNLOCK_STAGE[id]:3;}
-function recruitableHere(){return Object.keys(G).filter(id=>id!=="nobunaga"&&!S.party.includes(id)&&unlockStage(id)<=S.stage);}
+function recruitableHere(){return Object.keys(G).filter(id=>id!=="nobunaga"&&!S.party.includes(id)&&unlockStage(id)<=S.stage&&!(id==="mitsuhide"&&S.mitsuhideGone)&&!(id==="hisahide"&&S.hisahideGone)&&!(id==="murashige"&&S.murashigeGone));}
 function lockedGenerals(){return Object.keys(G).filter(id=>id!=="nobunaga"&&!S.party.includes(id)&&unlockStage(id)>S.stage);}
 const G={};GENERALS.forEach(a=>{G[a[0]]={id:a[0],name:a[1],faction:a[2],lead:a[3],brave:a[4],wis:a[5],pol:a[6],senpo:a[7],eff:a[8],traits:a[9],idea:a[10],amb:a[11],cav:a[12],gun:a[13]};});
 const CITIES=[
@@ -419,9 +424,14 @@ const CITIES=[
 {id:"sakai",name:"堺",x:24,y:88,owner:"商人自治",income:1200,food:500,def:0,desc:"自由都市，商人雲集，物資豐富。",recruit:["kanbei","murashige"],defenders:[],neutral:true},
 {id:"sawayama",name:"佐和山城",x:40,y:38,owner:"淺井",income:700,food:500,def:650,desc:"淺井家重臣磯野員昌的居城，近江要衝。",recruit:[],defenders:["isono"]},
 {id:"hamamatsu",name:"濱松城",x:93,y:70,owner:"德川",income:750,food:500,def:0,desc:"德川家康的新本據，遠江的中心。",recruit:["tadatsugu"],defenders:[],neutral:true},
-{id:"nagashino",name:"長篠城",x:80,y:42,owner:"德川",income:500,food:350,def:0,desc:"三河山中的小城，扼守武田進入三河的門戶。",recruit:["naomasa"],defenders:[],neutral:true}
+{id:"nagashino",name:"長篠城",x:80,y:42,owner:"德川",income:500,food:350,def:0,desc:"三河山中的小城，扼守武田進入三河的門戶。",recruit:["naomasa"],defenders:[],neutral:true},
+{id:"nanao",name:"七尾城",x:30,y:6,owner:"上杉",income:700,food:450,def:800,desc:"能登半島的海港城，上杉謙信越中出陣的據點。",recruit:[],defenders:["kagekatsu","kanetsugu"]},
+{id:"arioka",name:"有岡城",x:17,y:60,owner:"荒木",income:650,food:400,def:700,desc:"攝津的要衝，荒木村重的居城，村重叛變的舞台。",recruit:[],defenders:["murashige"]},
+{id:"kofu",name:"甲府城",x:88,y:20,owner:"武田",income:900,food:550,def:850,desc:"武田家的本據甲府盆地，甲州征伐的目標。",recruit:[],defenders:["katsuyori","baisetsu"]},
+{id:"igaueno",name:"伊賀上野城",x:34,y:66,owner:"伊賀眾",income:550,food:400,def:600,desc:"伊賀忍者的故鄉，山城林立、忍者眾盤據。",recruit:[],defenders:["momochi"]},
+{id:"takamatsu",name:"高松城",x:6,y:80,owner:"毛利",income:800,food:500,def:800,desc:"備中高松城，毛利家的前線要塞，沼澤環繞易守難攻。",recruit:[],defenders:["munenori","takakage"]}
 ];
-const EDGES=[["kiyosu","atsuta"],["kiyosu","inuyama"],["kiyosu","nagashima"],["atsuta","okazaki"],["okazaki","sunpu"],["inuyama","gifu"],["gifu","odani"],["odani","ichijodani"],["odani","kyoto"],["nagashima","kyoto"],["kyoto","ishiyama"],["ishiyama","sakai"],["inuyama","kiyosu"],["odani","sawayama"],["sawayama","kyoto"],["okazaki","hamamatsu"],["hamamatsu","sunpu"],["okazaki","nagashino"],["nagashino","sunpu"]];
+const EDGES=[["kiyosu","atsuta"],["kiyosu","inuyama"],["kiyosu","nagashima"],["atsuta","okazaki"],["okazaki","sunpu"],["inuyama","gifu"],["gifu","odani"],["odani","ichijodani"],["odani","kyoto"],["nagashima","kyoto"],["kyoto","ishiyama"],["ishiyama","sakai"],["inuyama","kiyosu"],["odani","sawayama"],["sawayama","kyoto"],["okazaki","hamamatsu"],["hamamatsu","sunpu"],["okazaki","nagashino"],["nagashino","sunpu"],["ichijodani","nanao"],["nanao","gifu"],["kyoto","arioka"],["arioka","ishiyama"],["sunpu","kofu"],["kofu","nagashino"],["kyoto","igaueno"],["igaueno","nagashima"],["ishiyama","takamatsu"],["sakai","takamatsu"]];
 const CITY={};CITIES.forEach(c=>CITY[c.id]=c);
 function neighbors(id){const r=[];EDGES.forEach(e=>{if(e[0]===id)r.push(e[1]);if(e[1]===id)r.push(e[0]);});return r;}
 const EQUIP=[
@@ -444,7 +454,7 @@ const FACTION_COLORS={"織田":["#8c2b1f","#5b1f16"],"德川":["#2e4a6b","#1c2f4
 "伊達":["#274156","#16283a"],"三好":["#6e3b2e","#47251c"],"足利":["#7a6a3a","#52461f"],"長宗我部":["#3f6b3a","#294726"],
 "大友":["#7a4a2e","#52301c"],"宇喜多":["#5e3a5e","#3e2540"],"最上":["#3a5e6e","#25404d"],"南部":["#4e5e3a","#333f24"],
 "龍造寺":["#6e2e3a","#47202a"],"在野":["#5a5248","#3a352c"],"敵軍":["#4a4238","#2e2921"],"一向一揆":["#8a6d2e","#5e4a1d"],
-"本願寺":["#8a6d2e","#5e4a1d"],"織田信清":["#8c2b1f","#5b1f16"]};
+"本願寺":["#8a6d2e","#5e4a1d"],"織田信清":["#8c2b1f","#5b1f16"],"伊賀眾":["#3a4a3a","#263326"]};
 /* 專屬特徵：helmet 兜型 / beard 鬍 / extra 標誌 / face 臉型 / skin 膚色 */
 const SPECIAL={
  masamune:{helmet:"crescent",extra:"eyepatch",beard:"none"},
@@ -478,7 +488,12 @@ const SPECIAL={
  motoharu:{helmet:"horns",beard:"full",face:"demon"},
  tsunashige:{helmet:"disc",beard:"full",armor:"#8a6d1d"},
  yoshiteru:{helmet:"none",beard:"none",face:"sharp"},
- masayuki:{helmet:"disc",beard:"goatee",face:"sharp"}
+ masayuki:{helmet:"disc",beard:"goatee",face:"sharp"},
+ kennyo:{helmet:"hood",beard:"goatee",face:"stern"},
+ magoichi:{helmet:"disc",beard:"goatee",face:"sharp",extra:"spear"},
+ momochi:{helmet:"ninja",beard:"none",face:"sharp"},
+ munenori:{helmet:"disc",beard:"mustache",face:"stern"},
+ baisetsu:{helmet:"eboshi",beard:"goatee",face:"old"}
 };
 function seedOf(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 function rngOf(seed){let a=seed||1;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -495,7 +510,7 @@ function kamonSVG(faction,x,y,r,color){
 const FACTION_HUE={"織田":[8,55],"德川":[212,38],"今川":[145,25],"齋藤":[262,28],"淺井":[338,32],"朝倉":[198,30],
 "武田":[4,62],"上杉":[210,38],"毛利":[168,38],"北條":[42,42],"島津":[258,30],"伊達":[208,42],"三好":[14,38],
 "足利":[44,36],"長宗我部":[112,32],"大友":[24,45],"宇喜多":[300,25],"最上":[195,38],"南部":[92,28],
-"龍造寺":[348,42],"在野":[36,14],"敵軍":[30,16],"一向一揆":[42,45],"本願寺":[42,45],"織田信清":[8,55]};
+"龍造寺":[348,42],"在野":[36,14],"敵軍":[30,16],"一向一揆":[42,45],"本願寺":[42,45],"織田信清":[8,55],"伊賀眾":[120,18]};
 function genVisual(g){
   const sp=SPECIAL[g.id]||{},rnd=rngOf(seedOf(g.id+"|"+g.name));
   const fc=FACTION_COLORS[g.faction]||FACTION_COLORS["在野"];
@@ -665,7 +680,7 @@ function defaultState(){
   const owners={},lords={},defs={};CITIES.forEach(c=>{owners[c.id]=c.owner;lords[c.id]=null;defs[c.id]=c.def;});
   const s={gold:15000,food:3000,year:1560,month:5,stage:0,pos:"kiyosu",party:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],
     formation:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],gens,owners,lords,defs,items:{heal:2,morale:1,bomb:0},
-    ownedEquip:[],equipCycle:0,moraleBonus:0,wins:0,field:null,chapterDone:false,chapter2Done:false,phaseCleared:{},taxedMonth:"",msg:"今川大軍壓境尾張，決戰桶狹間的時刻到了！"};
+    ownedEquip:[],equipCycle:0,moraleBonus:0,wins:0,field:null,chapterDone:false,chapter2Done:false,chapter3Done:false,honnoji:null,murashigeDone:false,murashigeGone:false,hisahideDone:false,hisahideGone:false,mitsuhideGone:false,phaseCleared:{},taxedMonth:"",msg:"今川大軍壓境尾張，決戰桶狹間的時刻到了！"};
   s.party.forEach(id=>{gens[id].troops=Math.round(600+grownStat(G[id].lead,1)*14+1*120+0*250);}); // 與 maxTroops 同公式（Lv1・組頭・無家寶）
   return s;
 }
@@ -741,11 +756,11 @@ function render(){
   if(!S)return;
   if(tab==="city"&&fieldActive())tab="map";
   const cityCount=Object.values(S.owners).filter(o=>o==="織田").length;
-  const stageNames=["第一章：桶狹間之戰","第一章：美濃攻略","第一章：上洛","第二章：姊川之戰","第二章：小谷城攻城戰","第二章：一乘谷攻城戰","第二章：三方原之戰","第二章：長篠之戰","第二章完結・自由遊玩"];
+  const stageNames=["第一章：桶狹間之戰","第一章：美濃攻略","第一章：上洛","第二章：姊川之戰","第二章：小谷城攻城戰","第二章：一乘谷攻城戰","第二章：三方原之戰","第二章：長篠之戰","第三章：石山合戰","第三章：手取川之戰","第三章：有岡城之戰","第三章：甲州征伐","第三章：天正伊賀之亂","第三章：備中高松城之戰","第三章：本能寺之變","第三章完結・自由遊玩"];
   let h=`<header class="pt-3 stickyTop">
     <div class="flex items-center gap-2" style="padding-right:52px"><div class="kamon">🍈</div>
       <div class="flex-1"><div class="font-black text-lg gold leading-tight">信長野望之吞食天地</div>
-      <div class="muted">${S.year}年${S.month}月・${stageNames[Math.min(S.stage,8)]}</div></div>
+      <div class="muted">${S.year}年${S.month}月・${stageNames[Math.min(S.stage,15)]}</div></div>
       <button class="btn2" onclick="triggerInstall()">📲 安裝</button></div>
     <div class="grid grid-cols-4 gap-2 my-2 text-center">
       <div class="card !p-2">💰<br><b>${S.gold.toLocaleString()}</b></div>
@@ -928,7 +943,14 @@ const STORY_TILES=[
   {name:"小谷城攻城戰",desc:"攻滅淺井家・解救阿市"},
   {name:"一乘谷攻城戰",desc:"攻滅朝倉家"},
   {name:"三方原之戰",desc:"對決武田信玄"},
-  {name:"長篠之戰",desc:"鐵炮隊決戰武田勝賴"}];
+  {name:"長篠之戰",desc:"鐵炮隊決戰武田勝賴"},
+  {name:"石山合戰",desc:"決戰本願寺顯如・雜賀孫市"},
+  {name:"手取川之戰",desc:"迎擊越後之龍・上杉謙信"},
+  {name:"有岡城之戰",desc:"平定荒木村重叛亂"},
+  {name:"甲州征伐",desc:"攻打甲府城・武田勝賴"},
+  {name:"天正伊賀之亂",desc:"征討伊賀忍者眾・百地丹波"},
+  {name:"備中高松城之戰",desc:"水攻高松城・清水宗治"},
+  {name:"本能寺之變",desc:"明智光秀叛變・命運抉擇"}];
 function troopsNeed(){let n=0;S.party.forEach(id=>n+=Math.max(0,maxTroops(id)-S.gens[id].troops));return n;}
 function restCost(){return Math.ceil(troopsNeed()*0.5);}
 function cityKind(c){return S.owners[c.id]==="織田"?"own":(c.neutral?"neutral":"enemy");}
@@ -941,12 +963,12 @@ function townTiles(){
   const taxGain=Math.round(c.income*0.8);
   const tiles=[];
   /* 劇情／出陣入口（醒目標示） */
-  if(S.stage<8){
+  if(S.stage<15){
     const st=STORY_TILES[S.stage],gate=STORY_GATE[S.stage],ready=gate.at.includes(S.pos);
     tiles.push({key:"story",icon:"⚔️",name:"劇情出陣",hot:true,badge:"!",
       status:`<b>${st.name}</b><br>${ready?"可在此出兵！":"需先行軍到出兵地"}`});
   }else{
-    tiles.push({key:"story",icon:"🏆",name:"第二章完結",status:"自由遊玩<br>擴張勢力中"});
+    tiles.push({key:"story",icon:"🏆",name:"第三章完結",status:"自由遊玩<br>擴張勢力中"});
   }
   /* 攻城（敵城專屬，醒目） */
   if(enemy){
@@ -1033,7 +1055,7 @@ function lockedHTML(c){
 function townPanelHTML(key){
   const c=CITY[S.pos],kind=cityKind(c),own=kind==="own",enemy=kind==="enemy";
   if(key==="story"){
-    if(S.stage>=8)return `<p class="leading-relaxed">🏆 第一章「桶狹間・美濃・上洛」與第二章「姊川・長篠」已完結。繼續自由遊玩：攻打石山、駿府等城，招募群雄，擴張織田勢力，邁向天下統一。</p>
+    if(S.stage>=15)return `<p class="leading-relaxed">🏆 第一章、第二章與第三章「天正風雲」已完結${S.honnoji==="if"?"（本能寺突圍・if 路線）":S.honnoji==="history"?"（本能寺炎上・史實路線）":""}。繼續自由遊玩：攻打駿府等城，招募群雄，擴張織田勢力，邁向天下統一。</p>
       <p class="muted mt-2">目前戰績：勝利 ${S.wins} 場・勢力城池 ${Object.values(S.owners).filter(o=>o==="織田").length} 座・家臣 ${S.party.length} 人。</p>`;
     const st=STORY_TILES[S.stage],gate=STORY_GATE[S.stage],ready=gate.at.includes(S.pos);
     return `<p class="leading-relaxed">⚔️ <b>劇情：${st.name}</b>——${st.desc}。</p>
@@ -1679,10 +1701,12 @@ function phaseRetreat(){const c=phaseCfg;phaseCfg=null;closeModal();if(c)S.msg=c
 function closeBattle(){
   exitBattleBgm();
   const cap=battle.capture,win=battle.win,pending=battle.pendingStory,phase=battle.pendingPhase;
+  const onLose=battle.opts&&battle.opts.onLose;
   battle=null;closeModal();tab="map";render();
   if(win&&phase){if(cap)phase.cap=cap;phaseChoiceModal(phase);return;}
   if(win&&pending){storyModal(pending[0],pending[1],pending[2]||"");return;}
   if(win&&cap&&!S.party.includes(cap))showCaptureModal(cap);
+  if(!win&&onLose)onLose();
 }
 
 /* ============ 劇情與攻城 ============ */
@@ -1699,12 +1723,22 @@ const STORY_GATE=[{at:["atsuta","kiyosu","okazaki"],hint:"桶狹間在大高・�
   {at:["sawayama","odani","gifu"],hint:"小谷城攻城戰需由佐和山一帶出兵，請先行軍到佐和山城（或小谷、岐阜）。"},
   {at:["odani","ichijodani","sawayama"],hint:"一乘谷需由小谷方向出兵，請先行軍到小谷城（或一乘谷、佐和山）。"},
   {at:["hamamatsu","okazaki","sunpu"],hint:"武田信玄率大軍上洛，三方原在濱松北方，請先行軍到濱松城（或岡崎、駿府）。"},
-  {at:["nagashino","hamamatsu","okazaki"],hint:"長篠決戰需先抵達長篠城，請先行軍到長篠城（或濱松、岡崎）。"}];
+  {at:["nagashino","hamamatsu","okazaki"],hint:"長篠決戰需先抵達長篠城，請先行軍到長篠城（或濱松、岡崎）。"},
+  {at:["ishiyama","kyoto","sakai"],hint:"石山合戰需由石山本願寺一帶出兵，請先行軍到石山本願寺（或京都、堺）。"},
+  {at:["nanao","ichijodani"],hint:"手取川在能登・七尾一帶，請先行軍到七尾城（或一乘谷）。"},
+  {at:["arioka","kyoto","ishiyama"],hint:"有岡城之戰需由有岡城一帶出兵，請先行軍到有岡城（或京都、石山本願寺）。"},
+  {at:["kofu","sunpu","nagashino"],hint:"甲州征伐需由甲府一帶出兵，請先行軍到甲府城（或駿府、長篠）。"},
+  {at:["igaueno","kyoto","nagashima"],hint:"天正伊賀之亂需由伊賀上野一帶出兵，請先行軍到伊賀上野城（或京都、長島）。"},
+  {at:["takamatsu","ishiyama","sakai"],hint:"備中高松城之戰需由高松城一帶出兵，請先行軍到高松城（或石山本願寺、堺）。"},
+  {at:["kyoto"],hint:"本能寺就在京都——信長正下榻本能寺，請先行軍到京都。"}];
 function storyFoe(id,lv,fbName,fbBase){return S.party.includes(id)?genericUnit(fbName,fbBase,lv):makeUnit(id,true,lv);}
 /* ============ 劇情出征：行軍→野戰→攻城（兩階段） ============ */
-const STORY_TARGET=["atsuta","gifu","kyoto","sawayama","odani","ichijodani","hamamatsu","nagashino"];
+const STORY_TARGET=["atsuta","gifu","kyoto","sawayama","odani","ichijodani","hamamatsu","nagashino","ishiyama","nanao","arioka","kofu","igaueno","takamatsu","kyoto"];
 function storyBattle(stage){
   if(townBlocked())return;
+  if(stage===10&&!S.murashigeDone){murashigeEvent();return;}
+  if(stage>=11&&stage<=14&&!S.hisahideDone){hisahideEvent();return;}
+  if(stage===14){honnojiStart();return;}
   const gate=STORY_GATE[stage],target=STORY_TARGET[stage],key="story"+stage;
   if(S.phaseCleared&&S.phaseCleared[key]&&S.pos===target){storyPhase2Battle(stage);return;}
   if(gate&&!gate.at.includes(S.pos)){toast("🧭 "+gate.hint);modal(`<h3 class="font-black gold">🧭 尚未抵達出兵地點</h3><p class="my-2">${gate.hint}</p><p class="muted">目前位置：${CITY[S.pos].name}。在地圖點相鄰城池逐步行軍前往。</p><button class="btn w-full mt-3" onclick="closeModal();render()">知道了</button>`);return;}
@@ -1732,6 +1766,7 @@ function marchAssault(){
   storyAssault(stage);
 }
 function startStoryPhase1(stage){
+  if(stage===14){honnojiStart();return;}
   const key="story"+stage;
   const P1=[
     {title:"桶狹間・前哨戰",enemies:()=>[makeUnit("motonobu",true,3),genericUnit("今川先鋒",60,2),genericUnit("今川前衛",62,2)],reward:700,exp:35,merit:4,tutorial:true,verb:"決戰今川本陣",place:"桶狹間"},
@@ -1741,7 +1776,13 @@ function startStoryPhase1(stage){
     {title:"小谷城・城外野戰",enemies:()=>[storyFoe("isono",14,"小谷守軍",68),genericUnit("小谷野戰隊",66,13)],reward:1600,exp:65,merit:8,verb:"攻城",place:"小谷城"},
     {title:"一乘谷・城外野戰",enemies:()=>[storyFoe("kagetake",15,"朝倉軍",66),genericUnit("朝倉先鋒",66,14)],reward:1700,exp:70,merit:8,verb:"攻城",place:"一乘谷"},
     {title:"三方原之戰・先鋒戰",enemies:()=>[storyFoe("masakage",19,"武田騎馬隊",74),genericUnit("武田騎馬隊",72,17)],reward:2000,exp:80,merit:10,verb:"決戰武田本陣",place:"三方原"},
-    {title:"長篠之戰・先鋒戰",enemies:()=>[storyFoe("masakage",21,"武田騎馬隊",74),storyFoe("masatsugu",20,"武田軍",70)],reward:2600,exp:95,merit:12,verb:"決戰武田本陣",place:"長篠"}
+    {title:"長篠之戰・先鋒戰",enemies:()=>[storyFoe("masakage",21,"武田騎馬隊",74),storyFoe("masatsugu",20,"武田軍",70)],reward:2600,exp:95,merit:12,verb:"決戰武田本陣",place:"長篠"},
+    {title:"石山合戰・一揆眾蜂起",enemies:()=>[genericUnit("一向一揆眾",68,16),genericUnit("雜賀鐵炮隊",72,17),genericUnit("本願寺門徒",66,15)],reward:2400,exp:105,merit:12,verb:"決戰本願寺本陣",place:"石山本願寺"},
+    {title:"手取川之戰・上杉先鋒",enemies:()=>[storyFoe("kageie",21,"上杉先鋒",72),genericUnit("上杉騎兵隊",74,19),genericUnit("上杉軍",70,18)],reward:2600,exp:115,merit:13,verb:"決戰上杉本陣",place:"手取川"},
+    {title:"有岡城之戰・籠城先鋒戰",enemies:()=>[genericUnit("有岡籠城隊",68,18),genericUnit("村重親衛隊",70,19)],reward:2400,exp:110,merit:12,verb:"攻城",place:"有岡城"},
+    {title:"甲州征伐・武田殘部",enemies:()=>[genericUnit("武田殘部",72,20),storyFoe("nobukado",21,"武田軍",72),genericUnit("甲斐山兵",68,19)],reward:2800,exp:120,merit:13,verb:"攻城",place:"甲府城"},
+    {title:"天正伊賀之亂・忍者眾奇襲",enemies:()=>[genericUnit("伊賀忍者眾",70,20),genericUnit("伊賀眾",68,19),genericUnit("忍者隊",72,21)],reward:2600,exp:115,merit:12,verb:"攻城",place:"伊賀上野城"},
+    {title:"備中高松・毛利先鋒戰",enemies:()=>[storyFoe("motoharu",24,"吉川軍",74),genericUnit("毛利水軍",70,21),genericUnit("毛利先鋒",68,20)],reward:3000,exp:125,merit:14,verb:"攻城",place:"高松城"}
   ][stage];
   startBattle(P1.enemies(),{title:P1.title,kind:"story",tutorial:!!P1.tutorial,reward:P1.reward,exp:P1.exp,merit:P1.merit,onWin:()=>{
     if(!S.phaseCleared)S.phaseCleared={};
@@ -1753,6 +1794,7 @@ function startStoryPhase1(stage){
   }});
 }
 function storyPhase2Battle(stage){
+  if(stage===14){honnojiStart();return;}
   if(stage===0){
     const enemies=[makeUnit("yoshimoto",true,4),genericUnit("今川本隊",66,2),genericUnit("今川旗本",63,2)];
     startBattle(enemies,{title:"桶狹間之戰・今川本陣",kind:"story",reward:1500,exp:65,merit:8,onWin:()=>{
@@ -1818,7 +1860,145 @@ function storyPhase2Battle(stage){
         `1575年，織田・德川聯軍在長篠設馬防柵，以鐵炮隊迎擊武田騎馬隊。山縣昌景、馬場信春、內藤昌豐等名將接連戰死，最強的武田騎馬隊就此崩壞。\n\n【成績】勝利 ${S.wins} 場・勢力城池 ${cities} 座・家臣 ${S.party.length} 人・金 ${S.gold.toLocaleString()}\n\n第二章完結！天下布武再進一步。可繼續自由遊玩：攻打石山、駿府等城，招募群雄，邁向天下統一。`+settleMonths(4),
         "🏆 第二章完結，可自由遊玩擴張勢力。"];
     }});
+  }else if(stage===8){
+    const enemies=[storyFoe("kennyo",19,"本願寺法主",70),storyFoe("magoichi",20,"雜賀眾",72),genericUnit("本願寺守軍",68,17),genericUnit("雜賀鐵炮隊",72,18)];
+    startBattle(enemies,{title:"石山合戰・本願寺本陣",kind:"story",siege:"surround",wall:CITY.ishiyama.def,reward:5200,exp:150,merit:18,onWin:()=>{
+      if(S.phaseCleared)delete S.phaseCleared["story8"];S.stage=9;S.owners.ishiyama="織田";S.defs.ishiyama=950;S.pos="ishiyama";
+      battle.pendingStory=["石山合戰終結・本願寺屈服","自1576年起打了近十年的石山合戰，終於以本願寺顯如屈服作結：顯如退出石山，雜賀孫市率雜賀眾歸順（孫市今後可在酒館登用）。\n\n大坂之地歸織田所有。下一步——北陸！上杉謙信已出兵南下，在手取川布陣。"+settleMonths(5),
+        "🎯 下一目標：行軍到七尾城，迎擊上杉謙信。"];
+    }});
+  }else if(stage===9){
+    const enemies=[storyFoe("kenshin",24,"上杉本隊",78),storyFoe("kagekatsu",21,"上杉軍",74),storyFoe("kanetsugu",20,"上杉軍",72),genericUnit("上杉本隊",74,20)];
+    startBattle(enemies,{title:"手取川之戰・越後之龍",kind:"story",reward:5600,exp:160,merit:20,onWin:()=>{
+      if(S.phaseCleared)delete S.phaseCleared["story9"];S.stage=10;
+      battle.pendingStory=["手取川激戰・謙信退兵","1577年，上杉謙信親率大軍南下，在手取川迎擊織田軍——軍神的車懸之陣銳不可當，這是長篠之後最慘烈的一戰。織田軍拚死抵擋，謙信終因越後後方生變而退兵。\n\n【事件・謙信病逝】1578年3月，上杉謙信於春日山城病逝，享年四十九。養子景勝繼位——上杉家自此改走登用之路，景勝今後會在酒館等待登用。\n\n下一步——攝津有岡城，荒木村重近來行跡可疑……"+settleMonths(5),
+        "🎯 下一目標：行軍到有岡城，查探村重動向。"];
+    }});
+  }else if(stage===10){
+    const mUnit=S.party.includes("murashige")?genericUnit("村重親衛隊",74,20):makeUnit("murashige",true,Math.max(20,S.gens.murashige.level));
+    const enemies=[mUnit,genericUnit("有岡守軍",68,18),genericUnit("村重軍",70,19)];
+    startBattle(enemies,{title:"有岡城之戰・村重籠城",kind:"story",siege:"assault",wall:CITY.arioka.def,reward:4800,exp:150,merit:16,onWin:()=>{
+      if(S.phaseCleared)delete S.phaseCleared["story10"];S.stage=11;S.owners.arioka="織田";S.defs.arioka=700;S.pos="arioka";S.murashigeGone=false;
+      let kanbeiText="";
+      if(S.party.includes("kanbei")){const st=S.gens.kanbei;st.exp+=2000;st.level=levelFromExp(st.exp);st.merit+=10;
+        kanbeiText="\n\n【事件・官兵衛幽閉獲救】被囚於有岡城土牢一年多的黑田官兵衛獲救了！雙腿因幽閉不良於行，但眼神比以往更銳利——官兵衛獲得成長（經驗 +2000・功績 +10）。";}
+      battle.pendingStory=["有岡城陷落・村重逃亡","1579年，有岡城陷落，荒木村重棄城逃往毛利家。攝津平定，村重的叛亂就此落幕（村重今後仍可俘虜或在酒館再登用）。"+kanbeiText+"\n\n下一步——甲斐！武田勝賴困守甲府，甲州征伐的時刻到了。"+settleMonths(5),
+        "🎯 下一目標：行軍到甲府城，征伐武田家。"];
+    }});
+  }else if(stage===11){
+    const enemies=[storyFoe("katsuyori",25,"武田本隊",76),storyFoe("baisetsu",22,"武田軍",72),genericUnit("甲府守軍",70,21)];
+    startBattle(enemies,{title:"甲州征伐・甲府城攻城戰",kind:"story",siege:"assault",wall:CITY.kofu.def,reward:6000,exp:170,merit:20,onWin:()=>{
+      if(S.phaseCleared)delete S.phaseCleared["story11"];S.stage=12;S.owners.kofu="織田";S.defs.kofu=850;S.pos="kofu";
+      battle.pendingStory=["武田家滅亡","1582年，甲州征伐。武田勝賴眾叛親離，穴山梅雪陣前歸順，勝賴最終於天目山自盡——自信玄以來威震天下的武田家，就此滅亡。\n\n真田昌幸等武田舊臣，今後可在酒館與俘虜登用中尋覓。\n\n下一步——伊賀！不服織田的伊賀忍者眾，必須征討。"+settleMonths(4),
+        "🎯 下一目標：行軍到伊賀上野城，征討伊賀眾。"];
+    }});
+  }else if(stage===12){
+    const enemies=[storyFoe("momochi",23,"伊賀眾",74),genericUnit("伊賀守軍",70,20),genericUnit("忍者眾",72,21)];
+    startBattle(enemies,{title:"天正伊賀之亂・伊賀上野城",kind:"story",siege:"assault",wall:CITY.igaueno.def,reward:5200,exp:160,merit:18,onWin:()=>{
+      if(S.phaseCleared)delete S.phaseCleared["story12"];S.stage=13;S.owners.igaueno="織田";S.defs.igaueno=600;S.pos="igaueno";
+      battle.pendingStory=["伊賀平定","1581年，天正伊賀之亂。伊賀忍者眾憑地形與奇襲頑強抵抗，百地丹波死戰不退，伊賀上野城最終陷落，伊賀眾臣服。\n\n下一步——中國地方！秀吉正圍攻備中高松城，毛利援軍將至，信長親征在即。"+settleMonths(4),
+        "🎯 下一目標：行軍到高松城，與毛利軍決戰。"];
+    }});
+  }else if(stage===13){
+    const enemies=[storyFoe("munenori",24,"高松守軍",72),storyFoe("takakage",24,"小早川軍",74),genericUnit("高松守軍",70,21)];
+    startBattle(enemies,{title:"備中高松城之戰・水攻",kind:"story",siege:"surround",wall:CITY.takamatsu.def,reward:6800,exp:180,merit:22,onWin:()=>{
+      if(S.phaseCleared)delete S.phaseCleared["story13"];S.stage=14;
+      battle.pendingStory=["高松城水攻・毛利對峙","1582年，羽柴秀吉築堤引水，水攻備中高松城。清水宗治死守孤城，毛利輝元・吉川元春・小早川隆景率援軍趕到，兩軍對峙。\n\n信長決定親征毛利，下榻京都本能寺——1582年6月2日，那個夜晚即將到來。"+settleMonths(3),
+        "🔥 下一目標：行軍到京都——本能寺之變。"];
+    }});
   }
+}
+/* ============ 第三章事件：叛變・幽閉・病逝・本能寺 ============ */
+function removeFromParty(id){
+  S.party=S.party.filter(x=>x!==id);S.formation=S.formation.filter(x=>x!==id);
+  Object.keys(S.lords).forEach(c=>{if(S.lords[c]===id)S.lords[c]=null;});
+}
+function murashigeEvent(){
+  S.murashigeDone=true;S.murashigeGone=true;
+  const wasIn=S.party.includes("murashige");
+  if(wasIn)removeFromParty("murashige");
+  saveAuto();
+  modal(`<h3 class="font-black gold">🍵 事件：荒木村重・謀反</h3>
+  <p class="my-2 leading-relaxed" style="white-space:pre-line">1578年，攝津有岡城主・荒木村重突然舉兵叛離織田家，籠城不出${wasIn?"，村重已脫離我軍":""}。
+信長命木下藤吉郎前往說服，反遭扣留使者；黑田官兵衛入城勸說，更被囚入土牢。
+
+必須攻下有岡城，平定叛亂！</p>
+  <button class="btn w-full mt-3" onclick="closeModal();storyBattle(10)">⚔️ 進攻有岡城</button>
+  <button class="btn2 w-full mt-2" onclick="closeModal();render()">先整備一下</button>`);
+}
+function hisahideEvent(){
+  S.hisahideDone=true;S.hisahideGone=true;
+  const wasIn=S.party.includes("hisahide");
+  if(wasIn)removeFromParty("hisahide");
+  saveAuto();
+  modal(`<h3 class="font-black gold">🔥 事件：松永久秀・信貴山叛變</h3>
+  <p class="my-2 leading-relaxed" style="white-space:pre-line">松永久秀再度舉兵，於信貴山城反叛${wasIn?"，久秀已脫離我軍":""}！
+這位曾燒毀東大寺大佛殿的梟雄，是戰國第一惡人。
+
+出兵信貴山，討伐久秀！</p>
+  <button class="btn w-full mt-3" onclick="closeModal();hisahideBattle()">⚔️ 討伐松永久秀</button>
+  <button class="btn2 w-full mt-2" onclick="closeModal();render()">先整備一下</button>`);
+}
+function hisahideBattle(){
+  const lv=Math.max(20,S.gens.hisahide.level);
+  startBattle([makeUnit("hisahide",true,lv),genericUnit("信貴山守軍",68,19),genericUnit("松永軍",66,18)],
+   {title:"信貴山城之戰・松永久秀叛亂",kind:"story",reward:1800,exp:110,merit:10,
+    onWin:()=>{S.msg="🔥 信貴山城陷落——松永久秀抱著名器茶釜自爆而亡，梟雄末路。";saveAuto();},
+    onLose:()=>{S.hisahideDone=false;saveAuto();}});
+}
+function honnojiStart(){
+  const gate=STORY_GATE[14];
+  if(gate&&!gate.at.includes(S.pos)){toast("🧭 "+gate.hint);
+    modal(`<h3 class="font-black gold">🧭 尚未抵達京都</h3><p class="my-2">${gate.hint}</p><p class="muted">目前位置：${CITY[S.pos].name}。在地圖點相鄰城池逐步行軍前往。</p><button class="btn w-full mt-3" onclick="closeModal();render()">知道了</button>`);return;}
+  if(S.field){S.field.active=false;delete S.field.march;}
+  let leftText="";
+  if(S.party.includes("mitsuhide")){removeFromParty("mitsuhide");
+    leftText="\n\n隨行的明智光秀以「轉戰備中」為名先行離去——他率領的，正是包圍本能寺的一萬三千大軍。光秀已脫離我軍！";}
+  S.mitsuhideGone=true;saveAuto();
+  modal(`<h3 class="font-black gold">🔥 本能寺之變</h3>
+  <p class="my-2 leading-relaxed" style="white-space:pre-line">1582年6月2日未明。信長下榻京都本能寺，隨行僅百餘人。
+明智光秀率一萬三千大軍反叛，包圍本能寺——「敵在本能寺！」${leftText}
+
+火焰四起。信長的命運，由你決定。</p>
+  <div class="grid gap-2">
+  <button class="btn" onclick="closeModal();honnojiBreakout()">🔥 奮戰突圍（if 路線）</button>
+  <button class="btn2" onclick="closeModal();honnojiLastStand()">📜 史實結局（最後死戰）</button></div>`);
+}
+function honnojiBreakout(){
+  startBattle([makeUnit("mitsuhide",true,27),genericUnit("明智叛軍",74,24),genericUnit("明智軍",72,23),genericUnit("明智先鋒",70,22)],
+   {title:"本能寺之變・奮戰突圍",kind:"story",reward:5000,exp:200,merit:20,
+    onWin:()=>{S.stage=15;S.honnoji="if";S.chapter3Done=true;if(S.phaseCleared)delete S.phaseCleared["story14"];
+      const cities=Object.values(S.owners).filter(o=>o==="織田").length;
+      battle.pendingStory=["🏆 第三章完結（if 路線）：本能寺突圍",
+       `火光之中，信長率近衛殺出重圍——本能寺在身後燃燒，但天下布武的旗幟沒有倒下！
+明智光秀敗走丹波，逃入山中。叛徒的末日，只是時間問題。
+
+【成績】勝利 ${S.wins} 場・勢力城池 ${cities} 座・家臣 ${S.party.length} 人・金 ${S.gold.toLocaleString()}
+
+第三章「天正風雲」完結（if 路線）！第四章將追討光秀，進軍四國・九州・小田原——天下統一，近在咫尺。
+（自由遊玩：繼續攻城掠地、招募群雄。）`+settleMonths(4),
+       "🏆 第三章完結（if 路線），可自由遊玩。"];},
+    onLose:()=>{honnojiHistoryEnd(true);}});
+}
+function honnojiLastStand(){
+  startBattle([makeUnit("mitsuhide",true,28),genericUnit("明智叛軍",74,25),genericUnit("明智軍",72,24),genericUnit("明智先鋒",70,23),genericUnit("明智本隊",74,24)],
+   {title:"本能寺之變・最後死戰",kind:"story",reward:5000,exp:200,merit:20,
+    onWin:()=>{honnojiHistoryEnd(false);},
+    onLose:()=>{honnojiHistoryEnd(true);}});
+}
+function honnojiHistoryEnd(viaModal){
+  S.stage=15;S.honnoji="history";S.chapter3Done=true;if(S.phaseCleared)delete S.phaseCleared["story14"];saveAuto();
+  const cities=Object.values(S.owners).filter(o=>o==="織田").length;
+  const title="🏆 第三章完結（史實路線）：本能寺炎上";
+  const body=`火焰吞沒了本能寺。織田信長——尾張的風雲兒、天下布武的旗手，殞落於此，享年四十九。嫡子信忠於二條城力戰，身負重傷得脫（本作安排）。
+
+【成績】勝利 ${S.wins} 場・勢力城池 ${cities} 座・家臣 ${S.party.length} 人・金 ${S.gold.toLocaleString()}
+
+而歷史的齒輪不會停下：木下藤吉郎正自中國大返還——第四章「秀吉篇」將由山崎之戰揭幕。
+
+第三章「天正風雲」完結（史實路線）。（在本作的自由遊玩中，你仍可率領織田家眾家臣繼續征戰，改寫剩下的歷史。）`+settleMonths(4);
+  if(viaModal||!battle)storyModal(title,body,"🏆 第三章完結（史實路線），可自由遊玩。");
+  else battle.pendingStory=[title,body,"🏆 第三章完結（史實路線），可自由遊玩。"];
 }
 function siegeChoice(cityId){
   if(townBlocked())return;
