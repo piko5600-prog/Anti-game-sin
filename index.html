@@ -743,7 +743,7 @@ function normalizeState(state){
   S.items=Object.assign({heal:0,morale:0,bomb:0},S.items||{});
   const _sc=emptyScrolls();
   if(S.scrolls)Object.keys(_sc).forEach(k=>{const a=S.scrolls[k];
-    if(Array.isArray(a))for(let i=0;i<3;i++)_sc[k][i]=Math.max(0,Math.floor(a[i]||0));});
+    if(Array.isArray(a))for(let i=0;i<3;i++)_sc[k][i]=Number.isFinite(a[i])?Math.max(0,Math.floor(a[i])):0;});
   S.scrolls=_sc;
   if(!S.phaseCleared)S.phaseCleared={};
   if(!CITY[S.pos])S.pos="kiyosu";
@@ -1668,7 +1668,10 @@ async function useSenpo(){
 }
 async function doDefend(){const a=curAlly();if(!a||battle.busy)return;battle.actor=a;a.defend=true;blog(`🛡️ ${a.name} 採取防禦態勢。`);gainExp(a,CMD_EXP.defend,"防禦");await afterAllyAction();}
 async function useItem(id){
-  if(!S.items[id]||battle.busy)return;S.items[id]--;const a=curAlly();battle.actor=a;battle.view=null;
+  if(!S.items[id]||battle.busy)return;
+  if(id==="heal"&&alive(battle.allies).every(u=>u.troops>=u.max)&&
+     !confirm("我方全員兵力已滿，傷藥幾乎沒有效果，仍要消耗 1 個使用嗎？"))return;
+  S.items[id]--;const a=curAlly();battle.actor=a;battle.view=null;
   if(id==="heal"){alive(battle.allies).forEach(u=>{const h=Math.min(u.max-u.troops,800);u.troops+=h;if(h>0)recordEvent(a,u,h,true);});blog("💊 使用傷藥，全隊兵力回復800。");}
   if(id==="morale"){battle.morale=Math.min(100,battle.morale+30);blog("🍶 軍酒下肚，士氣+30！");}
   if(id==="bomb"){setFx("fire");alive(battle.enemies).forEach(e=>hit(a,e,0.6,"💣焙烙玉",true));}
@@ -1677,6 +1680,8 @@ async function useItem(id){
 }
 function chooseScroll(id,grade){
   if(battle.busy||!S.scrolls||!S.scrolls[id]||S.scrolls[id][grade-1]<=0)return;
+  if(id==="heal"&&alive(battle.allies).every(u=>u.troops>=u.max)&&
+     !confirm("我方全員兵力已滿，回復術卷軸幾乎沒有效果，仍要消耗 1 張施放嗎？"))return;
   if(SCROLL_MAP[id].target){battle.pendingScroll={id,grade};battle.mode="scroll";battle.view=null;renderBattle();}
   else castScroll(id,grade,null);
 }
@@ -1741,7 +1746,6 @@ async function afterAllyAction(){
 }
 async function enemyPhase(){
   battle.busy=true;battle.view=null;battle.mode=null;
-  battle.allies.forEach(u=>u.defend=false);
   for(const e of alive(battle.enemies)){
     if(e.troops<=0)continue;
     const targets=alive(battle.allies);if(!targets.length)break;
@@ -1763,6 +1767,7 @@ async function enemyPhase(){
     renderBattle();await playEvents();
     if(checkEnd()){battle.busy=false;battle.actor=null;renderBattle();return;}
   }
+  battle.allies.forEach(u=>u.defend=false); /* 防禦在敵方攻擊結束後才解除 */
   if(battle.siege==="surround"&&battle.wall>0){battle.wall-=180;blog("🏰 包圍持續，城防與守軍逐漸耗損。");announceWallBreak();
     alive(battle.enemies).forEach(e=>e.troops-=120);}
   battle.turn++;battle.idx=0;battle.actor=null;battle.levelUpMsg=null;
