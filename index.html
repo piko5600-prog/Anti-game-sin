@@ -291,6 +291,11 @@ button.plate{cursor:pointer;font-family:inherit}
 .fld-grid.full .fld-party{width:170%}
 .fld-grid.full .fld-party.leader{width:200%}
 @media (prefers-reduced-motion:reduce){.fld-party,.fld-bob{animation:none}}
+.twn-sign{position:absolute;left:50%;bottom:1px;transform:translateX(-50%);font-size:9px;line-height:1.3;font-weight:800;color:#fff8e6;padding:0 4px;border-radius:4px;white-space:nowrap;pointer-events:none;z-index:5;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.twn-door{position:absolute;left:50%;top:8px;transform:translateX(-50%);font-size:11px;pointer-events:none;z-index:4;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+.twn-gate{position:absolute;left:50%;bottom:0;transform:translateX(-50%);font-size:9px;font-weight:800;color:#ffe9a8;background:rgba(20,14,8,.75);padding:0 4px;border-radius:4px;white-space:nowrap;pointer-events:none;z-index:5}
+.twn-npc{position:absolute;left:50%;bottom:2%;width:72%;transform:translateX(-50%);z-index:5;pointer-events:none}
+.twn-npc svg{width:100%;height:auto;display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
 .zonebar{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
 .zonebtn{padding:8px 2px;border-radius:10px;border:1px solid #6f5a36;background:#2a2118;color:#e8dcc0;font-weight:800;font-size:.86rem;cursor:pointer}
 .zonebtn.on{background:#8c2b1f;color:#fff;border-color:#f2c94c}
@@ -834,7 +839,7 @@ function defaultState(cycle,difficulty){
   const s={cycle:Math.max(1,Math.floor(cycle)||1),difficulty:DIFF[difficulty]?difficulty:"normal",
     gold:15000,food:3000,year:1560,month:5,stage:0,pos:"kiyosu",party:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],
     formation:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],gens,owners,lords,defs,items:{heal:2,morale:1,bomb:0},scrolls:emptyScrolls(),
-    ownedEquip:[],equipCycle:0,moraleBonus:0,wins:0,field:null,mapV:2,chapterDone:false,chapter2Done:false,chapter3Done:false,chapter4Done:false,chapter5Done:false,chapter6Done:false,honnoji:null,ch4Opened:false,ch5Opened:false,ch6Opened:false,masamuneEventDone:false,suikoDone:false,ujimasaGone:false,ieyasuMoved:false,settlementSeen:false,rikyuuDone:false,maouWins:0,maouFirstWin:false,maouBestDiff:0,ieyasuEventDone:false,katsuieGone:false,katsuieEventDone:false,kazumasuDone:false,nobukatsuEventDone:false,awayNobukatsu:false,awayIeyasu:false,murashigeDone:false,murashigeGone:false,hisahideDone:false,hisahideGone:false,mitsuhideGone:false,phaseCleared:{},taxedMonth:"",msg:"今川大軍壓境尾張，決戰桶狹間的時刻到了！"};
+    ownedEquip:[],equipCycle:0,moraleBonus:0,wins:0,field:null,town:null,dojoMonth:"",mapV:2,chapterDone:false,chapter2Done:false,chapter3Done:false,chapter4Done:false,chapter5Done:false,chapter6Done:false,honnoji:null,ch4Opened:false,ch5Opened:false,ch6Opened:false,masamuneEventDone:false,suikoDone:false,ujimasaGone:false,ieyasuMoved:false,settlementSeen:false,rikyuuDone:false,maouWins:0,maouFirstWin:false,maouBestDiff:0,ieyasuEventDone:false,katsuieGone:false,katsuieEventDone:false,kazumasuDone:false,nobukatsuEventDone:false,awayNobukatsu:false,awayIeyasu:false,murashigeDone:false,murashigeGone:false,hisahideDone:false,hisahideGone:false,mitsuhideGone:false,phaseCleared:{},taxedMonth:"",msg:"今川大軍壓境尾張，決戰桶狹間的時刻到了！"};
   s.party.forEach(id=>{gens[id].troops=Math.round(600+grownStat(G[id].lead,1)*14+1*120+0*250);}); // 與 maxTroops 同公式（Lv1・組頭・無家寶）
   return s;
 }
@@ -953,10 +958,24 @@ function normalizeState(state){
       F.grace=intGE0(F.grace);
       if(F.march&&!(F.march.stage===S.stage&&STORY_TARGET[S.stage]===F.march.target))delete F.march;}
   }else if(S.field&&typeof S.field!=="object")S.field=null;
+  /* v37 城內地圖狀態驗證：城不存在／敵城／座標異常整組丟棄，異常座標吸附回南門前 */
+  if(typeof S.dojoMonth!=="string")S.dojoMonth="";
+  if(S.town&&typeof S.town==="object"){
+    const T=S.town,c=CITY[T.city];
+    if(!c||cityKind(c)==="enemy")S.town=null;
+    else{
+      S.pos=T.city;
+      if(S.field)S.field.active=false;
+      if(!Number.isInteger(T.x)||!Number.isInteger(T.y)||!townPassable(T.x,T.y)||(T.x===TOWN_GATE.x&&T.y===TOWN_GATE.y)){T.x=TOWN_SPAWN.x;T.y=TOWN_SPAWN.y;}
+      const cp=FIELD_CITY_POS[T.city];
+      if(!Number.isInteger(T.fx)||!Number.isInteger(T.fy)||T.fx<0||T.fx>=FIELD_COLS||T.fy<0||T.fy>=FIELD_ROWS){T.fx=cp.x;T.fy=cp.y;}
+      T.fromField=!!T.fromField;
+    }
+  }else if(S.town)S.town=null;
   Object.keys(G).forEach(id=>{const mx=maxTroops(id);S.gens[id].troops=Math.max(0,Math.min(mx,num(S.gens[id].troops,0)));});
   return S;
 }
-function startGame(state,loadedMsg){townPanel=null;mapZone=null;normalizeState(state);$("startScreen").style.display="none";closeModal();battle=null;tab="map";setBgmZone("game");
+function startGame(state,loadedMsg){townPanel=null;mapZone=null;normalizeState(state);townTrail=[];townTrailHead=null;townPartyPrev=null;if(S.town)townInitNPCs(S.town.city);else townNPCs=[];$("startScreen").style.display="none";closeModal();battle=null;tab="map";setBgmZone("game");
   if(loadedMsg)S.msg=loadedMsg;render();saveAuto();}
 function openingStory(extra){
   storyModal("第一章・桶狹間","1560年5月，今川義元率大軍上洛，尾張岌岌可危。\n\n信長：「人生五十年，與天地相比，不過渺小一物。——出陣！」\n\n點「⚔️ 劇情出陣」後率軍行軍前往熱田，抵達後迎擊今川軍；也可先在清洲城整備招募。"+(extra||""));
@@ -1058,7 +1077,7 @@ function render(){
   h+= tab==="map"?viewMap():tab==="city"?viewCity():tab==="party"?viewParty():tab==="form"?viewForm():viewSave();
   h+="</main>";
   $("app").innerHTML=h;
-  if(tab==="city"&&townPanel&&townPanel.city===S.pos)openTownPanel(townPanel.key,true);
+  if(townPanel&&townPanel.city===S.pos&&!battle)openTownPanel(townPanel.key,true);
 }
 /* ============ 野外行走（自由移動・隨機遇敵） ============ */
 const FIELD_COLS=36,FIELD_ROWS=20;
@@ -1197,6 +1216,7 @@ function fieldNearCity(x,y){const rg=fieldRegion(x);let best=null,bd=1e9;
   const scan=list=>list.forEach(c=>{const p=FIELD_CITY_POS[c.id];const d=Math.abs(p.x-x)+Math.abs(p.y-y);if(d<bd){bd=d;best=c.id;}});
   scan(CITIES.filter(c=>zoneOf(c.id)===rg));if(!best)scan(CITIES);return best;}
 function enterField(){
+  S.town=null;townNPCs=[];
   const p=FIELD_CITY_POS[S.pos];
   S.field={active:true,x:p.x,y:p.y,grace:2};fieldTrailHead=null;fieldFacing=1;
   S.msg="🗺️ 出城行走：點相鄰格或用方向鈕／方向鍵移動，踩到城池格即抵達該城。野外隨機遇敵，勝利可練功賺金並掉落道具・術法卷軸。";
@@ -1228,7 +1248,10 @@ function fieldStep(dx,dy){
   if(dx)fieldFacing=dx>0?1:-1;
   S.food-=6;F.x=nx;F.y=ny;fieldTrailHead={x:nx,y:ny};
   const cid=FIELD_CITY_AT[nx+","+ny];
-  if(cid&&!F.march){fieldArrive(cid);return;}
+  if(cid&&!F.march){
+    if(cityKind(CITY[cid])!=="enemy"){enterTown(cid,nx,ny,true);return;}
+    fieldArrive(cid);return;
+  }
   if(cid&&F.march&&cid===F.march.target){saveAuto();render();return;}
   if(cid&&F.march)toast(`🚩 行軍通過${CITY[cid].name}——目標是${CITY[F.march.target].name}，繼續前進！`);
   if(F.grace>0){F.grace--;saveAuto();render();return;}
@@ -1292,17 +1315,275 @@ function viewField(){
   </div>`;
 }
 document.addEventListener("keydown",e=>{
-  if(!S||!S.field||!S.field.active||battle)return;
+  if(!S||battle)return;
   const mr=$("modalRoot");if(mr&&mr.innerHTML)return;
+  const inTown=!!S.town&&tab==="map",inField=!!(S.field&&S.field.active);
+  if(!inTown&&!inField)return;
+  const step=inTown?townStep:fieldStep;
   const k=e.key;
-  if(k==="ArrowUp"||k==="w"||k==="W"){fieldStep(0,-1);e.preventDefault();}
-  else if(k==="ArrowDown"||k==="s"||k==="S"){fieldStep(0,1);e.preventDefault();}
-  else if(k==="ArrowLeft"||k==="a"||k==="A"){fieldStep(-1,0);e.preventDefault();}
-  else if(k==="ArrowRight"||k==="d"||k==="D"){fieldStep(1,0);e.preventDefault();}
+  if(k==="ArrowUp"||k==="w"||k==="W"){step(0,-1);e.preventDefault();}
+  else if(k==="ArrowDown"||k==="s"||k==="S"){step(0,1);e.preventDefault();}
+  else if(k==="ArrowLeft"||k==="a"||k==="A"){step(-1,0);e.preventDefault();}
+  else if(k==="ArrowRight"||k==="d"||k==="D"){step(1,0);e.preventDefault();}
 });
+/* ============ 城內地圖（v37 第二期：城下町街道・設施實體化・NPC 村民） ============ */
+const TOWN_COLS=15,TOWN_ROWS=13;
+const TOWN_BUILDINGS=[
+  {key:"castle",name:"天守閣",icon:"🏯",x:6,y:0,w:3,h:3,door:[7,3],roof:"#3a4a6b"},
+  {key:"inn",name:"宿屋",icon:"🍶",x:1,y:1,w:3,h:2,door:[2,3],roof:"#8c5a2b"},
+  {key:"tavern",name:"酒館",icon:"🍺",x:11,y:1,w:3,h:2,door:[12,3],roof:"#6b3a4a"},
+  {key:"forge",name:"鍛冶屋",icon:"🔨",x:1,y:5,w:3,h:2,door:[2,7],roof:"#4a4a52"},
+  {key:"smith",name:"家寶屋",icon:"💎",x:11,y:5,w:3,h:2,door:[12,7],roof:"#2b6b5a"},
+  {key:"dojo",name:"道場",icon:"🥋",x:1,y:9,w:3,h:2,door:[2,11],roof:"#5a6b2b"},
+  {key:"merchant",name:"市集・商人",icon:"🧺",x:11,y:9,w:3,h:2,door:[12,11],roof:"#a05a2b"}
+];
+const TOWN_GATE={x:7,y:12},TOWN_SPAWN={x:7,y:11};
+const TOWN_DECOR={"4,4":"tree","10,4":"well","4,8":"lantern","10,8":"tree","0,4":"tree","14,4":"tree","0,8":"tree","14,8":"tree"};
+function townBuildingAt(x,y){return TOWN_BUILDINGS.find(b=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h)||null;}
+function townDoorAt(x,y){return TOWN_BUILDINGS.find(b=>b.door[0]===x&&b.door[1]===y)||null;}
+function townPassable(x,y){
+  if(x<0||y<0||x>=TOWN_COLS||y>=TOWN_ROWS)return false;
+  if(x===TOWN_GATE.x&&y===TOWN_GATE.y)return true;
+  if(x===0||x===TOWN_COLS-1||y===0||y===TOWN_ROWS-1)return false;
+  if(townBuildingAt(x,y))return false;
+  if(TOWN_DECOR[x+","+y])return false;
+  return true;
+}
+function townAccent(cityId){return ["#c73e1d","#2e6b8c","#7a4a8c","#2b7a4a","#b8860b","#8c2b4a"][seedOf(cityId)%6];}
+function townTileSVG(x,y,cityId){
+  const h=((x*73856093)^(y*19349663)^(seedOf(cityId)))>>>0,v=h%4;
+  const street=(y===3||y===7||y===11||x===7);
+  let base=street?"#9a8a70":(v%2?"#6f7f4c":"#67784a"),inner="";
+  if(street){inner=`<rect x="2" y="${4+v*5}" width="9" height="3" rx="1.5" fill="#8a7a5e"/><rect x="${14+v*4}" y="16" width="9" height="3" rx="1.5" fill="#8a7a5e"/><rect x="6" y="24" width="8" height="3" rx="1.5" fill="#a3947a"/>`;}
+  else{inner=`<path d="M${5+v*3} 26 l2-6 2 6 M${20-v*2} 28 l2-7 2 7" stroke="#55663c" stroke-width="1.6" fill="none"/>`;}
+  const b=townBuildingAt(x,y);
+  if(b){
+    const top=y===b.y,bot=y===b.y+b.h-1,left=x===b.x,right=x===b.x+b.w-1,mid=x===b.x+1;
+    if(b.key==="castle"){
+      if(y===0){base="#33415e";inner=`<polygon points="0,30 16,4 32,30" fill="${b.roof}"/><rect x="0" y="26" width="32" height="6" fill="#2a3550"/>${mid?'<circle cx="16" cy="3" r="2.4" fill="#f2c94c"/>':""}`;}
+      else if(y===1){base="#e8e2d4";inner=`<rect x="0" y="0" width="32" height="5" fill="#3a4a6b"/><rect x="${mid?11:6}" y="12" width="${mid?10:8}" height="12" fill="#4a3a28"/><rect x="0" y="28" width="32" height="4" fill="#c9bfa8"/>`;}
+      else{base="#8a8578";inner=`<path d="M0 10 H32 M0 21 H32 M${left?10:20} 0 V10 M${left?22:8} 10 V21 M16 21 V32" stroke="#6f6a5e" stroke-width="2"/>${mid?'<rect x="10" y="14" width="12" height="18" fill="#3a2a1a"/>':""}`;}
+    }else if(top){
+      base=b.roof;
+      inner=`<polygon points="0,32 16,6 32,32" fill="${b.roof}"/><path d="M4 24 L16 9 L28 24" stroke="rgba(255,255,255,.25)" stroke-width="2" fill="none"/>${left?'<rect x="0" y="26" width="32" height="6" fill="rgba(0,0,0,.28)"/>':""}${right?'<rect x="0" y="26" width="32" height="6" fill="rgba(0,0,0,.28)"/>':""}`;
+    }else{
+      base="#e3d5b8";
+      inner=`<rect x="0" y="0" width="32" height="4" fill="rgba(0,0,0,.22)"/><rect x="${mid?9:5}" y="9" width="${mid?14:9}" height="15" fill="#5a4632"/><rect x="${mid?11:7}" y="11" width="${mid?10:5}" height="11" fill="#2e2118"/>${bot?'<rect x="0" y="28" width="32" height="4" fill="#b8a888"/>':""}`;
+    }
+    return `<svg class="tile" viewBox="0 0 32 32" preserveAspectRatio="none"><rect width="32" height="32" fill="${base}"/>${inner}</svg>`;
+  }
+  const door=townDoorAt(x,y);
+  if(door){inner+=`<rect x="6" y="2" width="20" height="7" rx="2" fill="${townAccent(cityId)}"/><rect x="9" y="10" width="14" height="4" fill="#6b4a2b"/>`;}
+  if(x===TOWN_GATE.x&&y===TOWN_GATE.y){
+    base="#9a8a70";
+    inner=`<rect x="1" y="0" width="5" height="32" fill="#7a2b1f"/><rect x="26" y="0" width="5" height="32" fill="#7a2b1f"/><rect x="0" y="2" width="32" height="5" fill="#8c3424"/><rect x="0" y="11" width="32" height="3" fill="#8c3424"/>`;
+  }else if(x===0||x===TOWN_COLS-1||y===0||y===TOWN_ROWS-1){
+    base="#7a6a52";
+    inner=`<path d="M4 0 V32 M12 0 V32 M20 0 V32 M28 0 V32" stroke="#5e5040" stroke-width="3"/><rect x="0" y="7" width="32" height="3" fill="#66563f"/><rect x="0" y="22" width="32" height="3" fill="#66563f"/>`;
+  }
+  const decor=TOWN_DECOR[x+","+y];
+  if(decor==="tree")inner+=`<rect x="14" y="20" width="4" height="9" fill="#5a4632"/><circle cx="16" cy="13" r="10" fill="#3f6b34"/><circle cx="10" cy="17" r="6" fill="#4a7a3e"/><circle cx="22" cy="17" r="6" fill="#35602c"/>`;
+  else if(decor==="well")inner+=`<rect x="7" y="14" width="18" height="13" rx="3" fill="#8a8578"/><ellipse cx="16" cy="15" rx="8" ry="3.4" fill="#2e4a5e"/><path d="M9 14 L16 5 L23 14" stroke="#6b4a2b" stroke-width="2.4" fill="none"/>`;
+  else if(decor==="lantern")inner+=`<rect x="14" y="16" width="4" height="13" fill="#8a8578"/><rect x="10" y="7" width="12" height="10" rx="2" fill="#a39a88"/><rect x="13" y="9" width="6" height="6" fill="#ffd94a"/>`;
+  else if(decor==="sign")inner+=`<rect x="14" y="14" width="4" height="15" fill="#6b4a2b"/><rect x="5" y="4" width="22" height="12" rx="2" fill="#8c6b42"/><rect x="8" y="7" width="16" height="2.4" fill="#f2e4c4"/><rect x="8" y="11" width="11" height="2.4" fill="#f2e4c4"/>`;
+  return `<svg class="tile" viewBox="0 0 32 32" preserveAspectRatio="none"><rect width="32" height="32" fill="${base}"/>${inner}</svg>`;
+}
+/* ---- NPC 村民 ---- */
+const NPC_NAMES=["町人・源助","町人・お花","商人・藤吉","老婆婆・トメ","孩童・小太郎","浪人・佐助"];
+const NPC_SPOTS=[[5,3],[9,3],[5,7],[9,7],[4,11],[10,11],[5,5],[9,9]];
+let townNPCs=[];
+function townInitNPCs(cityId){
+  const rnd=rngOf(seedOf(cityId+"|npc")),spots=NPC_SPOTS.slice();
+  for(let i=spots.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[spots[i],spots[j]]=[spots[j],spots[i]];}
+  const off=seedOf(cityId)%NPC_NAMES.length;
+  townNPCs=spots.slice(0,4).map((p,i)=>({x:p[0],y:p[1],name:NPC_NAMES[(off+i)%NPC_NAMES.length],ci:(off+i)%6}));
+}
+function npcLines(){
+  const st=S.stage;
+  if(st>=36)return["天下統一了！{city}的街道好久沒這麼熱鬧。","聽說安土那邊夜裡有魔王的傳聞……討伐者就是大人您吧？","酒館裡來了好多武將，都想追隨天下人呢。","和平真好，孩子們都能在街上玩耍了。"];
+  if(st>=29)return["北條家還在關東頑抗，天下統一就差最後一步了。","小田原城號稱難攻不落，大人可要小心。","政宗大人黑衣謁見的事，町裡都傳遍了。","西國平定後，商路暢通，{city}的市集也興旺起來。"];
+  if(st>=22)return["四國、九州的戰事聽說很激烈，島津家可不好惹。","船路開通後，堺的商人常來{city}進貨。","惣無事令一下，私鬥少了，日子安穩多了。","野外盜匪帶著術法卷軸，聽說打贏能撿到寶貝。"];
+  if(st>=15)return["本能寺那一夜……大家都嚇壞了。還好織田家撐過來了。","賤岳一戰後，柴田大人的威名還留在越前。","小牧、長久手，德川家也不是省油的燈。","{owner}的領地裡，稅賦還算公道，町人沒什麼怨言。"];
+  if(st>=8)return["石山合戰打了好久，本願寺的信徒真頑強。","武田家的騎兵在長篠被鐵炮打退，時代變了啊。","酒館裡常有在野武將喝酒，大人去看看，說不定能登用。","上洛之後，京都的物價漲了不少呢。"];
+  if(st>=3)return["姊川一戰，淺井、朝倉聯軍退了，近江安穩多了。","聽說岐阜城已經是織田家的了，美濃的米運得進來。","宿屋休息能回復兵力，遠行前記得住一晚。","道場每月能訓練一次，武將們都在那裡練功。"];
+  return["今川義元的大軍壓境尾張，{city}的大家都很不安。","桶狹間就在熱田附近，大人一定要打贏啊！","出城野外行走要帶足軍糧，每步都要耗糧的。","家寶屋有好東西，鍛冶屋能幫武將裝備家寶。"];
+}
+function npcLine(npc){
+  const lines=npcLines(),c=CITY[S.town.city];
+  const idx=(seedOf(npc.name)+S.stage+S.month)%lines.length;
+  return lines[idx].replace("{city}",c.name).replace("{owner}",S.owners[c.id]);
+}
+function npcSVG(ci){
+  const kimono=["#7a5a8c","#c46a8a","#4a7a8c","#8c7a4a","#5a8c4a","#6b6b7a"][ci%6];
+  return `<svg viewBox="0 0 40 52"><circle cx="20" cy="11" r="8" fill="#f2c9a0"/><path d="M12 10 a8 8 0 0 1 16 0 l0-3 a8 6 0 0 0-16 0 z" fill="#3a2e22"/><path d="M10 50 L14 20 L26 20 L30 50 Z" fill="${kimono}"/><path d="M14 20 L26 34 M26 20 L14 34" stroke="rgba(0,0,0,.3)" stroke-width="2.4"/><rect x="13" y="33" width="14" height="4" fill="#3a2e22"/></svg>`;
+}
+function talkNPC(npc){
+  modal(`<h3 class="text-lg font-black gold">💬 ${esc(npc.name)}</h3>
+    <p class="leading-relaxed my-3">「${esc(npcLine(npc))}」</p>
+    <button class="btn w-full" onclick="closeModal()">知道了</button>`);
+}
+function townWanderNPCs(){
+  const T=S.town;if(!T)return;
+  const partyCells=new Set(townPartyPos().map(m=>m.x+","+m.y));
+  townNPCs.forEach(npc=>{
+    if(Math.random()>0.55)return;
+    const dirs=[[1,0],[-1,0],[0,1],[0,-1]].sort(()=>Math.random()-0.5);
+    for(const[dx,dy]of dirs){
+      const nx=npc.x+dx,ny=npc.y+dy;
+      if(!townPassable(nx,ny)||townDoorAt(nx,ny))continue;
+      if(nx===TOWN_GATE.x&&ny===TOWN_GATE.y)continue;
+      if(partyCells.has(nx+","+ny))continue;
+      if(townNPCs.some(o=>o!==npc&&o.x===nx&&o.y===ny))continue;
+      npc.x=nx;npc.y=ny;break;
+    }
+  });
+}
+/* ---- 隊伍跟隨（沿用第一期軌跡邏輯） ---- */
+let townTrail=[],townTrailHead=null,townFacing=1,townPartyPrev=null;
+function townInitTrail(){
+  const T=S.town;townTrail=[];townPartyPrev=null;
+  if(!T){townTrailHead=null;return;}
+  townTrailHead={x:T.x,y:T.y};
+  const need=Math.min(4,Math.max(0,S.formation.length-1));
+  if(!need)return;
+  let best=[];
+  for(const[dx,dy]of[[-1,0],[0,1],[0,-1],[1,0]]){
+    const line=[];let x=T.x,y=T.y;
+    while(line.length<need&&townPassable(x+dx,y+dy)&&!(x+dx===TOWN_GATE.x&&y+dy===TOWN_GATE.y)){x+=dx;y+=dy;line.push({x,y});}
+    if(line.length>best.length)best=line;
+    if(best.length>=need)break;
+  }
+  townTrail=best;
+  if(townTrail.length<need){
+    const seen=new Set([T.x+","+T.y,...townTrail.map(p=>p.x+","+p.y)]);
+    const q=[townTrail.length?townTrail[townTrail.length-1]:{x:T.x,y:T.y}];
+    while(q.length&&townTrail.length<need){
+      const p=q.shift();
+      for(const[dx,dy]of[[-1,0],[0,1],[0,-1],[1,0]]){
+        const nx=p.x+dx,ny=p.y+dy,k=nx+","+ny;
+        if(seen.has(k)||!townPassable(nx,ny)||(nx===TOWN_GATE.x&&ny===TOWN_GATE.y))continue;
+        seen.add(k);q.push({x:nx,y:ny});
+        if(townTrail.length<need)townTrail.push({x:nx,y:ny});
+      }
+    }
+  }
+}
+function ensureTownTrail(){
+  const T=S.town;if(!T)return;
+  const need=Math.min(4,Math.max(0,S.formation.length-1));
+  let ok=townTrailHead&&townTrailHead.x===T.x&&townTrailHead.y===T.y&&townTrail.length>=need;
+  if(ok){let px=T.x,py=T.y;
+    for(let i=0;i<need;i++){const p=townTrail[i];
+      if(!p||!townPassable(p.x,p.y)||Math.abs(p.x-px)+Math.abs(p.y-py)!==1){ok=false;break;}
+      px=p.x;py=p.y;}}
+  if(!ok)townInitTrail();
+}
+function townPartyPos(){
+  ensureTownTrail();
+  const T=S.town;
+  return S.formation.slice(0,5).map((id,i)=>{
+    const p=i===0?{x:T.x,y:T.y}:(townTrail[i-1]||{x:T.x,y:T.y});
+    return{id,i,x:p.x,y:p.y};
+  });
+}
+/* ---- 進出城與移動 ---- */
+function enterTown(cid,fx,fy,fromField){
+  const c=CITY[cid];
+  if(!c||cityKind(c)==="enemy")return false;
+  S.pos=cid;if(S.field)S.field.active=false;
+  S.town={city:cid,x:TOWN_SPAWN.x,y:TOWN_SPAWN.y,fx:fx,fy:fy,fromField:!!fromField};
+  townTrailHead=null;townFacing=1;townInitNPCs(cid);tab="map";
+  S.msg=`🏘️ 進入${c.name}城下町：走進建築使用設施，和町人聊聊；南門出城回野外。`;
+  saveAuto();render();return true;
+}
+function exitTown(){
+  const T=S.town;if(!T)return;
+  const cid=T.city;S.town=null;townNPCs=[];townTrail=[];townTrailHead=null;
+  if(T.fromField){
+    S.field={active:true,x:T.fx,y:T.fy,grace:2};fieldTrailHead=null;tab="map";
+    S.msg=`🚶 離開${CITY[cid].name}，回到野外原地。`;
+  }else{
+    tab="city";S.msg=`🏯 回到${CITY[cid].name}城下町選單。`;
+  }
+  saveAuto();render();
+}
+function townStep(dx,dy){
+  const T=S.town;if(!T||battle)return;
+  const nx=T.x+dx,ny=T.y+dy;
+  const npc=townNPCs.find(n=>n.x===nx&&n.y===ny);
+  if(npc){if(dx)townFacing=dx>0?1:-1;talkNPC(npc);return;}
+  const b=townBuildingAt(nx,ny);
+  if(b){toast(`${b.icon} ${b.name}：走到建築門口（招牌下方）即可進入。`);return;}
+  if(!townPassable(nx,ny))return;
+  ensureTownTrail();
+  townTrail.unshift({x:T.x,y:T.y});townTrail=townTrail.slice(0,4);
+  if(dx)townFacing=dx>0?1:-1;
+  T.x=nx;T.y=ny;townTrailHead={x:nx,y:ny};
+  if(nx===TOWN_GATE.x&&ny===TOWN_GATE.y){exitTown();return;}
+  townWanderNPCs();
+  saveAuto();render();
+  const door=townDoorAt(nx,ny);
+  if(door)openTownPanel(door.key);
+}
+function townTap(x,y){
+  const T=S.town;if(!T)return;
+  const dx=x-T.x,dy=y-T.y;
+  if(Math.abs(dx)+Math.abs(dy)===1){townStep(dx,dy);return;}
+  const b=townBuildingAt(x,y),door=townDoorAt(x,y);
+  if(b)toast(`${b.icon} ${b.name}：走到門口（招牌下方）進入。`);
+  else if(door)toast(`${door.icon} ${door.name}的門口，走過去即可進入。`);
+  else if(x===TOWN_GATE.x&&y===TOWN_GATE.y)toast("🚪 南門：走過去出城回野外。");
+}
+function viewTown(){
+  const T=S.town,c=CITY[T.city],kind=cityKind(c);
+  const badge=kind==="own"?'<span class="ownerBadge own">我方城池</span>':'<span class="ownerBadge neutral">中立・可休整</span>';
+  const party=townPartyPos(),partyByCell={};
+  party.forEach(m=>{
+    let fx=0,fy=0;
+    if(townPartyPrev&&townPartyPrev.ids[m.i]===m.id&&townPartyPrev.pos[m.i]){
+      fx=Math.max(-2,Math.min(2,townPartyPrev.pos[m.i].x-m.x));
+      fy=Math.max(-2,Math.min(2,townPartyPrev.pos[m.i].y-m.y));
+    }
+    (partyByCell[m.x+","+m.y]=partyByCell[m.x+","+m.y]||[]).push({...m,fx,fy});
+  });
+  townPartyPrev={ids:party.map(m=>m.id),pos:party.map(m=>({x:m.x,y:m.y}))};
+  const npcByCell={};townNPCs.forEach(n=>npcByCell[n.x+","+n.y]=n);
+  let cells="";
+  for(let y=0;y<TOWN_ROWS;y++)for(let x=0;x<TOWN_COLS;x++){
+    const here=T.x===x&&T.y===y,adj=Math.abs(T.x-x)+Math.abs(T.y-y)===1;
+    let cls="fld",mark="";
+    if(here)cls+=" fld-here";
+    const b=townBuildingAt(x,y);
+    if(b&&x===b.x+1&&y===b.y+b.h-1)mark+=`<span class="twn-sign" style="background:${townAccent(T.city)}">${b.icon}${b.key==="castle"?esc(c.name):b.name}</span>`;
+    const door=townDoorAt(x,y);
+    if(door)mark+=`<span class="twn-door">${door.icon}</span>`;
+    if(x===TOWN_GATE.x&&y===TOWN_GATE.y)mark+=`<span class="twn-gate">出城</span>`;
+    const npc=npcByCell[x+","+y];
+    const npcHtml=npc?`<div class="twn-npc" data-npc="${esc(npc.name)}" title="${esc(npc.name)}">${npcSVG(npc.ci)}</div>`:"";
+    const cellParty=partyByCell[x+","+y]||[];
+    const members=cellParty.map((m,ci)=>
+      `<div class="fld-party${m.i===0?" leader":""}${townFacing<0?" flip":""}" data-pid="${m.id}" style="--fx:${m.fx};--fy:${m.fy};--ox:${cellParty.length>1?(ci-(cellParty.length-1)/2)*34:0}%"><div class="fld-bob" style="animation-delay:${(m.i*0.07).toFixed(2)}s"><div class="fld-fig">${figureSVG({id:m.id})}</div></div>${m.i===0?`<span class="fld-pnm">${esc(G[m.id].name)}</span>`:""}</div>`).join("");
+    cells+=`<div class="${cls}" onclick="townTap(${x},${y})" style="cursor:pointer">${townTileSVG(x,y,T.city)}${npcHtml}${members}${mark}</div>`;
+  }
+  return `<div class="card">
+    <h3 class="font-black gold">🏘️ ${esc(c.name)}城下町${badge}</h3>
+    <p class="muted">${esc(c.desc)}<br>走進建築使用設施（宿屋回復兵力・酒館登用・家寶屋・鍛冶屋裝備・道場訓練・市集購物・天守閣政務），撞到町人可聊天；城內不遇敵、不耗軍糧。南門出城${T.fromField?"回野外原地":"回選單"}。</p>
+    <div class="fld-grid zoom" style="grid-template-columns:repeat(${TOWN_COLS},minmax(0,1fr))">${cells}</div>
+    <div class="fld-pad">
+      <span></span><button class="btn2" onclick="townStep(0,-1)">▲</button><span></span>
+      <button class="btn2" onclick="townStep(-1,0)">◀</button><button class="btn2" onclick="townStep(0,1)">▼</button><button class="btn2" onclick="townStep(1,0)">▶</button>
+    </div>
+    <p class="muted">操作：點相鄰格、方向鈕，或鍵盤方向鍵／WASD；出戰編成隊伍排成一列跟隨領隊。</p>
+    <div class="grid grid-cols-2 gap-2">
+      <button class="btn2" onclick="goTab('city')">🏘️ 城下町選單（快速入口）</button>
+      <button class="btn2" onclick="exitTown()">🚪 出城${T.fromField?"（回野外）":"（回選單）"}</button>
+    </div>
+  </div>`;
+}
 let mapZone=null;
 function setMapZone(z){mapZone=z;render();}
 function viewMap(){
+  if(S.town)return viewTown();
   if(S.field&&S.field.active)return viewField();
   const zone=mapZone||zoneOf(S.pos),zm=ZONE_MAP[zone],atHome=zone===zoneOf(S.pos);
   const zbar=ZONES.map(z=>{const n=CITIES.filter(c=>zoneOf(c.id)===z.id).length;
@@ -1355,7 +1636,7 @@ function clickCity(id){
   }
 }
 function march(id){
-  townPanel=null;
+  townPanel=null;S.town=null;townNPCs=[];
   closeModal();
   if(S.food<150){toast("軍糧不足，無法行軍！先在商人處買糧。");render();return;}
   S.food-=150;const from=S.pos;S.pos=id;mapZone=zoneOf(id);
@@ -1452,14 +1733,19 @@ function townTiles(){
     dim:!enemy&&need>0&&S.gold<rc,
     status:lockStatus||(need===0?"全隊兵力充足":`缺兵 <b>${need.toLocaleString()}</b><br>補滿需 ${rc.toLocaleString()} 金${S.gold<rc?"（金不足）":""}`)});
   tiles.push({key:"inn",icon:"🍶",name:"宿屋",locked:enemy,
-    dim:!enemy&&S.gold<200&&!S.moraleBonus,
-    status:lockStatus||(S.moraleBonus?"已休整<br>下戰士氣 <b>+20</b>":`200 金<br>下戰士氣 <b>+20</b>${S.gold<200?"（金不足）":""}`)});
+    dim:!enemy&&S.gold<innCost()&&(need>0||!S.moraleBonus),
+    status:lockStatus||(need===0&&S.moraleBonus?"已休整<br>兵力充足・士氣 <b>+20</b>":`住宿 ${innCost().toLocaleString()} 金<br>回復兵力・士氣 <b>+20</b>${S.gold<innCost()?"（金不足）":""}`)});
   tiles.push({key:"tavern",icon:"🍺",name:"酒館・登用",locked:enemy,
     badge:!enemy&&recruitable.length?String(recruitable.length):"",
     status:lockStatus||(recruitable.length?`可登用武將 <b>${recruitable.length} 人</b>`:"目前無在野武將")});
-  tiles.push({key:"smith",icon:"🔨",name:"鍛冶屋・家寶",locked:enemy,
+  tiles.push({key:"smith",icon:"💎",name:"家寶屋",locked:enemy,
     badge:!enemy&&unownedEquip.length?String(unownedEquip.length):"",
     status:lockStatus||(unownedEquip.length?`可購買家寶 <b>${unownedEquip.length} 件</b>`:"家寶已全數集齊")});
+  tiles.push({key:"forge",icon:"🔨",name:"鍛冶屋・裝備",locked:enemy,
+    status:lockStatus||`持有家寶 <b>${S.ownedEquip.length} 件</b><br>為武將裝備／卸下`});
+  tiles.push({key:"dojo",icon:"🥋",name:"道場・訓練",locked:enemy,
+    dim:!enemy&&(S.dojoMonth===S.year+"-"+S.month||S.gold<dojoCost()),
+    status:lockStatus||(S.dojoMonth===S.year+"-"+S.month?"本月已訓練<br>下月再來":`${dojoCost().toLocaleString()} 金<br>編成全員經驗 <b>+120</b>` )});
   tiles.push({key:"merchant",icon:"🧺",name:"商人",locked:enemy,
     status:lockStatus||`軍糧 <b>${S.food.toLocaleString()}</b><br>道具 ${ITEMS.reduce((a,it)=>a+S.items[it.id],0)} 件・卷軸 ${scrollTotal()} 張`});
   tiles.push({key:"lord",icon:"👑",name:"任命城主",locked:!own,
@@ -1499,21 +1785,22 @@ function viewCity(){
     <div class="townStats">${stats.map(x=>`<span>${x}</span>`).join("")}</div>
     </div>
     <div class="townGrid">${tiles}</div>
-    <p class="muted mt-2 text-center" style="text-wrap:balance">點選方塊開啟項目並在彈窗內操作，狀態即時更新。</p>`;
+    ${kind!=="enemy"?`<button class="btn w-full mt-3" onclick="${S.town?"goTab('map')":`enterTown('${c.id}',${c.fx},${c.fy},false)`}">🏘️ ${S.town?"回到城下町街道逛逛":"進城下町街道逛逛（走進建築・和町人聊天）"}</button>`:""}
+    <p class="muted mt-2 text-center" style="text-wrap:balance">點選方塊開啟項目並在彈窗內操作，狀態即時更新；也可進街道實地走訪各設施。</p>`;
 }
 /* ---- 項目彈窗 ---- */
 function openTownPanel(key,refresh){
   if(townBlocked())return;
   const c=CITY[S.pos];
   townPanel={key,city:c.id};
-  const t=townTiles().find(x=>x.key===key)||{icon:"🏯",name:"城下町"};
+  const t=townTiles().find(x=>x.key===key)||{castle:{icon:"🏯",name:"天守閣"},forge:{icon:"🔨",name:"鍛冶屋・裝備調整"},dojo:{icon:"🥋",name:"道場・訓練"}}[key]||{icon:"🏯",name:"城下町"};
   $("modalRoot").innerHTML=`<div class="modal" onclick="if(event.target===this)closeTownPanel()">
     <div class="sheet townSheet" role="dialog" aria-label="${t.name}">
       <div class="townPanelHead"><span class="pIcon">${t.locked?"🔒":t.icon}</span>
         <h3>${t.name}<div class="muted" style="font-size:12px">${c.name}（${esc(S.owners[c.id])}）・持有金 ${S.gold.toLocaleString()}・軍糧 ${S.food.toLocaleString()}</div></h3>
         <button type="button" class="townClose" onclick="closeTownPanel()" aria-label="關閉">✕</button></div>
       ${townPanelHTML(key)}
-      <button type="button" class="btn2 w-full mt-3" onclick="closeTownPanel()">↩ 返回城下町</button>
+      <button type="button" class="btn2 w-full mt-3" onclick="closeTownPanel()">↩ ${S.town?"返回街道":"返回城下町"}</button>
     </div></div>`;
 }
 function closeTownPanel(){townPanel=null;closeModal();}
@@ -1545,7 +1832,41 @@ function townPanelHTML(key){
       <button class="btn" onclick="closeTownPanel();siege('${c.id}','assault')">🔥 強攻（武勇加成，速戰速決）</button>
       <button class="btn" onclick="closeTownPanel();siege('${c.id}','surround')">🏰 包圍（智略加成，逐漸耗損城防）</button></div>`;
   }
-  if(enemy&&["rest","inn","tavern","smith","merchant","lord","tax"].includes(key))return lockedHTML(c);
+  if(key==="castle"){
+    return `<p class="leading-relaxed">🏯 <b>${c.name}天守閣</b>（${esc(S.owners[c.id])}）。政務與出陣在此辦理。</p>
+      <div class="grid gap-2 mt-3">
+      <button class="btn" onclick="openTownPanel('story')">${S.stage>=36?"🏆 天下統一紀念":"⚔️ 劇情出陣"}</button>
+      <button class="btn2" onclick="openTownPanel('rest')">🛏️ 本丸・補兵</button>
+      <button class="btn2" onclick="openTownPanel('lord')">👑 任命城主</button>
+      <button class="btn2" onclick="openTownPanel('tax')">💰 徵收臨時稅</button>
+      <button class="btn2" onclick="openTownPanel('info')">🏯 城池情報</button>
+      </div>`;
+  }
+  if(enemy&&["rest","inn","tavern","smith","forge","dojo","merchant","lord","tax"].includes(key))return lockedHTML(c);
+  if(key==="forge"){
+    if(!S.ownedEquip.length)return `<p class="leading-relaxed">🔨 目前沒有持有家寶。</p>
+      <p class="muted mt-2">先到家寶屋購買家寶，再來鍛冶屋為武將裝備。</p>
+      <button class="btn w-full mt-3" onclick="openTownPanel('smith')">💎 前往家寶屋</button>`;
+    const rows=S.party.map(id=>{
+      const st=S.gens[id];
+      const opts=`<option value="">（無家寶）</option>`+[...new Set(S.ownedEquip)].map(eid=>{const e=EQUIP.find(x=>x.id===eid);
+        const copies=S.ownedEquip.filter(x=>x===eid).length;
+        const others=Object.keys(G).filter(pp=>pp!==id&&S.gens[pp].equip===eid);
+        return `<option value="${eid}" ${st.equip===eid?"selected":""} ${others.length>=copies?"disabled":""}>${e.name}（${e.desc}）${copies>1?" ×"+copies:""}${others.length?"（"+others.map(pp=>G[pp].name).join("、")+"裝備中）":""}</option>`;}).join("");
+      return `<div class="townRow">${portraitSVG(id,40)}<div class="flex-1"><b>${G[id].name}</b> <span class="muted">Lv.${st.level}</span>
+        <div class="flex items-center gap-2 mt-1"><span class="muted">家寶</span><select class="flex-1" onchange="equipGen('${id}',this.value)">${opts}</select></div></div></div>`;
+    }).join("");
+    return `<p class="muted mb-2">為武將裝備家寶提升能力（持有 ${S.ownedEquip.length} 件）。購買新家寶請到家寶屋。</p>
+      <div class="grid gap-2">${rows}</div>
+      <button class="btn2 w-full mt-3" onclick="openTownPanel('smith')">💎 家寶屋（購買家寶）</button>`;
+  }
+  if(key==="dojo"){
+    const trained=S.dojoMonth===S.year+"-"+S.month,cost=dojoCost();
+    return `<p class="leading-relaxed">🥋 在道場操練一整天，出戰編成全員經驗 <b>+120</b>（每月限訓練一次）。</p>
+      <p class="muted mt-2">目前編成：${S.formation.map(id=>G[id].name+" Lv."+S.gens[id].level).join("、")}</p>
+      <p class="muted mt-1">${trained?`本月（${S.year}年${S.month}月）已訓練過，下月再來。`:`本月（${S.year}年${S.month}月）尚未訓練。`}</p>
+      <button class="btn w-full mt-3" ${trained||S.gold<cost?"disabled":""} onclick="dojoTrain()">🥋 訓練一天（${cost.toLocaleString()} 金）${!trained&&S.gold<cost?"・金錢不足":""}</button>`;
+  }
   if(!own&&(key==="lord"||key==="tax"))return lockedHTML(c);
   if(key==="rest"){
     const need=troopsNeed(),rc=restCost();
@@ -1557,9 +1878,10 @@ function townPanelHTML(key){
       ${need===0?"✅ 全隊兵力充足":S.gold<rc?`金錢不足（需 ${rc.toLocaleString()} 金）`:`🛏️ 全隊補滿（缺兵 ${need.toLocaleString()}・${rc.toLocaleString()} 金）`}</button>`;
   }
   if(key==="inn"){
-    return `<p class="leading-relaxed">在宿屋休整一晚，養精蓄銳。下一場戰鬥全隊士氣 <b>+20</b>。</p>
-      <p class="muted mt-2">${S.moraleBonus?"✅ 已休整，士氣加成待用（再次住宿不疊加）。":"目前尚未休整。"}</p>
-      <button class="btn w-full mt-3" ${S.gold<200?"disabled":""} onclick="innRest()">🍶 住宿一晚（200 金）${S.gold<200?"・金錢不足":""}</button>`;
+    const need=troopsNeed(),cost=innCost();
+    return `<p class="leading-relaxed">在宿屋休整一晚，<b>全隊兵力回復至上限</b>，下一場戰鬥全隊士氣 <b>+20</b>。住宿費依城規模與缺兵數計算。</p>
+      <p class="muted mt-2">${need>0?`目前全隊缺兵 ${need.toLocaleString()}。`:"全隊兵力充足。"}${S.moraleBonus?"✅ 士氣加成待用（再次住宿不疊加）。":"目前尚未休整。"}</p>
+      <button class="btn w-full mt-3" ${S.gold<cost||(need===0&&S.moraleBonus)?"disabled":""} onclick="innRest()">🍶 住宿一晚（${cost.toLocaleString()} 金）${S.gold<cost?"・金錢不足":need===0&&S.moraleBonus?"・已休整完畢":""}</button>`;
   }
   if(key==="tavern"){
     const recruitable=recruitableHere();
@@ -1642,7 +1964,26 @@ function restTroops(){
   S.gold-=cost;S.party.forEach(id=>S.gens[id].troops=maxTroops(id));
   toast(`補兵完成，花費 ${cost} 金，全隊兵力補滿。`);render();
 }
-function innRest(){if(townBlocked())return;if(S.gold<200){toast("金錢不足。");render();return;}S.gold-=200;S.moraleBonus=20;toast("在宿屋休整，下場戰鬥士氣+20。");render();}
+function innCost(){const c=CITY[S.pos];return Math.max(150,Math.round(c.income*0.3))+Math.ceil(troopsNeed()*0.25);}
+function innRest(){
+  if(townBlocked())return;
+  const need=troopsNeed(),cost=innCost();
+  if(need===0&&S.moraleBonus){toast("已休整完畢，全隊兵力充足。");render();return;}
+  if(S.gold<cost){toast(`住宿需 ${cost} 金，金錢不足。`);render();return;}
+  S.gold-=cost;S.party.forEach(id=>S.gens[id].troops=maxTroops(id));S.moraleBonus=20;
+  toast(`在宿屋休整一晚（${cost} 金），全隊兵力回復，下場戰鬥士氣+20。`);render();
+}
+function dojoCost(){return 300+Math.round(CITY[S.pos].income*0.2);}
+function dojoTrain(){
+  if(townBlocked())return;
+  const key=S.year+"-"+S.month,cost=dojoCost();
+  if(S.dojoMonth===key){toast("本月已在道場訓練過，下月再來。");render();return;}
+  if(S.gold<cost){toast(`訓練需 ${cost} 金，金錢不足。`);render();return;}
+  S.gold-=cost;S.dojoMonth=key;const ups=[];
+  S.formation.forEach(id=>{const st=S.gens[id],old=st.level;st.exp+=120;st.level=levelFromExp(st.exp);
+    if(st.level>old)ups.push(G[id].name+" Lv."+st.level);});
+  toast(`道場訓練完成（${cost} 金），出戰編成全員經驗+120。`+(ups.length?"🎉 升級："+ups.join("、"):""));render();
+}
 function appointLord(){if(townBlocked())return;const id=$("lordSel").value;S.lords[S.pos]=id;S.gens[id].loyalty=Math.min(100,S.gens[id].loyalty+5);
   toast(`任命 ${G[id].name} 為${CITY[S.pos].name}城主。`);render();}
 function collectTax(){if(townBlocked())return;const key=S.year+"-"+S.month;
@@ -1788,6 +2129,7 @@ function gainExp(unit,amount,reason){
   return amount;
 }
 function startBattle(enemies,opts){
+  S.town=null;townNPCs=[];townPanel=null;
   const allies=S.formation.filter(id=>S.gens[id].troops>0).map(id=>{const u=makeUnit(id,false);S.gens[id].troops=u.troops;return u;});
   if(!allies.length){toast("出戰武將兵力全失，先補兵！");render();return;}
   enemies.forEach(u=>scaleEnemy(u,opts&&opts.kind==="maou"?0.6:1)); /* v33 難度：主線/攻城/野外/事件/魔王一律套用 */
