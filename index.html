@@ -309,6 +309,7 @@ button.plate{cursor:pointer;font-family:inherit}
     <div class="grid gap-2 my-4">
       <button class="btn" onclick="newGame()">🌸 開啟新遊戲</button>
       <button class="btn2" id="btnContinue" onclick="continueGame()">▶️ 繼續上次進度</button>
+      <button class="btn2" id="btnNgPlus" style="display:none;background:linear-gradient(180deg,#4a0e12,#2a060a);border-color:#c73e1d;color:#ffd9a8" onclick="ngPlusMenu()">🔥 二周目挑戰（選難度・全重置）</button>
       <button class="btn2" onclick="showLoadPanel()">📂 讀取存檔紀錄</button>
       <button class="btn2" onclick="clearAllSaves()">🗑️ 清除所有存檔</button>
       <button class="btn2" onclick="triggerInstall()">📲 安裝到手機離線遊玩</button>
@@ -321,7 +322,7 @@ button.plate{cursor:pointer;font-family:inherit}
 <div id="bootTip" style="display:none;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:300;background:rgba(28,25,23,.96);color:#fde68a;border:1px solid #b45309;border-radius:12px;padding:10px 16px;font-size:14px;max-width:88vw;text-align:center">⏳ Main program is still downloading (slow network may take a minute or two) - please tap again shortly</div>
 <script>
 // v19: catch title buttons before the main program finishes downloading; real functions override these stubs once loaded
-(function(){["newGame","continueGame","showLoadPanel","clearAllSaves","triggerInstall","toggleBgm"].forEach(function(n){if(typeof window[n]!=="function"){window[n]=function(){var t=document.getElementById("bootTip");if(t)t.style.display="block";};}});})();
+(function(){["newGame","continueGame","showLoadPanel","clearAllSaves","triggerInstall","toggleBgm","ngPlusMenu"].forEach(function(n){if(typeof window[n]!=="function"){window[n]=function(){var t=document.getElementById("bootTip");if(t)t.style.display="block";};}});})();
 </script>
 
 <audio id="bgm-audio" loop preload="none"></audio>
@@ -770,20 +771,23 @@ const rnd=(a,b)=>a+Math.random()*(b-a);
 const ri=(a,b)=>Math.floor(rnd(a,b+1));
 /* ---- 吞食天地式經驗・升級系統 ----
    exp 為累計經驗；門檻前快後慢（參考吞食天地成長比例）：
-   Lv2=100、Lv5=600、Lv10=2,500、Lv20=12,000、Lv30=35,000、Lv50=120,000（上限） */
-const EXP_ANCHORS=[[1,0],[2,100],[3,250],[4,420],[5,600],[6,900],[7,1300],[8,1700],[9,2100],[10,2500],[12,3800],[15,6500],[20,12000],[25,21000],[30,35000],[35,52000],[40,73000],[45,95000],[50,120000]];
-const MAX_LEVEL=50;
+   Lv2=100、Lv5=600、Lv10=2,500、Lv20=12,000、Lv30=35,000、Lv50=120,000、
+   Lv60=185,000、Lv75=320,000、Lv90=500,000、Lv99=635,000（v33 上限 50→99，50 後每級所需遞增） */
+const EXP_ANCHORS=[[1,0],[2,100],[3,250],[4,420],[5,600],[6,900],[7,1300],[8,1700],[9,2100],[10,2500],[12,3800],[15,6500],[20,12000],[25,21000],[30,35000],[35,52000],[40,73000],[45,95000],[50,120000],[55,150000],[60,185000],[65,225000],[70,270000],[75,320000],[80,375000],[85,435000],[90,500000],[95,570000],[99,635000]];
+const MAX_LEVEL=99;
 function expForLevel(lv){lv=Math.max(1,Math.min(MAX_LEVEL,lv));
   for(let i=1;i<EXP_ANCHORS.length;i++){const [l1,e1]=EXP_ANCHORS[i-1],[l2,e2]=EXP_ANCHORS[i];
     if(lv<=l2){const t=(lv-l1)/(l2-l1);return Math.round(e1+(e2-e1)*Math.pow(t,1.25));}}
-  return 120000;}
+  return 635000;}
+/* 能力封頂隨等級放寬：Lv50 以下 150，之後每級 +1，Lv99 上限 199（讓 51–99 成長有感） */
+function statCap(level){return 150+Math.max(0,Math.min(MAX_LEVEL,level||1)-50);}
 function levelFromExp(exp){let lv=1;while(lv<MAX_LEVEL&&exp>=expForLevel(lv+1))lv++;return lv;}
 function expProgress(st){const cur=expForLevel(st.level),next=st.level>=MAX_LEVEL?cur:expForLevel(st.level+1);
   return{cur:st.exp-cur,need:Math.max(0,next-cur),pct:st.level>=MAX_LEVEL?100:Math.min(100,(st.exp-cur)/Math.max(1,next-cur)*100)};}
 /* 能力成長：基礎值越高成長越快（強者恆強，吞食天地式）
    每級成長 = 0.25 + 基礎/120（基礎99≈+1.08/級、基礎50≈+0.67/級、基礎30≈+0.50/級） */
 function growthPerLevel(base){return 0.25+base/120;}
-function grownStat(base,level){return Math.min(150,Math.round(base+(Math.max(1,level)-1)*growthPerLevel(base)));}
+function grownStat(base,level){return Math.min(statCap(level),Math.round(base+(Math.max(1,level)-1)*growthPerLevel(base)));}
 function statGrowth(id,k,level){return grownStat(G[id][k],level||S.gens[id].level)-G[id][k];}
 /* 策略階級：Lv1-9 一階、Lv10-19 二階、Lv20-29 三階、Lv30+ 四階 */
 function stratTier(level){return level>=30?4:level>=20?3:level>=10?2:1;}
@@ -793,18 +797,47 @@ function stratName(kind,level){return STRAT_NAMES[kind][stratTier(level)-1];}
 function maxTroops(id){const st=S.gens[id];return Math.round(600+stat(id,"lead")*14+st.level*120+rankOf(id)*250);}
 function rankOf(id){const m=S.gens[id].merit;return m>=120?4:m>=70?3:m>=35?2:m>=15?1:0;}
 function stat(id,k){let v=grownStat(G[id][k],S.gens[id].level);const eq=S.gens[id].equip;
-  if(eq){const e=EQUIP.find(x=>x.id===eq);if(e&&e[k])v+=e[k];}return Math.min(150,v);}
+  if(eq){const e=EQUIP.find(x=>x.id===eq);if(e&&e[k])v+=e[k];}return Math.min(statCap(S.gens[id].level),v);}
 function newGenState(id){return{level:1,exp:0,expV:2,merit:0,loyalty:id==="nobunaga"?100:78,equip:null,troops:0};}
-function defaultState(){
+/* ---- v33 二周目難度：困難敵綜合強度約×1.5、地獄約×2（兵力全倍率、能力三分之一倍率；魔王兵力倍率打六折避免疊加過頭），獎勵經驗/資金同倍率 ---- */
+const DIFF={normal:{enemy:1,reward:1,label:"普通",rank:0},hard:{enemy:1.5,reward:1.5,label:"困難",rank:1},hell:{enemy:2,reward:2,label:"地獄",rank:2}};
+function diffCfg(){return DIFF[S&&S.difficulty]||DIFF.normal;}
+function diffStatMult(){return 1+(diffCfg().enemy-1)/3;}
+function scaleEnemy(u,hpFactor){const dc=diffCfg();if(dc.enemy===1)return u;const sm=diffStatMult();
+  const hm=1+(dc.enemy-1)*(hpFactor===undefined?1:hpFactor);
+  u.lead=Math.round(u.lead*sm);u.brave=Math.round(u.brave*sm);u.wis=Math.round(u.wis*sm);u.pol=Math.round(u.pol*sm);
+  u.troops=u.max=Math.round(u.max*hm);if(u.max2)u.max2=Math.round(u.max2*hm);return u;}
+const CYCLE_CN=["","一","二","三","四","五","六","七","八","九","十"];
+function cycleName(c){return (CYCLE_CN[c]||c)+"周目";}
+function cycleLabel(d){if(!d)return"";const c=Math.max(1,Math.floor(Number(d.cycle)||1));
+  if(c<2)return"";const df=DIFF[d.difficulty]||DIFF.normal;return cycleName(c)+"・"+df.label;}
+function diffBadge(){const c=S?Math.max(1,Math.floor(Number(S.cycle)||1)):1;
+  return c>=2?"【"+diffCfg().label+"】":"";}
+function defaultState(cycle,difficulty){
   const gens={};GENERALS.forEach(a=>gens[a[0]]=newGenState(a[0]));
   const owners={},lords={},defs={};CITIES.forEach(c=>{owners[c.id]=c.owner;lords[c.id]=null;defs[c.id]=c.def;});
-  const s={gold:15000,food:3000,year:1560,month:5,stage:0,pos:"kiyosu",party:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],
+  const s={cycle:Math.max(1,Math.floor(cycle)||1),difficulty:DIFF[difficulty]?difficulty:"normal",
+    gold:15000,food:3000,year:1560,month:5,stage:0,pos:"kiyosu",party:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],
     formation:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],gens,owners,lords,defs,items:{heal:2,morale:1,bomb:0},scrolls:emptyScrolls(),
-    ownedEquip:[],equipCycle:0,moraleBonus:0,wins:0,field:null,mapV:2,chapterDone:false,chapter2Done:false,chapter3Done:false,chapter4Done:false,chapter5Done:false,chapter6Done:false,honnoji:null,ch4Opened:false,ch5Opened:false,ch6Opened:false,masamuneEventDone:false,suikoDone:false,ujimasaGone:false,ieyasuMoved:false,settlementSeen:false,rikyuuDone:false,maouWins:0,maouFirstWin:false,ieyasuEventDone:false,katsuieGone:false,katsuieEventDone:false,kazumasuDone:false,nobukatsuEventDone:false,awayNobukatsu:false,awayIeyasu:false,murashigeDone:false,murashigeGone:false,hisahideDone:false,hisahideGone:false,mitsuhideGone:false,phaseCleared:{},taxedMonth:"",msg:"今川大軍壓境尾張，決戰桶狹間的時刻到了！"};
+    ownedEquip:[],equipCycle:0,moraleBonus:0,wins:0,field:null,mapV:2,chapterDone:false,chapter2Done:false,chapter3Done:false,chapter4Done:false,chapter5Done:false,chapter6Done:false,honnoji:null,ch4Opened:false,ch5Opened:false,ch6Opened:false,masamuneEventDone:false,suikoDone:false,ujimasaGone:false,ieyasuMoved:false,settlementSeen:false,rikyuuDone:false,maouWins:0,maouFirstWin:false,maouBestDiff:0,ieyasuEventDone:false,katsuieGone:false,katsuieEventDone:false,kazumasuDone:false,nobukatsuEventDone:false,awayNobukatsu:false,awayIeyasu:false,murashigeDone:false,murashigeGone:false,hisahideDone:false,hisahideGone:false,mitsuhideGone:false,phaseCleared:{},taxedMonth:"",msg:"今川大軍壓境尾張，決戰桶狹間的時刻到了！"};
   s.party.forEach(id=>{gens[id].troops=Math.round(600+grownStat(G[id].lead,1)*14+1*120+0*250);}); // 與 maxTroops 同公式（Lv1・組頭・無家寶）
   return s;
 }
-function saveAuto(){if(S)localStorage.setItem("tenka2_auto",JSON.stringify(S));}
+function saveAuto(){if(!S)return;localStorage.setItem("tenka2_auto",JSON.stringify(S));
+  if(S.stage>=36)markCleared(S.cycle,S.difficulty);}
+function markCleared(cycle,difficulty){try{
+  const prev=JSON.parse(localStorage.getItem("tenka2_cleared")||"null")||{cycle:0,rank:-1};
+  const c=Math.max(1,Math.floor(Number(cycle)||1)),r=(DIFF[difficulty]||DIFF.normal).rank;
+  if(c>prev.cycle||(c===prev.cycle&&r>prev.rank))
+    localStorage.setItem("tenka2_cleared",JSON.stringify({cycle:c,rank:r}));
+}catch(e){}}
+function clearedInfo(){let best=null;
+  try{best=JSON.parse(localStorage.getItem("tenka2_cleared")||"null");}catch(e){}
+  ["tenka2_auto","tenka2_slot1","tenka2_slot2","tenka2_slot3"].forEach(k=>{const d=loadData(k);
+    if(d&&Number(d.stage)>=36){const c=Math.max(1,Math.floor(Number(d.cycle)||1));
+      const r=(DIFF[d.difficulty]||DIFF.normal).rank;
+      if(!best||c>best.cycle||(c===best.cycle&&r>best.rank))best={cycle:c,rank:r};}});
+  return best;}
 function loadData(key){try{const d=localStorage.getItem(key);return d?JSON.parse(d):null;}catch(e){return null;}}
 function normalizeState(state){
   const _mapV2=!!(state&&typeof state==="object"&&state.mapV===2);
@@ -816,6 +849,9 @@ function normalizeState(state){
   S.gold=intGE0(S.gold);S.food=intGE0(S.food);S.wins=intGE0(S.wins);
   S.year=Math.floor(num(S.year,1560));S.month=Math.max(1,Math.min(12,Math.floor(num(S.month,5))));
   S.moraleBonus=S.moraleBonus?20:0;S.equipCycle=intGE0(S.equipCycle);S.maouWins=intGE0(S.maouWins);
+  S.cycle=Math.max(1,Math.min(99,Math.floor(num(S.cycle,1))));
+  if(!DIFF[S.difficulty])S.difficulty="normal";
+  S.maouBestDiff=Math.max(0,Math.min(2,Math.floor(num(S.maouBestDiff,0))));
   if(typeof S.msg!=="string")S.msg=d.msg;
   if(typeof S.taxedMonth!=="string")S.taxedMonth="";
   if(S.honnoji!=="if"&&S.honnoji!=="history")S.honnoji=null;
@@ -869,7 +905,8 @@ function normalizeState(state){
     if(m&&+m[1]<=S.stage&&+m[1]<=35)pc[k]=1;
     else if(k.startsWith("city")&&CITY[k.slice(4)])pc[k]=1;});
    S.phaseCleared=pc;}
-  if(S.maouWins>0)S.maouFirstWin=true;
+  if(S.maouWins>0){S.maouFirstWin=true;
+    if(S.maouBestDiff<diffCfg().rank)S.maouBestDiff=diffCfg().rank;}
   if(S.maouFirstWin&&!S.ownedEquip.includes("maou_armor")&&!S.ownedEquip.includes("taiko_armor"))
     S.ownedEquip.push(S.honnoji==="if"?"taiko_armor":"maou_armor");
   /* 城主必須在隊（暫離/出奔/未登用者不領城主收入加成） */
@@ -899,20 +936,43 @@ function normalizeState(state){
 }
 function startGame(state,loadedMsg){townPanel=null;mapZone=null;normalizeState(state);$("startScreen").style.display="none";closeModal();battle=null;tab="map";setBgmZone("game");
   if(loadedMsg)S.msg=loadedMsg;render();saveAuto();}
+function openingStory(extra){
+  storyModal("第一章・桶狹間","1560年5月，今川義元率大軍上洛，尾張岌岌可危。\n\n信長：「人生五十年，與天地相比，不過渺小一物。——出陣！」\n\n點「⚔️ 劇情出陣」後率軍行軍前往熱田，抵達後迎擊今川軍；也可先在清洲城整備招募。"+(extra||""));
+}
 function newGame(){
   if(loadData("tenka2_auto")&&!confirm("已有自動存檔，開啟新遊戲將覆蓋自動存檔（手動槽不受影響）。確定嗎？"))return;
   startGame(defaultState());
-  storyModal("第一章・桶狹間","1560年5月，今川義元率大軍上洛，尾張岌岌可危。\n\n信長：「人生五十年，與天地相比，不過渺小一物。——出陣！」\n\n點「⚔️ 劇情出陣」後率軍行軍前往熱田，抵達後迎擊今川軍；也可先在清洲城整備招募。");
+  openingStory();
+}
+function ngPlusMenu(){
+  const info=clearedInfo();if(!info)return;
+  const next=info.cycle+1,auto=loadData("tenka2_auto");
+  const autoWarn=auto?`<p class="muted mt-2">⚠️ 目前自動存檔：${cycleLabel(auto)?cycleLabel(auto)+"・":""}${auto.year}年${auto.month}月・${CITY[auto.pos]?CITY[auto.pos].name:""}。開始挑戰將覆蓋自動存檔（手動槽不受影響）；想保留請先進遊戲存入手動槽。</p>`:"";
+  modal(`<h2 class="text-2xl font-black" style="color:#ff9a8a">🔥 ${cycleName(next)}挑戰</h2>
+  <p class="my-2 leading-relaxed">通關紀念挑戰：<b>全重置</b>——武將等級、家寶、資金、進度全部不繼承，從 Lv.1 重頭挑戰六章主線＋隱藏最終關「魔王降臨」，雙路線照常在本能寺分歧。武將等級上限已提高至 <b>Lv.99</b>。</p>
+  <div class="grid gap-2 mt-3">
+  <button class="btn w-full" onclick="startNgPlus('hard')">⚔️ 困難（敵強度約×1.5・獎勵×1.5）</button>
+  <button class="btn w-full" style="background:linear-gradient(180deg,#4a0e12,#2a060a);border-color:#c73e1d;color:#ffd9a8" onclick="startNgPlus('hell')">👹 地獄（敵強度約×2・獎勵×2）</button>
+  <button class="btn2 w-full" onclick="closeModal()">取消</button></div>
+  <p class="muted mt-2">地獄魔王大幅強化，建議練功接近 Lv.99 再討伐。結算稱號將加上難度徽記。</p>${autoWarn}`);
+}
+function startNgPlus(difficulty){
+  const info=clearedInfo();if(!info||!DIFF[difficulty]||difficulty==="normal")return;
+  const next=info.cycle+1,auto=loadData("tenka2_auto");
+  if(auto&&!confirm("開始"+cycleName(next)+"・"+DIFF[difficulty].label+"挑戰，將覆蓋目前自動存檔（"+(cycleLabel(auto)?cycleLabel(auto)+"・":"")+auto.year+"年"+auto.month+"月・"+(CITY[auto.pos]?CITY[auto.pos].name:"")+"），手動槽不受影響。確定嗎？"))return;
+  closeModal();
+  startGame(defaultState(next,difficulty));
+  openingStory("\n\n🔥 "+cycleName(next)+"・"+DIFF[difficulty].label+"挑戰開始！敵軍全面強化，獎勵經驗與資金×"+DIFF[difficulty].reward+"。");
 }
 function continueGame(){const d=loadData("tenka2_auto");if(d)startGame(d);}
 function showLoadPanel(){
   let h='<div class="grid gap-2 mt-2">';
   for(let i=1;i<=3;i++){const d=loadData("tenka2_slot"+i);
-    h+=`<button class="btn2" ${d?"":"disabled"} onclick="loadSlot(${i})">存檔 ${i}：${d?`${d.year}年${d.month}月・城${Object.values(d.owners).filter(o=>o==="織田").length}座・${esc(CITY[d.pos]?CITY[d.pos].name:"")}`:"（空）"}</button>`;}
+    h+=`<button class="btn2" ${d?"":"disabled"} onclick="loadSlot(${i})">存檔 ${i}：${d?`${cycleLabel(d)?cycleLabel(d)+"・":""}${d.year}年${d.month}月・城${Object.values(d.owners).filter(o=>o==="織田").length}座・${esc(CITY[d.pos]?CITY[d.pos].name:"")}`:"（空）"}</button>`;}
   $("loadPanel").innerHTML=h+"</div>";
 }
 function loadSlot(i,fromGame){const d=loadData("tenka2_slot"+i);if(!d){alert("存檔槽 "+i+" 是空的。");return;}
-  if(fromGame&&!confirm("讀取槽 "+i+"（"+d.year+"年"+d.month+"月・"+(CITY[d.pos]?CITY[d.pos].name:"")+"）？目前未存檔的進度將被取代。"))return;
+  if(fromGame&&!confirm("讀取槽 "+i+"（"+(cycleLabel(d)?cycleLabel(d)+"・":"")+d.year+"年"+d.month+"月・"+(CITY[d.pos]?CITY[d.pos].name:"")+"）？目前未存檔的進度將被取代。"))return;
   startGame(d,"📂 已讀取存檔槽 "+i+"（"+d.year+"年"+d.month+"月），進度回復完成。");}
 function saveSlot(i){localStorage.setItem("tenka2_slot"+i,JSON.stringify(S));toast("已存入存檔 "+i);render();}
 function toast(t){S.msg=t;const el=$("msgbar");if(el)el.textContent=t;saveAuto();}
@@ -955,7 +1015,7 @@ function render(){
   let h=`<header class="pt-3 stickyTop">
     <div class="flex items-center gap-2" style="padding-right:52px"><div class="kamon">🍈</div>
       <div class="flex-1"><div class="font-black text-lg gold leading-tight">信長野望之吞食天地</div>
-      <div class="muted">${S.year}年${S.month}月・${stageNames[Math.min(S.stage,36)]}</div></div>
+      <div class="muted">${cycleLabel(S)?"🔥"+cycleLabel(S)+"・":""}${S.year}年${S.month}月・${stageNames[Math.min(S.stage,36)]}</div></div>
       <button class="btn2" onclick="triggerInstall()">📲 安裝</button></div>
     <div class="grid grid-cols-4 gap-2 my-2 text-center">
       <div class="card !p-2">💰<br><b>${S.gold.toLocaleString()}</b></div>
@@ -1463,7 +1523,7 @@ function buyFood(){if(townBlocked())return;if(S.gold<500)return;S.gold-=500;S.fo
 function buyItem(id){if(townBlocked())return;const it=ITEMS.find(x=>x.id===id);if(S.gold<it.cost)return;S.gold-=it.cost;S.items[id]++;toast("購入"+it.name+"。");render();}
 
 /* ============ 武將 / 編成 / 存檔 ============ */
-function statBar(label,v,base){return `<div class="flex items-center gap-1 text-xs" title="能力上限150"><span class="w-8">${label}</span><div class="bar flex-1"><i style="width:${Math.min(100,v/150*100)}%"></i></div><b class="text-right ${v>100?"gold":""}" style="min-width:64px">${v}${v>100?`<span style="font-size:9px">/150▲</span>`:""}${base!==undefined&&v>base?`<span class="muted" style="font-size:10px"> (${base}+${v-base})</span>`:""}</b></div>`;}
+function statBar(label,v,base){return `<div class="flex items-center gap-1 text-xs" title="能力上限隨等級放寬（Lv50上限150、Lv99上限199）"><span class="w-8">${label}</span><div class="bar flex-1"><i style="width:${Math.min(100,v/199*100)}%"></i></div><b class="text-right ${v>100?"gold":""}" style="min-width:64px">${v}${v>150?`<span style="font-size:9px">▲</span>`:""}${base!==undefined&&v>base?`<span class="muted" style="font-size:10px"> (${base}+${v-base})</span>`:""}</b></div>`;}
 function genMini(id){const g=G[id],st=S.gens[id];return `${portraitSVG(id,34)} <b>${g.name}</b> <span class="gold">Lv.${st.level}</span> <span class="muted">統${stat(id,"lead")} 武${stat(id,"brave")} 智${stat(id,"wis")} 政${stat(id,"pol")}</span>`;}
 function genCard(id){
   const g=G[id],st=S.gens[id],mx=maxTroops(id);
@@ -1516,16 +1576,16 @@ function toggleForm(id){
   saveAuto();render();
 }
 function viewSave(){
-  let h=`<div class="card"><h3 class="font-black gold">存檔</h3><p class="muted my-1">自動存檔會在每次行動後更新；手動槽共3格。</p><div class="grid gap-2 mt-2">`;
+  let h=`<div class="card"><h3 class="font-black gold">存檔${cycleLabel(S)?`（${cycleLabel(S)}挑戰中）`:""}</h3><p class="muted my-1">自動存檔會在每次行動後更新；手動槽共3格。</p><div class="grid gap-2 mt-2">`;
   for(let i=1;i<=3;i++){const d=loadData("tenka2_slot"+i);
     h+=`<div class="flex gap-2"><button class="btn flex-1" onclick="saveSlot(${i})">存入槽 ${i}</button>
-    <button class="btn2 flex-1" ${d?"":"disabled"} onclick="loadSlot(${i},true)">讀取槽 ${i}${d?`（${d.year}年${d.month}月）`:"（空）"}</button></div>`;}
+    <button class="btn2 flex-1" ${d?"":"disabled"} onclick="loadSlot(${i},true)">讀取槽 ${i}${d?`（${cycleLabel(d)?cycleLabel(d)+"・":""}${d.year}年${d.month}月）`:"（空）"}</button></div>`;}
   h+=`</div><button class="btn2 w-full mt-3" onclick="backToTitle()">🏠 回到標題畫面</button></div>`;
   return h;
 }
 function backToTitle(){townPanel=null;closeModal();saveAuto();$("startScreen").style.display="flex";setBgmZone("title");refreshStart();}
 function clearAllSaves(){
-  const keys=["tenka2_auto","tenka2_slot1","tenka2_slot2","tenka2_slot3"];
+  const keys=["tenka2_auto","tenka2_slot1","tenka2_slot2","tenka2_slot3","tenka2_cleared"];
   if(!keys.some(k=>localStorage.getItem(k))){alert("目前沒有任何存檔紀錄。");return;}
   if(!confirm("確定要清除所有存檔紀錄嗎？自動存檔與 3 個手動存檔槽都會被刪除，無法復原。"))return;
   keys.forEach(k=>localStorage.removeItem(k));
@@ -1534,7 +1594,10 @@ function clearAllSaves(){
   alert("已清除所有存檔紀錄，下次開啟將是全新遊戲。");
 }
 function refreshStart(){const d=loadData("tenka2_auto");const b=$("btnContinue");
-  b.disabled=!d;b.textContent=d?`▶️ 繼續上次進度（${d.year}年${d.month}月・${CITY[d.pos]?CITY[d.pos].name:""}）`:"▶️ 繼續上次進度（無紀錄）";}
+  b.disabled=!d;b.textContent=d?`▶️ 繼續上次進度（${cycleLabel(d)?cycleLabel(d)+"・":""}${d.year}年${d.month}月・${CITY[d.pos]?CITY[d.pos].name:""}）`:"▶️ 繼續上次進度（無紀錄）";
+  const info=clearedInfo(),nb=$("btnNgPlus");
+  if(nb){nb.style.display=info?"":"none";
+    if(info)nb.textContent="🔥 "+cycleName(info.cycle+1)+"挑戰（選難度・全重置）";}}
 
 /* ============ 戰鬥 ============ */
 function makeUnit(id,enemy,lvOverride){
@@ -1563,7 +1626,7 @@ function expScale(allyLv,enemyLv){return Math.max(0.5,Math.min(1.6,1+((enemyLv||
 function gainExp(unit,amount,reason){
   if(!unit||unit.enemy||!S.gens[unit.id]||!S.party.includes(unit.id))return 0;
   const st=S.gens[unit.id];
-  amount=Math.max(1,Math.round(amount));
+  amount=Math.max(1,Math.round(amount*diffCfg().reward));
   const oldLv=st.level,oldMax=unit.max;
   const oldStats={lead:unit.lead,brave:unit.brave,wis:unit.wis,pol:unit.pol};
   st.exp+=amount;
@@ -1591,6 +1654,7 @@ function gainExp(unit,amount,reason){
 function startBattle(enemies,opts){
   const allies=S.formation.filter(id=>S.gens[id].troops>0).map(id=>{const u=makeUnit(id,false);S.gens[id].troops=u.troops;return u;});
   if(!allies.length){toast("出戰武將兵力全失，先補兵！");render();return;}
+  enemies.forEach(u=>scaleEnemy(u,opts&&opts.kind==="maou"?0.6:1)); /* v33 難度：主線/攻城/野外/事件/魔王一律套用 */
   battle={allies,enemies,opts,morale:50+S.moraleBonus,turn:1,idx:0,mode:null,view:null,pendingStrat:null,actor:null,busy:false,events:[],log:[],over:false,siege:opts.siege||null,
     wall:opts.wall||0,wallMax:opts.wall||0,wallBroken:false};
   S.moraleBonus=0;
@@ -2014,16 +2078,16 @@ function finishBattle(win,retreated){
   battle.allies.forEach(u=>{S.gens[u.id].troops=Math.max(0,u.troops);});
   if(win){
     S.wins++;
-    const expGain=battle.opts.exp||60,goldGain=battle.opts.reward||800;
+    const expGain=battle.opts.exp||60,goldGain=Math.round((battle.opts.reward||800)*diffCfg().reward);
     S.gold+=goldGain;
     battle.allies.forEach(u=>{const st=S.gens[u.id];st.merit+=battle.opts.merit||6;
       st.loyalty=Math.min(100,st.loyalty+2);
       gainExp(u,expGain,"戰鬥勝利");});
     /* 待命武將得四成經驗 */
     S.party.filter(id=>!battle.allies.some(u=>u.id===id)).forEach(id=>{
-      const st=S.gens[id],oldLv=st.level;st.exp+=Math.round(expGain*0.4);st.level=levelFromExp(st.exp);
+      const st=S.gens[id],oldLv=st.level;st.exp+=Math.round(expGain*diffCfg().reward*0.4);st.level=levelFromExp(st.exp);
       if(st.level>oldLv)blog(`🎉 ${G[id].name}（待命）升級！Lv.${oldLv}→${st.level}`);});
-    blog(`🎉 勝利！獲得 ${goldGain} 金，出戰武將經驗 +${expGain}（待命 +${Math.round(expGain*0.4)}）。`);
+    blog(`🎉 勝利！獲得 ${goldGain} 金，出戰武將經驗 +${Math.round(expGain*diffCfg().reward)}（待命 +${Math.round(expGain*diffCfg().reward*0.4)}）${diffCfg().reward!==1?"（含"+diffCfg().label+"難度獎勵×"+diffCfg().reward+"）":""}。`);
     if(battle.opts.kind==="field"){
       const drop=rollFieldDrop(battle.opts.foePower||80);
       if(drop&&drop.type==="scroll"){addScroll(drop.id,drop.grade,1);
@@ -2827,11 +2891,11 @@ function maouGate(){
   modal(`<div class="text-center"><div style="font-size:40px">👹</div>
   <h2 class="text-2xl font-black" style="color:#ff9a8a">隱藏最終關：魔王降臨</h2>
   <div class="my-2">${portraitSVG({id:bossId,name:maouBossName(1),faction:"魔軍"},120)}</div>
-  <div class="font-black gold">${maouBossName(1)} Lv.50</div></div>
+  <div class="font-black gold">${maouBossName(1)} Lv.50${diffCfg().enemy!==1?"・"+diffCfg().label+"難度強化（強度約×"+diffCfg().enemy+"）":""}</div></div>
   <p class="my-2 leading-relaxed" style="white-space:pre-line">${hist
     ?"天下統一之夜，安土上空魔氣沖天。本能寺的怨念凝聚成形——信長以「第六天魔王」之姿降臨，要奪回「他的天下」。秀吉率天下諸將，迎戰魔王大人！"
     :"天下布武完成之夜，京都上空金光與魔氣交纏。秀吉的野心化身為「太閣魔王」降臨，挑戰魔王大人的寶座。信長冷笑：「區區猿猴，也敢覬覦天下？」"}</p>
-  <p class="muted">⚠️ 全作最難：Boss Lv.50 雙階段（倒下後變身真・魔王，血量回復、技能強化）。建議出戰編成接近 Lv.50、備妥傷藥與術法卷軸再挑戰（目前編成平均 Lv.${formLv}）。可重複挑戰，戰敗不扣進度。${S.maouWins?`討伐紀錄：${S.maouWins} 次。`:"首次討伐可得稱號升級與專屬家寶。"}</p>
+  <p class="muted">⚠️ 全作最難：Boss Lv.50 雙階段（倒下後變身真・魔王，血量回復、技能強化）。建議出戰編成${diffCfg().enemy>=2?"接近 Lv.99":diffCfg().enemy>1?"Lv.70 以上":"接近 Lv.50"}、備妥傷藥與術法卷軸再挑戰（目前編成平均 Lv.${formLv}）。可重複挑戰，戰敗不扣進度。${S.maouWins?`討伐紀錄：${S.maouWins} 次。`:"首次討伐可得稱號升級與專屬家寶。"}</p>
   <div class="grid gap-2 mt-3">
   <button class="btn" style="background:linear-gradient(180deg,#4a0e12,#2a060a);border-color:#c73e1d;color:#ffd9a8" onclick="maouStart()">👹 挑戰魔王</button>
   <button class="btn2" onclick="closeModal();render()">先整備一下</button></div>`);
@@ -2862,10 +2926,10 @@ function maouTransform(boss){
   const hist=maouHist();
   battle.maouPhase2=true;boss.phase=2;
   boss.name=maouBossName(2);boss.max=boss.max2;boss.troops=boss.max2;
-  boss.lead=150;boss.brave=150;boss.wis=150;
+  const _sm=diffStatMult();boss.lead=Math.round(150*_sm);boss.brave=Math.round(150*_sm);boss.wis=Math.round(150*_sm);
   boss.debuff=0;boss.confused=false;boss.charmed=0;boss.defend=false;
   const summoned=!alive(battle.enemies).some(u=>!u.maou);
-  if(summoned)battle.enemies.push(...maouMinions());
+  if(summoned)battle.enemies.push(...maouMinions().map(u=>scaleEnemy(u,0.6)));
   setFx("thunder");
   const msg=hist?"👹 真・第六天魔王降臨！「愚蠢！孤乃第六天魔王——死亡，不過是另一種新生！」"
                :"👹 真・太閣魔王降臨！「還沒完！黃金太閣的野心，燒不盡！」";
@@ -2895,13 +2959,14 @@ function maouAct(e,targets){
 function maouWin(first){
   const hist=maouHist();
   S.maouWins=(S.maouWins||0)+1;
+  if((S.maouBestDiff||0)<diffCfg().rank)S.maouBestDiff=diffCfg().rank;
   let rewardText="";
   if(first){
     S.maouFirstWin=true;
     const armorId=hist?"maou_armor":"taiko_armor";
     if(!S.ownedEquip.includes(armorId))S.ownedEquip.push(armorId);
     const armor=EQUIP.find(x=>x.id===armorId);
-    rewardText=`\n\n🏆 稱號升級：「${hist?"天下人・魔王討伐者":"真・第六天魔王"}」\n🎁 專屬家寶入手：「${armor.name}」（${armor.desc}）——到「武將」頁裝備。`;
+    rewardText=`\n\n🏆 稱號升級：「${hist?"天下人・魔王討伐者":"真・第六天魔王"}${diffBadge()}」\n🎁 專屬家寶入手：「${armor.name}」（${armor.desc}）——到「武將」頁裝備。`;
   }
   battle.pendingStory=[hist?"👹 魔王討伐！":"👹 太閣魔王討伐！",
     (hist
@@ -2955,7 +3020,7 @@ function showSettlement(){
   if(!hist&&S.party.includes("katsuie"))extra+="\n柴田勝家亦見證天下布武完成。";
   if(S.maouFirstWin)extra+=hist?"\n天下統一之夜降臨的魔王信長，已被天下人親手討伐。":"\n野心化身的太閣魔王已被擊退，第六天魔王之名再無人敢挑戰。";
   const rows=[
-    ["主線進度","完成 36 關（stage 0–35）"],
+    ["主線進度","完成 36 關（stage 0–35）"+(cycleLabel(S)?"・"+cycleLabel(S)+"挑戰":"")],
     ["領有城池",`${st.cities} / ${CITIES.length} 城`],
     ["家臣",`${st.party} / ${GENERALS.length} 位`],
     ["累計勝利",`${st.wins} 場`],
@@ -2965,10 +3030,10 @@ function showSettlement(){
     ["家老（最高階級）",`${st.karo} 人`],
     ["功績前三",st.top3.join("、")||"—"],
     ["收藏",`家寶 ${st.equip} 件・術法卷軸 ${st.scrolls} 張`],
-    ["魔王討伐",S.maouWins?`👹 討伐 ${S.maouWins} 次・稱號升級`:"👹 尚未討伐（隱藏最終關「魔王降臨」挑戰中）"]];
+    ["魔王討伐",S.maouWins?`👹 討伐 ${S.maouWins} 次・稱號升級${S.maouBestDiff?"（最高難度："+[DIFF.normal,DIFF.hard,DIFF.hell][S.maouBestDiff].label+"）":""}`:"👹 尚未討伐（隱藏最終關「魔王降臨」挑戰中）"]];
   modal(`<div class="text-center"><div style="font-size:52px">🏆</div>
   <h2 class="text-2xl font-black gold">${hist?"天下統一":"天下布武"}</h2>
-  <div class="font-black" style="font-size:20px;color:#f7dca8">稱號：${S.maouFirstWin?(hist?"天下人・魔王討伐者":"真・第六天魔王"):(hist?"關白・天下人":"第六天魔王")}</div>
+  <div class="font-black" style="font-size:20px;color:#f7dca8">稱號：${S.maouFirstWin?(hist?"天下人・魔王討伐者":"真・第六天魔王"):(hist?"關白・天下人":"第六天魔王")}${diffBadge()}</div>
   <p class="muted mt-1">${hist?"秀吉以惣無事令完成天下統一":"信長完成織田政權的天下統一"}</p></div>
   <p class="my-2 leading-relaxed" style="white-space:pre-line">天下歸於一統，戰國亂世告一段落。${extra}
 和平的時代，將由後人書寫——這是後日談的故事了。</p>
