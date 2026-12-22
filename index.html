@@ -2255,30 +2255,34 @@ window.addEventListener('load', () => {
   gate.addEventListener('pointerdown', () => { bgmApply(); dismissBgmGate(); });
 });
 refreshStart();
-/* ===== 漸進載入：頭像與三軌音樂改由 assets.js 背景下載，不擋遊玩 =====
-   載入完成後填入頭像、重繪目前畫面、補上音樂 src 並依目前狀態播放；
-   載入失敗則維持 SVG 佔位頭像與無音樂，遊戲照常可玩。 */
+/* ===== 漸進載入：頭像（assets.js）與三軌音樂（music.js）背景平行下載，不擋遊玩 =====
+   頭像到齊填入並重繪目前畫面；音樂到齊補上 src 並依目前狀態播放；
+   任一載入失敗則維持 SVG 佔位頭像／無音樂，遊戲照常可玩。 */
 (function(){
-  var sc=document.createElement('script');
-  sc.src='assets.js';
-  sc.onload=function(){
-    try{
-      var A=window.__GAME_ASSETS__||{};
-      if(A.portraits)Object.assign(PAINTED_PORTRAITS,A.portraits);
-      if(A.audio)Object.keys(A.audio).forEach(function(id){
-        var a=document.getElementById(id);
-        if(a&&!a.getAttribute('src'))a.src=A.audio[id];
-      });
-      if(battle)renderBattle();else{refreshStart();render();}
-      var gate=document.getElementById('bgm-gate');
-      if(gate&&bgmOn){
-        var a=document.getElementById('bgm-audio');
-        if(a){try{var pr=a.play();if(pr&&pr.then)pr.then(function(){dismissBgmGate();}).catch(function(){});}catch(e){}}
-      }else if(bgmOn){bgmApply();}
-    }catch(e){}
-  };
-  sc.onerror=function(){};
-  document.head.appendChild(sc);
+  function loadBg(src,onload){
+    var sc=document.createElement('script');
+    sc.src=src;
+    sc.onload=function(){try{onload();}catch(e){}};
+    sc.onerror=function(){};
+    document.head.appendChild(sc);
+  }
+  loadBg('assets.js',function(){
+    var A=window.__GAME_ASSETS__||{};
+    if(A.portraits)Object.assign(PAINTED_PORTRAITS,A.portraits);
+    if(battle)renderBattle();else{refreshStart();render();}
+  });
+  loadBg('music.js',function(){
+    var M=window.__GAME_MUSIC__||{};
+    if(M.audio)Object.keys(M.audio).forEach(function(id){
+      var a=document.getElementById(id);
+      if(a&&!a.getAttribute('src'))a.src=M.audio[id];
+    });
+    var gate=document.getElementById('bgm-gate');
+    if(gate&&bgmOn){
+      var a=document.getElementById('bgm-audio');
+      if(a){try{var pr=a.play();if(pr&&pr.then)pr.then(function(){dismissBgmGate();}).catch(function(){});}catch(e){}}
+    }else if(bgmOn){bgmApply();}
+  });
 })();
 </script>
 </body>
