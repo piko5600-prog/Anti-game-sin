@@ -36,6 +36,7 @@ button{font-family:inherit;cursor:pointer}
 .citynode .nm{font-size:12px;font-weight:800;white-space:nowrap;background:rgba(10,8,5,.72);border-radius:99px;padding:1px 5px;display:inline-block;margin-top:2px;line-height:1.25}
 .citynode.adj .dot{box-shadow:0 0 0 3px rgba(242,201,76,.75),0 2px 8px rgba(0,0,0,.6)}
 .citynode.edge-r{transform:translate(-58%,-50%)}
+.citynode.edge-l{transform:translate(-42%,-50%)}
 .citynode.c-yamazaki .nm{transform:translate(-9px,-3px)}
 .citynode.c-arioka .nm{transform:translate(9px,3px)}
 @media(max-width:540px){.citynode.c-sawayama .nm{transform:translateX(-7px)}.citynode.c-komakiyama .nm{transform:translateX(7px)}}
@@ -461,6 +462,7 @@ yoshimoto:1,ujizane:1,motonobu:1,ieyasu:1,tadakatsu:1,
 dosan:2,yoshitatsu:2,tatsuoki:2,ittetsu:2,morinari:2,hanbei:2,nagamasa:2,yoshikage:2,kagetake:2,isono:4,naotsune:4,tadatsugu:4,hisamasa:5,oichi:5,kagemasa:6,nobukado:7,naito:8,masatsugu:8,naomasa:8,kennyo:15,magoichi:9,momochi:13,munenori:15,baisetsu:12,kagekatsu:10,masayuki:12,terumoto:14,naoie:14,toshiie:17,masamune:20,hidenaga:16,masakatsu:16,hidemitsu:17,nobutaka:17,hidemasa:18,mitsunari:18,morimasa:19,kiyomasa:19,masanori:19,ujisato:20,hideie:23,asano:23,nobuchika:24,chikayasu:24,muneshige:25,shoun:25,knagamasa:26,yukinaga:26,kato:27,takatora:27,naoshige:27,toshihisa:28,nobuyuki:30,yukimura:30,yoshitsugu:31,nagachika:31,ujiteru:32,tadaoki:32,ujinao:33,ujinori:33,ujikuni:34,ashina:35,shigezane:35,yoshinobu:36};
 const STAGE_NAMES=["開局","桶狹間之戰通過後","美濃攻略完成後","上洛・第一章完成後","姊川之戰通過後","小谷城陷落後","一乘谷陷落後","三方原之戰通過後","長篠之戰・第二章完成後","石山合戰通過後","手取川之戰通過後","有岡城之戰通過後","甲州征伐完成後","天正伊賀之亂通過後","備中高松城之戰通過後","本能寺之變・第三章完成後","山崎之戰通過後","清洲會議・岐阜攻防通過後","賤岳前哨通過後","賤岳決戰通過後","伊勢攻防通過後","小牧之戰通過後","長久手之戰・第四章完成後","四國征伐通過後","土佐決戰・元親降伏後","九州救援・岩屋城通過後","戶次川之戰通過後","豐前・筑後進軍通過後","日向進軍・高城之戰通過後","島津降伏・第五章完成後","山中城通過後","忍城水攻通過後","八王子・江戶進軍通過後","小田原城包圍戰通過後","北條降伏通過後","奧州仕置・會津通過後","天下統一・第六章完成後"];
 function unlockStage(id){return UNLOCK_STAGE[id]!==undefined?UNLOCK_STAGE[id]:3;}
+function visibleDefenders(c){return c.defenders.filter(id=>!S.party.includes(id)&&!(id==="ujimasa"&&S.ujimasaGone)&&!(id==="mitsuhide"&&S.mitsuhideGone)&&!(id==="katsuie"&&S.katsuieGone)&&!(id==="hisahide"&&S.hisahideGone)&&!(id==="murashige"&&S.murashigeGone)&&!(id==="nobukatsu"&&S.awayNobukatsu)&&!(id==="ieyasu"&&S.awayIeyasu));}
 function recruitableHere(){return Object.keys(G).filter(id=>id!=="nobunaga"&&!S.party.includes(id)&&unlockStage(id)<=S.stage&&!(id==="mitsuhide"&&S.mitsuhideGone)&&!(id==="hisahide"&&S.hisahideGone)&&!(id==="murashige"&&S.murashigeGone)&&!(id==="katsuie"&&S.katsuieGone)&&!(id==="nobukatsu"&&S.awayNobukatsu)&&!(id==="ieyasu"&&S.awayIeyasu)&&!(id==="ujimasa"&&S.ujimasaGone));}
 function lockedGenerals(){return Object.keys(G).filter(id=>id!=="nobunaga"&&!S.party.includes(id)&&unlockStage(id)>S.stage);}
 const G={};GENERALS.forEach(a=>{G[a[0]]={id:a[0],name:a[1],faction:a[2],lead:a[3],brave:a[4],wis:a[5],pol:a[6],senpo:a[7],eff:a[8],traits:a[9],idea:a[10],amb:a[11],cav:a[12],gun:a[13]};});
@@ -500,7 +502,7 @@ const CITIES=[
 {id:"odawara",zone:"east",fx:31,fy:10,name:"小田原城",x:44,y:84,owner:"北條",income:1200,food:700,def:1100,desc:"相模小田原城，北條家本據，號稱難攻不落的巨城。",recruit:[],defenders:["ujinao","ujimasa"]},
 {id:"aizuwakamatsu",zone:"east",fx:32,fy:3,name:"會津若松城",x:48,y:14,owner:"蘆名",income:850,food:550,def:1000,desc:"會津若松城，奧州的要衝，奧州仕置與天下統一的收尾之地。",recruit:[],defenders:["ashina","shigezane"]}
 ];
-const EDGES=[["kiyosu","atsuta"],["kiyosu","inuyama"],["kiyosu","nagashima"],["atsuta","okazaki"],["okazaki","sunpu"],["inuyama","gifu"],["gifu","odani"],["odani","ichijodani"],["odani","kyoto"],["nagashima","kyoto"],["kyoto","ishiyama"],["ishiyama","sakai"],["inuyama","kiyosu"],["odani","sawayama"],["sawayama","kyoto"],["okazaki","hamamatsu"],["hamamatsu","sunpu"],["okazaki","nagashino"],["nagashino","sunpu"],["ichijodani","nanao"],["nanao","gifu"],["kyoto","arioka"],["arioka","ishiyama"],["sunpu","kofu"],["kofu","nagashino"],["kyoto","igaueno"],["igaueno","nagashima"],["ishiyama","takamatsu"],["sakai","takamatsu"],["yamazaki","kyoto"],["yamazaki","ishiyama"],["kitanosho","ichijodani"],["kitanosho","odani"],["komakiyama","kiyosu"],["komakiyama","inuyama"],["iwakizaki","kiyosu"],["iwakizaki","okazaki"],["iwaya","funai"],["funai","yanagawa"],["yanagawa","kagoshima"],["funai","kagoshima"],["yamanaka","odawara"],["odawara","edo"],["edo","oshijo"],["oshijo","aizuwakamatsu"],["odawara","oshijo"]];
+const EDGES=[["kiyosu","atsuta"],["kiyosu","inuyama"],["kiyosu","nagashima"],["atsuta","okazaki"],["okazaki","sunpu"],["inuyama","gifu"],["gifu","odani"],["odani","ichijodani"],["odani","kyoto"],["nagashima","kyoto"],["kyoto","ishiyama"],["ishiyama","sakai"],["odani","sawayama"],["sawayama","kyoto"],["okazaki","hamamatsu"],["hamamatsu","sunpu"],["okazaki","nagashino"],["nagashino","sunpu"],["ichijodani","nanao"],["nanao","gifu"],["kyoto","arioka"],["arioka","ishiyama"],["sunpu","kofu"],["kofu","nagashino"],["kyoto","igaueno"],["igaueno","nagashima"],["ishiyama","takamatsu"],["sakai","takamatsu"],["yamazaki","kyoto"],["yamazaki","ishiyama"],["kitanosho","ichijodani"],["kitanosho","odani"],["komakiyama","kiyosu"],["komakiyama","inuyama"],["iwakizaki","kiyosu"],["iwakizaki","okazaki"],["iwaya","funai"],["funai","yanagawa"],["yanagawa","kagoshima"],["funai","kagoshima"],["yamanaka","odawara"],["odawara","edo"],["edo","oshijo"],["oshijo","aizuwakamatsu"],["odawara","oshijo"]];
 const CITY={};CITIES.forEach(c=>CITY[c.id]=c);
 /* ============ 分區地圖（v28：三區切換・門戶航路；第五/六章新城加入 CITIES 後自動生效） ============ */
 const ZONES=[
@@ -1113,7 +1115,7 @@ function viewMap(){
     return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#a98c54" stroke-width="0.7" stroke-dasharray="2 1.4" opacity="0.8"/>`;}).join("");
   const nodes=CITIES.filter(c=>zoneOf(c.id)===zone).map(c=>{const own=S.owners[c.id]==="織田",neu=c.neutral&&!own;
     const adj=neighbors(S.pos).includes(c.id),gk=gatewayKind(c.id);
-    return `<button class="citynode c-${c.id} ${own?"own":neu?"neutral":"enemy"} ${S.pos===c.id?"here":""} ${adj?"adj":""} ${c.x>=92?"edge-r":""}" style="left:${c.x}%;top:${c.y}%" onclick="clickCity('${c.id}')" aria-label="${c.name}">
+    return `<button class="citynode c-${c.id} ${own?"own":neu?"neutral":"enemy"} ${S.pos===c.id?"here":""} ${adj?"adj":""} ${c.x>=92?"edge-r":c.x<=8?"edge-l":""}" style="left:${c.x}%;top:${c.y}%" onclick="clickCity('${c.id}')" aria-label="${c.name}">
       ${gk?`<span class="gate" title="${gk==="sea"?"船路門戶":"跨區陸路門戶"}">${gk==="sea"?"⚓":"🛤️"}</span>`:""}<div class="dot">${own?"🏯":neu?"🏘️":"⚔️"}</div><div class="nm">${c.name}</div><div class="fc">${esc(S.owners[c.id])}${adj?"・可行軍":""}</div></button>`;}).join("");
   const empty=CITIES.some(c=>zoneOf(c.id)===zone)?"":`<div class="absolute" style="inset:0;display:grid;place-items:center;text-align:center;padding:24px">
     <div><div style="font-size:46px">${zone==="west"?"🌊":"⛰️"}</div>
@@ -1247,7 +1249,7 @@ function townTiles(){
   /* 攻城（敵城專屬，醒目） */
   if(enemy){
     tiles.push({key:"siege",icon:"🔥",name:"攻打此城",hot:true,
-      status:`守軍 ${c.defenders.filter(id=>!S.party.includes(id)).length||1} 隊・城防 <b>${S.defs[c.id]}</b>`});
+      status:`守軍 ${visibleDefenders(c).length||1} 隊・城防 <b>${S.defs[c.id]}</b>`});
   }
   const lockStatus=enemy?"敵城不可使用<br>攻陷後開放":null;
   tiles.push({key:"rest",icon:"🛏️",name:"本丸・補兵",locked:enemy,
@@ -1340,7 +1342,7 @@ function townPanelHTML(key){
       <button class="btn w-full mt-3" onclick="closeTownPanel();storyBattle(${S.stage})">⚔️ 出陣：${st.name}</button>`;
   }
   if(key==="siege"){
-    const defs=c.defenders.filter(id=>!S.party.includes(id));
+    const defs=visibleDefenders(c);
     return `<p class="leading-relaxed">攻打<b>${c.name}</b>（${esc(S.owners[c.id])}）。</p>
       <p class="muted my-2">守軍：${defs.map(d=>G[d].name).join("、")||"城兵"}・城防 ${S.defs[c.id]}</p>
       <div class="grid gap-2">
@@ -1381,7 +1383,7 @@ function townPanelHTML(key){
         const holders=Object.keys(G).filter(id=>S.gens[id].equip===e.id);
         return `<div class="townRow"><div class="flex-1"><b>${e.name}</b> <span class="muted">${e.desc}</span>
           ${copies?`<div class="muted">已持有 ×${copies}${holders.length?`（${holders.map(id=>G[id].name).join("、")} 裝備中）`:"（未裝備）"}</div>`:""}</div>
-          ${buyable?`<button class="btn" ${S.gold<e.cost?"disabled":""} onclick="buyEquip('${e.id}')">購買 ${e.cost.toLocaleString()}</button>`:'<span class="gold font-bold">本批已售出</span>'}</div>`;}).join("")}</div>`;
+          ${buyable?`<button class="btn" ${S.gold<e.cost?"disabled":""} onclick="buyEquip('${e.id}')">購買 ${e.cost.toLocaleString()}</button>`:`<span class="gold font-bold">${e.secret?"魔王討伐戰利品":"本批已售出"}</span>`}</div>`;}).join("")}</div>`;
   }
   if(key==="merchant"){
     return `<p class="muted mb-2">持有金 ${S.gold.toLocaleString()}・軍糧 ${S.food.toLocaleString()}（行軍每城耗糧 150）。術法卷軸持有 ${scrollTotal()} 張（野外勝利掉落，商人不販售）。</p>
@@ -1406,7 +1408,7 @@ function townPanelHTML(key){
       <button class="btn w-full mt-3" ${taxed?"disabled":""} onclick="collectTax()">💰 徵收臨時稅（+${gain.toLocaleString()} 金）</button>`;
   }
   if(key==="info"){
-    const defs=c.defenders.filter(id=>!S.party.includes(id));
+    const defs=visibleDefenders(c);
     const recruitable=recruitableHere();
     return `<p class="leading-relaxed">${esc(c.desc)}</p>
       <div class="grid gap-2 mt-3">
@@ -2995,7 +2997,7 @@ function siegeChoice(cityId){
   if(townBlocked())return;
   const c=CITY[cityId];
   modal(`<h3 class="font-black gold">攻打${c.name}（${esc(S.owners[cityId])}）</h3>
-  <p class="muted my-1">守軍：${c.defenders.filter(d=>!S.party.includes(d)).map(d=>G[d].name).join("、")||"城兵"}・城防 ${S.defs[cityId]}</p>
+  <p class="muted my-1">守軍：${visibleDefenders(c).map(d=>G[d].name).join("、")||"城兵"}・城防 ${S.defs[cityId]}</p>
   <p class="muted my-1">攻城分兩階段：先在城外野戰擊潰野戰部隊，再攻城——城防歸零不會結束戰鬥，必須擊敗全部守將。</p>
   <div class="grid gap-2">
   <button class="btn" onclick="siege('${cityId}','assault')">🔥 強攻（武勇加成，速戰速決）</button>
@@ -3006,7 +3008,7 @@ function siege(cityId,mode){
   if(townBlocked())return;
   closeModal();S.pos=cityId;const c=CITY[cityId];
   const siegeLv=Math.max(3,3+S.stage*2+(c.def>=750?2:c.def>=600?1:0));
-  const defs=c.defenders.filter(id=>!S.party.includes(id)&&!(id==="ujimasa"&&S.ujimasaGone)&&!(id==="mitsuhide"&&S.mitsuhideGone)&&!(id==="katsuie"&&S.katsuieGone)&&!(id==="hisahide"&&S.hisahideGone)&&!(id==="murashige"&&S.murashigeGone));
+  const defs=visibleDefenders(c);
   const key="city"+cityId;
   if(S.phaseCleared&&S.phaseCleared[key]){startSiegePhase2(cityId,mode,siegeLv,defs);return;}
   let p1;
