@@ -282,6 +282,12 @@ button.plate{cursor:pointer;font-family:inherit}
 .fld-grid.zoom .fld-me{font-size:20px}
 .fld-nm{position:absolute;left:50%;bottom:1px;transform:translateX(-50%);font-size:9px;line-height:1.15;font-weight:700;color:#ffe9a8;text-shadow:0 1px 2px #000,0 0 3px #000;white-space:nowrap;pointer-events:none;z-index:2}
 .fld-grid.zoom .fld-city{padding-bottom:9px}
+.fld-grid.full .fld{font-size:9px;border-radius:2px;overflow:hidden}
+.zonebar{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+.zonebtn{padding:8px 2px;border-radius:10px;border:1px solid #6f5a36;background:#2a2118;color:#e8dcc0;font-weight:800;font-size:.86rem;cursor:pointer}
+.zonebtn.on{background:#8c2b1f;color:#fff;border-color:#f2c94c}
+.zonebtn .zc{display:block;font-size:.68rem;font-weight:600;opacity:.85;margin-top:1px}
+.citynode .gate{position:absolute;top:-5px;right:4px;font-size:11px;line-height:1;filter:drop-shadow(0 1px 2px #000);z-index:4}
 .fxOverlay.thunder{background:radial-gradient(circle at 72% 40%,rgba(255,240,120,.9),rgba(120,90,255,.45) 45%,transparent 70%)}
 .fxOverlay.charm{background:radial-gradient(circle at 72% 50%,rgba(255,140,200,.75),rgba(200,60,140,.4) 45%,transparent 70%)}
 .fxOverlay.mist{background:linear-gradient(180deg,rgba(200,210,220,.25),rgba(160,175,190,.65),rgba(200,210,220,.25))}
@@ -435,34 +441,48 @@ function recruitableHere(){return Object.keys(G).filter(id=>id!=="nobunaga"&&!S.
 function lockedGenerals(){return Object.keys(G).filter(id=>id!=="nobunaga"&&!S.party.includes(id)&&unlockStage(id)>S.stage);}
 const G={};GENERALS.forEach(a=>{G[a[0]]={id:a[0],name:a[1],faction:a[2],lead:a[3],brave:a[4],wis:a[5],pol:a[6],senpo:a[7],eff:a[8],traits:a[9],idea:a[10],amb:a[11],cav:a[12],gun:a[13]};});
 const CITIES=[
-{id:"kiyosu",name:"清洲城",x:64,y:50,owner:"織田",income:900,food:500,def:0,desc:"織田家本據，尾張的中心。",recruit:["nobutada","kazumasu","narimasa","tsuneoki","moriyoshi"],defenders:[]},
-{id:"atsuta",name:"熱田",x:72,y:70,owner:"織田",income:600,food:400,def:0,desc:"熱田神宮門前町，桶狹間出陣之地。",recruit:["nobukatsu"],defenders:[]},
-{id:"inuyama",name:"犬山城",x:66,y:32,owner:"織田信清",income:550,food:350,def:0,desc:"木曾川畔的要衝，由織田信清據守，美濃攻略的門戶。",recruit:["nobumori"],defenders:[]},
-{id:"okazaki",name:"岡崎城",x:86,y:62,owner:"德川",income:700,food:450,def:0,desc:"盟友德川家康的居城，可休整招募。",recruit:["hanzo","yasumasa"],defenders:[],neutral:true},
-{id:"sunpu",name:"駿府城",x:90,y:36,owner:"今川",income:1100,food:700,def:900,desc:"今川家本據，東海道第一大城。",recruit:[],defenders:["ujizane","motonobu"]},
-{id:"gifu",name:"岐阜城",x:50,y:28,owner:"齋藤",income:1000,food:650,def:800,desc:"稻葉山城，美濃的要害。",recruit:["hanbei"],defenders:["tatsuoki","ittetsu","morinari"]},
-{id:"nagashima",name:"長島",x:46,y:58,owner:"一向一揆",income:650,food:500,def:600,desc:"一向一揆的據點，信徒眾多。",recruit:[],defenders:["murashige","junkei"]},
-{id:"odani",name:"小谷城",x:33,y:30,owner:"淺井",income:800,food:550,def:750,desc:"淺井長政的居城，北近江要衝。",recruit:[],defenders:["nagamasa","hisamasa","isono"]},
-{id:"ichijodani",name:"一乘谷",x:18,y:16,owner:"朝倉",income:850,food:600,def:700,desc:"朝倉家的城下町，北陸的京都。",recruit:[],defenders:["yoshikage","kagemasa"]},
-{id:"kyoto",name:"京都",x:20,y:50,owner:"三好",income:1400,food:800,def:850,desc:"天下之中樞，上洛的目標。",recruit:["fujitaka","junkei","mitsuhide"],defenders:["miyoshi3","hisahide"]},
-{id:"ishiyama",name:"石山本願寺",x:11,y:70,owner:"本願寺",income:900,food:600,def:950,desc:"一向宗總本山，堅固無比。",recruit:[],defenders:["murashige","miyoshi3"]},
-{id:"sakai",name:"堺",x:24,y:88,owner:"商人自治",income:1200,food:500,def:0,desc:"自由都市，商人雲集，物資豐富。",recruit:["kanbei","murashige"],defenders:[],neutral:true},
-{id:"sawayama",name:"佐和山城",x:40,y:38,owner:"淺井",income:700,food:500,def:650,desc:"淺井家重臣磯野員昌的居城，近江要衝。",recruit:[],defenders:["isono"]},
-{id:"hamamatsu",name:"濱松城",x:93,y:70,owner:"德川",income:750,food:500,def:0,desc:"德川家康的新本據，遠江的中心。",recruit:["tadatsugu"],defenders:[],neutral:true},
-{id:"nagashino",name:"長篠城",x:80,y:42,owner:"德川",income:500,food:350,def:0,desc:"三河山中的小城，扼守武田進入三河的門戶。",recruit:["naomasa"],defenders:[],neutral:true},
-{id:"nanao",name:"七尾城",x:30,y:6,owner:"上杉",income:700,food:450,def:800,desc:"能登半島的海港城，上杉謙信越中出陣的據點。",recruit:[],defenders:["kagekatsu","kanetsugu"]},
-{id:"arioka",name:"有岡城",x:17,y:60,owner:"荒木",income:650,food:400,def:700,desc:"攝津的要衝，荒木村重的居城，村重叛變的舞台。",recruit:[],defenders:["murashige"]},
-{id:"kofu",name:"甲府城",x:88,y:20,owner:"武田",income:900,food:550,def:850,desc:"武田家的本據甲府盆地，甲州征伐的目標。",recruit:[],defenders:["katsuyori","baisetsu"]},
-{id:"igaueno",name:"伊賀上野城",x:34,y:66,owner:"伊賀眾",income:550,food:400,def:600,desc:"伊賀忍者的故鄉，山城林立、忍者眾盤據。",recruit:[],defenders:["momochi"]},
-{id:"takamatsu",name:"高松城",x:6,y:80,owner:"毛利",income:800,food:500,def:800,desc:"備中高松城，毛利家的前線要塞，沼澤環繞易守難攻。",recruit:[],defenders:["munenori","takakage"]},
-{id:"yamazaki",name:"山崎",x:13,y:57,owner:"明智",income:600,food:400,def:600,desc:"天王山麓的要地，京都與石山之間的決戰之地。",recruit:[],defenders:["hidemitsu"]},
-{id:"kitanosho",name:"北之庄城",x:26,y:21,owner:"柴田",income:850,food:550,def:850,desc:"越前北之庄城，柴田勝家的居城，賤岳決戰的收尾之地。",recruit:[],defenders:["katsuie","morimasa"]},
-{id:"komakiyama",name:"小牧山城",x:55,y:40,owner:"織田",income:650,food:450,def:700,desc:"尾張小牧山城，信長舊城，小牧之戰的織田本陣。",recruit:[],defenders:[]},
-{id:"iwakizaki",name:"岩崎城",x:77,y:54,owner:"織田信雄",income:550,food:400,def:650,desc:"尾張與三河境的岩崎城，長久手之戰的前哨。",recruit:[],defenders:["tadatsugu"]}
+{id:"kiyosu",zone:"kinai",fx:22,fy:9,name:"清洲城",x:64,y:50,owner:"織田",income:900,food:500,def:0,desc:"織田家本據，尾張的中心。",recruit:["nobutada","kazumasu","narimasa","tsuneoki","moriyoshi"],defenders:[]},
+{id:"atsuta",zone:"kinai",fx:23,fy:12,name:"熱田",x:72,y:70,owner:"織田",income:600,food:400,def:0,desc:"熱田神宮門前町，桶狹間出陣之地。",recruit:["nobukatsu"],defenders:[]},
+{id:"inuyama",zone:"kinai",fx:22,fy:6,name:"犬山城",x:66,y:32,owner:"織田信清",income:550,food:350,def:0,desc:"木曾川畔的要衝，由織田信清據守，美濃攻略的門戶。",recruit:["nobumori"],defenders:[]},
+{id:"okazaki",zone:"kinai",fx:25,fy:11,name:"岡崎城",x:86,y:62,owner:"德川",income:700,food:450,def:0,desc:"盟友德川家康的居城，可休整招募。",recruit:["hanzo","yasumasa"],defenders:[],neutral:true},
+{id:"sunpu",zone:"kinai",fx:26,fy:7,name:"駿府城",x:90,y:36,owner:"今川",income:1100,food:700,def:900,desc:"今川家本據，東海道第一大城。",recruit:[],defenders:["ujizane","motonobu"]},
+{id:"gifu",zone:"kinai",fx:20,fy:5,name:"岐阜城",x:50,y:28,owner:"齋藤",income:1000,food:650,def:800,desc:"稻葉山城，美濃的要害。",recruit:["hanbei"],defenders:["tatsuoki","ittetsu","morinari"]},
+{id:"nagashima",zone:"kinai",fx:19,fy:10,name:"長島",x:46,y:58,owner:"一向一揆",income:650,food:500,def:600,desc:"一向一揆的據點，信徒眾多。",recruit:[],defenders:["murashige","junkei"]},
+{id:"odani",zone:"kinai",fx:17,fy:6,name:"小谷城",x:33,y:30,owner:"淺井",income:800,food:550,def:750,desc:"淺井長政的居城，北近江要衝。",recruit:[],defenders:["nagamasa","hisamasa","isono"]},
+{id:"ichijodani",zone:"kinai",fx:15,fy:4,name:"一乘谷",x:18,y:16,owner:"朝倉",income:850,food:600,def:700,desc:"朝倉家的城下町，北陸的京都。",recruit:[],defenders:["yoshikage","kagemasa"]},
+{id:"kyoto",zone:"kinai",fx:15,fy:9,name:"京都",x:20,y:50,owner:"三好",income:1400,food:800,def:850,desc:"天下之中樞，上洛的目標。",recruit:["fujitaka","junkei","mitsuhide"],defenders:["miyoshi3","hisahide"]},
+{id:"ishiyama",zone:"kinai",fx:14,fy:12,name:"石山本願寺",x:11,y:70,owner:"本願寺",income:900,food:600,def:950,desc:"一向宗總本山，堅固無比。",recruit:[],defenders:["murashige","miyoshi3"]},
+{id:"sakai",zone:"kinai",fx:16,fy:15,name:"堺",x:24,y:88,owner:"商人自治",income:1200,food:500,def:0,desc:"自由都市，商人雲集，物資豐富。",recruit:["kanbei","murashige"],defenders:[],neutral:true},
+{id:"sawayama",zone:"kinai",fx:18,fy:7,name:"佐和山城",x:40,y:38,owner:"淺井",income:700,food:500,def:650,desc:"淺井家重臣磯野員昌的居城，近江要衝。",recruit:[],defenders:["isono"]},
+{id:"hamamatsu",zone:"kinai",fx:26,fy:12,name:"濱松城",x:93,y:70,owner:"德川",income:750,food:500,def:0,desc:"德川家康的新本據，遠江的中心。",recruit:["tadatsugu"],defenders:[],neutral:true},
+{id:"nagashino",zone:"kinai",fx:24,fy:8,name:"長篠城",x:80,y:42,owner:"德川",income:500,food:350,def:0,desc:"三河山中的小城，扼守武田進入三河的門戶。",recruit:["naomasa"],defenders:[],neutral:true},
+{id:"nanao",zone:"kinai",fx:16,fy:2,name:"七尾城",x:30,y:6,owner:"上杉",income:700,food:450,def:800,desc:"能登半島的海港城，上杉謙信越中出陣的據點。",recruit:[],defenders:["kagekatsu","kanetsugu"]},
+{id:"arioka",zone:"kinai",fx:15,fy:11,name:"有岡城",x:17,y:60,owner:"荒木",income:650,food:400,def:700,desc:"攝津的要衝，荒木村重的居城，村重叛變的舞台。",recruit:[],defenders:["murashige"]},
+{id:"kofu",zone:"kinai",fx:25,fy:4,name:"甲府城",x:88,y:20,owner:"武田",income:900,food:550,def:850,desc:"武田家的本據甲府盆地，甲州征伐的目標。",recruit:[],defenders:["katsuyori","baisetsu"]},
+{id:"igaueno",zone:"kinai",fx:17,fy:12,name:"伊賀上野城",x:34,y:66,owner:"伊賀眾",income:550,food:400,def:600,desc:"伊賀忍者的故鄉，山城林立、忍者眾盤據。",recruit:[],defenders:["momochi"]},
+{id:"takamatsu",zone:"kinai",fx:13,fy:14,name:"高松城",x:6,y:80,owner:"毛利",income:800,food:500,def:800,desc:"備中高松城，毛利家的前線要塞，沼澤環繞易守難攻。",recruit:[],defenders:["munenori","takakage"]},
+{id:"yamazaki",zone:"kinai",fx:14,fy:10,name:"山崎",x:13,y:57,owner:"明智",income:600,food:400,def:600,desc:"天王山麓的要地，京都與石山之間的決戰之地。",recruit:[],defenders:["hidemitsu"]},
+{id:"kitanosho",zone:"kinai",fx:16,fy:4,name:"北之庄城",x:26,y:21,owner:"柴田",income:850,food:550,def:850,desc:"越前北之庄城，柴田勝家的居城，賤岳決戰的收尾之地。",recruit:[],defenders:["katsuie","morimasa"]},
+{id:"komakiyama",zone:"kinai",fx:20,fy:7,name:"小牧山城",x:55,y:40,owner:"織田",income:650,food:450,def:700,desc:"尾張小牧山城，信長舊城，小牧之戰的織田本陣。",recruit:[],defenders:[]},
+{id:"iwakizaki",zone:"kinai",fx:24,fy:10,name:"岩崎城",x:77,y:54,owner:"織田信雄",income:550,food:400,def:650,desc:"尾張與三河境的岩崎城，長久手之戰的前哨。",recruit:[],defenders:["tadatsugu"]}
 ];
 const EDGES=[["kiyosu","atsuta"],["kiyosu","inuyama"],["kiyosu","nagashima"],["atsuta","okazaki"],["okazaki","sunpu"],["inuyama","gifu"],["gifu","odani"],["odani","ichijodani"],["odani","kyoto"],["nagashima","kyoto"],["kyoto","ishiyama"],["ishiyama","sakai"],["inuyama","kiyosu"],["odani","sawayama"],["sawayama","kyoto"],["okazaki","hamamatsu"],["hamamatsu","sunpu"],["okazaki","nagashino"],["nagashino","sunpu"],["ichijodani","nanao"],["nanao","gifu"],["kyoto","arioka"],["arioka","ishiyama"],["sunpu","kofu"],["kofu","nagashino"],["kyoto","igaueno"],["igaueno","nagashima"],["ishiyama","takamatsu"],["sakai","takamatsu"],["yamazaki","kyoto"],["yamazaki","ishiyama"],["kitanosho","ichijodani"],["kitanosho","odani"],["komakiyama","kiyosu"],["komakiyama","inuyama"],["iwakizaki","kiyosu"],["iwakizaki","okazaki"]];
 const CITY={};CITIES.forEach(c=>CITY[c.id]=c);
-function neighbors(id){const r=[];EDGES.forEach(e=>{if(e[0]===id)r.push(e[1]);if(e[1]===id)r.push(e[0]);});return r;}
+/* ============ 分區地圖（v28：三區切換・門戶航路；第五/六章新城加入 CITIES 後自動生效） ============ */
+const ZONES=[
+ {id:"kinai",name:"畿內・中國",note:"",routes:""},
+ {id:"west",name:"四國・九州",note:"第五章「西國平定」開放",routes:"⚓ 瀨戶內海航路：堺・高松城 → 岡豐城<br>⚓ 豐後水道：高松城 → 岩屋城・府內城"},
+ {id:"east",name:"關東・奧州",note:"第六章「天下統一」開放",routes:"🛤️ 東海道：駿府城・甲府城 → 山中城・小田原城<br>🛤️ 北陸・奧州街道：北之庄城・七尾城 → 會津若松城"}];
+const ZONE_MAP={};ZONES.forEach(z=>ZONE_MAP[z.id]=z);
+/* 船路邊（渡海）：目的地為第五章新城（岡豐/岩屋/府內），加入 CITIES 後自動成為可行軍相鄰邊 */
+const SEA_EDGES=[["sakai","okofune"],["takamatsu","okofune"],["takamatsu","iwaya"],["takamatsu","funai"]];
+/* 跨區陸路邊（門戶城）：目的地為第六章新城（山中/小田原/會津若松），同上自動生效 */
+const GATEWAY_EDGES=[["sunpu","yamanaka"],["kofu","odawara"],["kitanosho","aizuwakamatsu"],["nanao","aizuwakamatsu"]];
+function zoneOf(id){return (CITY[id]&&CITY[id].zone)||"kinai";}
+function isSeaEdge(a,b){return SEA_EDGES.some(e=>(e[0]===a&&e[1]===b)||(e[0]===b&&e[1]===a));}
+function gatewayKind(id){if(SEA_EDGES.some(e=>e.includes(id)))return"sea";if(GATEWAY_EDGES.some(e=>e.includes(id)))return"land";return null;}
+function neighbors(id){const r=[];EDGES.concat(SEA_EDGES,GATEWAY_EDGES).forEach(e=>{
+  if(e[0]===id&&CITY[e[1]])r.push(e[1]);if(e[1]===id&&CITY[e[0]])r.push(e[0]);});return r;}
 const EQUIP=[
 {id:"muramasa",name:"妖刀村正",cost:3000,brave:8,desc:"武勇+8"},
 {id:"masamune_b",name:"正宗之刀",cost:2600,lead:5,brave:5,desc:"統率+5 武勇+5"},
@@ -740,13 +760,14 @@ function defaultState(){
   const owners={},lords={},defs={};CITIES.forEach(c=>{owners[c.id]=c.owner;lords[c.id]=null;defs[c.id]=c.def;});
   const s={gold:15000,food:3000,year:1560,month:5,stage:0,pos:"kiyosu",party:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],
     formation:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],gens,owners,lords,defs,items:{heal:2,morale:1,bomb:0},scrolls:emptyScrolls(),
-    ownedEquip:[],equipCycle:0,moraleBonus:0,wins:0,field:null,chapterDone:false,chapter2Done:false,chapter3Done:false,chapter4Done:false,honnoji:null,ch4Opened:false,katsuieGone:false,katsuieEventDone:false,kazumasuDone:false,nobukatsuEventDone:false,awayNobukatsu:false,awayIeyasu:false,murashigeDone:false,murashigeGone:false,hisahideDone:false,hisahideGone:false,mitsuhideGone:false,phaseCleared:{},taxedMonth:"",msg:"今川大軍壓境尾張，決戰桶狹間的時刻到了！"};
+    ownedEquip:[],equipCycle:0,moraleBonus:0,wins:0,field:null,mapV:2,chapterDone:false,chapter2Done:false,chapter3Done:false,chapter4Done:false,honnoji:null,ch4Opened:false,katsuieGone:false,katsuieEventDone:false,kazumasuDone:false,nobukatsuEventDone:false,awayNobukatsu:false,awayIeyasu:false,murashigeDone:false,murashigeGone:false,hisahideDone:false,hisahideGone:false,mitsuhideGone:false,phaseCleared:{},taxedMonth:"",msg:"今川大軍壓境尾張，決戰桶狹間的時刻到了！"};
   s.party.forEach(id=>{gens[id].troops=Math.round(600+grownStat(G[id].lead,1)*14+1*120+0*250);}); // 與 maxTroops 同公式（Lv1・組頭・無家寶）
   return s;
 }
 function saveAuto(){if(S)localStorage.setItem("tenka2_auto",JSON.stringify(S));}
 function loadData(key){try{const d=localStorage.getItem(key);return d?JSON.parse(d):null;}catch(e){return null;}}
 function normalizeState(state){
+  const _mapV2=!!(state&&typeof state==="object"&&state.mapV===2);
   const d=defaultState();S=Object.assign(d,(state&&typeof state==="object")?state:{});
   const num=(v,fb)=>Number.isFinite(v)?v:fb;
   const intGE0=(v,fb)=>Math.max(0,Math.floor(num(v,fb||0)));
@@ -804,6 +825,10 @@ function normalizeState(state){
     const holders=[...S.party,...Object.keys(G).filter(id=>!S.party.includes(id))]
       .filter(id=>S.gens[id].equip===e.id);
     holders.slice(copies).forEach(id=>{S.gens[id].equip=null;});});
+  /* v28 分區地圖：舊存檔野外座標為舊格網（20×14），吸附回所在城格位（行軍目標保留） */
+  if(!_mapV2&&S.field&&typeof S.field==="object"&&S.field.active){
+    const p=FIELD_CITY_POS[S.pos];if(p){S.field.x=p.x;S.field.y=p.y;}}
+  S.mapV=2;
   /* 野外行走狀態驗證：座標越界整組丟棄；行軍目標與目前劇情不符丟棄行軍（防跳關） */
   if(S.field&&typeof S.field==="object"&&S.field.active){
     const F=S.field;
@@ -814,7 +839,7 @@ function normalizeState(state){
   S.party.forEach(id=>{const mx=maxTroops(id);S.gens[id].troops=Math.max(0,Math.min(mx,num(S.gens[id].troops,0)));});
   return S;
 }
-function startGame(state,loadedMsg){townPanel=null;normalizeState(state);$("startScreen").style.display="none";closeModal();battle=null;tab="map";setBgmZone("game");
+function startGame(state,loadedMsg){townPanel=null;mapZone=null;normalizeState(state);$("startScreen").style.display="none";closeModal();battle=null;tab="map";setBgmZone("game");
   if(loadedMsg)S.msg=loadedMsg;render();saveAuto();}
 function newGame(){
   if(loadData("tenka2_auto")&&!confirm("已有自動存檔，開啟新遊戲將覆蓋自動存檔（手動槽不受影響）。確定嗎？"))return;
@@ -889,18 +914,32 @@ function render(){
   if(tab==="city"&&townPanel&&townPanel.city===S.pos)openTownPanel(townPanel.key,true);
 }
 /* ============ 野外行走（自由移動・隨機遇敵） ============ */
-const FIELD_COLS=20,FIELD_ROWS=14;
-const FIELD_CITY_POS={};CITIES.forEach(c=>{FIELD_CITY_POS[c.id]={x:Math.round(c.x/100*(FIELD_COLS-1)),y:Math.round(c.y/100*(FIELD_ROWS-1))};});
+const FIELD_COLS=36,FIELD_ROWS=20;
+const FIELD_CITY_POS={};CITIES.forEach(c=>{FIELD_CITY_POS[c.id]={x:c.fx,y:c.fy};});
 const FIELD_CITY_AT={};Object.entries(FIELD_CITY_POS).forEach(([id,p])=>{FIELD_CITY_AT[p.x+","+p.y]=id;});
 const FIELD_MAP=(()=>{
   const g=Array.from({length:FIELD_ROWS},()=>Array(FIELD_COLS).fill("."));
   const put=(x,y,t)=>{if(x>=0&&x<FIELD_COLS&&y>=0&&y<FIELD_ROWS)g[y][x]=t;};
-  [[13,11],[14,11],[15,11],[16,11],[17,11],[18,11],[19,11],[13,12],[14,12],[15,12],[16,12],[17,12],[18,12],[19,12],[14,13],[15,13],[16,13],[17,13],[18,13],[19,13]].forEach(([x,y])=>put(x,y,"W"));
-  put(5,3,"W");put(6,3,"W");
-  for(let y=0;y<=6;y++)put(11,y,"R");put(11,4,"B");
-  [[0,0],[2,0],[5,0],[8,0],[10,0],[14,0],[17,0],[19,0],[1,1],[6,1],[12,1],[15,1],[18,2],[9,2],[16,3],[0,3]].forEach(([x,y])=>put(x,y,"M"));
-  [[8,6],[9,6],[8,7],[12,9],[13,8],[4,9],[3,9],[15,6],[16,7],[10,10],[11,9],[7,10],[18,7],[2,6],[17,8]].forEach(([x,y])=>put(x,y,"F"));
-  EDGES.forEach(([a,b])=>{const A=FIELD_CITY_POS[a],B=FIELD_CITY_POS[b];let x=A.x,y=A.y;
+  const rect=(x0,y0,x1,y1,t)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)put(x,y,t);};
+  /* 西側海域（日本海・瀨戶內海・豐後水道）先全填海，再 carve 四國・九州陸地；
+     海牆 x10-11 使野外步行不可跨區，跨區一律經門戶城船路行軍 */
+  rect(0,0,11,19,"W");
+  rect(4,6,8,6,".");rect(3,7,9,8,".");rect(4,9,8,9,".");                 /* 四國 */
+  rect(2,11,6,11,".");rect(1,12,7,13,".");rect(1,14,6,15,".");rect(2,16,5,17,".");rect(3,18,4,18,"."); /* 九州 */
+  /* 南岸・東岸海域（太平洋・駿河灣） */
+  rect(12,18,35,19,"W");rect(12,17,27,17,"W");rect(20,16,27,16,"W");
+  rect(28,15,35,17,"W");rect(35,0,35,14,"W");rect(34,0,35,1,"W");
+  rect(27,11,27,13,"W");
+  rect(12,0,33,0,"M");                                  /* 北岸山地 */
+  put(16,7,"W");put(16,8,"W");                          /* 琵琶湖 */
+  for(let y=3;y<=8;y++)put(21,y,"R");put(21,6,"B");     /* 木曾川＋橋 */
+  [[14,1],[19,1],[24,1],[30,1],[13,3],[23,3],[27,3],[29,3],[33,4],[15,5],[24,5],[28,5],
+   [31,6],[5,7],[3,12],[5,14],[17,13],[25,9],[28,8],[34,7],[12,10],[26,15],[6,15],[32,12]
+  ].forEach(([x,y])=>put(x,y,"M"));
+  [[15,2],[20,2],[26,2],[31,2],[14,5],[18,4],[22,4],[30,5],[13,8],[18,9],[23,10],[29,9],
+   [4,8],[7,12],[2,14],[4,16],[16,13],[24,13],[33,8],[28,13],[19,15],[12,6]
+  ].forEach(([x,y])=>put(x,y,"F"));
+  EDGES.forEach(([a,b])=>{const A=FIELD_CITY_POS[a],B=FIELD_CITY_POS[b];if(!A||!B)return;let x=A.x,y=A.y;
     const stepRoad=(x,y)=>{if(g[y][x]==="."||g[y][x]==="F")g[y][x]="=";};
     while(x!==B.x){stepRoad(x,y);x+=Math.sign(B.x-x);}
     while(y!==B.y){stepRoad(x,y);y+=Math.sign(B.y-y);}
@@ -908,7 +947,10 @@ const FIELD_MAP=(()=>{
   Object.entries(FIELD_CITY_POS).forEach(([id,p])=>{g[p.y][p.x]="C";});
   return g.map(r=>r.join(""));
 })();
-function fieldNearCity(x,y){let best=null,bd=1e9;CITIES.forEach(c=>{const p=FIELD_CITY_POS[c.id];const d=Math.abs(p.x-x)+Math.abs(p.y-y);if(d<bd){bd=d;best=c.id;}});return best;}
+function fieldRegion(x){return x<=11?"west":x>=28?"east":"kinai";}
+function fieldNearCity(x,y){const rg=fieldRegion(x);let best=null,bd=1e9;
+  const scan=list=>list.forEach(c=>{const p=FIELD_CITY_POS[c.id];const d=Math.abs(p.x-x)+Math.abs(p.y-y);if(d<bd){bd=d;best=c.id;}});
+  scan(CITIES.filter(c=>zoneOf(c.id)===rg));if(!best)scan(CITIES);return best;}
 function enterField(){
   const p=FIELD_CITY_POS[S.pos];
   S.field={active:true,x:p.x,y:p.y,grace:2};
@@ -982,7 +1024,7 @@ function viewField(){
   return `<div class="card">
     <h3 class="font-black gold">${F.march?`🚩 行軍中：目標 ${esc(CITY[F.march.target].name)}`:`🗺️ 野外行走（${esc(CITY[nearId].name)}一帶・${esc(S.owners[nearId])}領）`}</h3>
     <p class="muted">所在地形：${tName}（遇敵率約 ${ratePct}%）｜軍糧 ${S.food.toLocaleString()}（每步耗 6）｜📜 卷軸 ${scrollTotal()} 張<br>${F.march?marchHint+"行軍目標以 🎯 標示，抵達後點「發動攻勢」；途中會遭遇盜匪與關卡士兵，勝利可掉落道具・術法卷軸。":"踩到城池格即抵達該城；敵領・森林・山地遇敵率較高，野外勝利可隨機掉落道具或術法卷軸（強敵掉高級卷軸機率較高）。"}</p>${F.march&&FIELD_CITY_AT[F.x+","+F.y]===F.march.target?`<button class="btn w-full my-2" onclick="marchAssault()">⚔️ 已抵達${esc(CITY[F.march.target].name)}——發動攻勢！</button>`:""}
-    <div class="fld-grid${fieldZoom?" zoom":""}" style="grid-template-columns:repeat(${VW},minmax(0,1fr))">${cells}</div>
+    <div class="fld-grid${fieldZoom?" zoom":" full"}" style="grid-template-columns:repeat(${VW},minmax(0,1fr))">${cells}</div>
     <div class="fld-pad">
       <span></span><button class="btn2" onclick="fieldStep(0,-1)">▲</button><span></span>
       <button class="btn2" onclick="fieldStep(-1,0)">◀</button><button class="btn2" onclick="fieldStep(0,1)">▼</button><button class="btn2" onclick="fieldStep(1,0)">▶</button>
@@ -1003,39 +1045,56 @@ document.addEventListener("keydown",e=>{
   else if(k==="ArrowLeft"||k==="a"||k==="A"){fieldStep(-1,0);e.preventDefault();}
   else if(k==="ArrowRight"||k==="d"||k==="D"){fieldStep(1,0);e.preventDefault();}
 });
+let mapZone=null;
+function setMapZone(z){mapZone=z;render();}
 function viewMap(){
   if(S.field&&S.field.active)return viewField();
-  const lines=EDGES.map(e=>{const a=CITY[e[0]],b=CITY[e[1]];
+  const zone=mapZone||zoneOf(S.pos),zm=ZONE_MAP[zone],atHome=zone===zoneOf(S.pos);
+  const zbar=ZONES.map(z=>{const n=CITIES.filter(c=>zoneOf(c.id)===z.id).length;
+    return `<button class="zonebtn ${zone===z.id?"on":""}" onclick="setMapZone('${z.id}')">${z.name}<span class="zc">${n?n+" 座城":"未開放"}${zoneOf(S.pos)===z.id?"・📍所在":""}</span></button>`;}).join("");
+  const lines=EDGES.filter(e=>zoneOf(e[0])===zone&&zoneOf(e[1])===zone).map(e=>{const a=CITY[e[0]],b=CITY[e[1]];
     return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#a98c54" stroke-width="0.7" stroke-dasharray="2 1.4" opacity="0.8"/>`;}).join("");
-  const nodes=CITIES.map(c=>{const own=S.owners[c.id]==="織田",neu=c.neutral&&!own;
-    const adj=neighbors(S.pos).includes(c.id);
+  const nodes=CITIES.filter(c=>zoneOf(c.id)===zone).map(c=>{const own=S.owners[c.id]==="織田",neu=c.neutral&&!own;
+    const adj=neighbors(S.pos).includes(c.id),gk=gatewayKind(c.id);
     return `<button class="citynode c-${c.id} ${own?"own":neu?"neutral":"enemy"} ${S.pos===c.id?"here":""} ${adj?"adj":""} ${c.x>=92?"edge-r":""}" style="left:${c.x}%;top:${c.y}%" onclick="clickCity('${c.id}')" aria-label="${c.name}">
-      <div class="dot">${own?"🏯":neu?"🏘️":"⚔️"}</div><div class="nm">${c.name}</div><div class="fc">${esc(S.owners[c.id])}${adj?"・可行軍":""}</div></button>`;}).join("");
+      ${gk?`<span class="gate" title="${gk==="sea"?"船路門戶":"跨區陸路門戶"}">${gk==="sea"?"⚓":"🛤️"}</span>`:""}<div class="dot">${own?"🏯":neu?"🏘️":"⚔️"}</div><div class="nm">${c.name}</div><div class="fc">${esc(S.owners[c.id])}${adj?"・可行軍":""}</div></button>`;}).join("");
+  const empty=CITIES.some(c=>zoneOf(c.id)===zone)?"":`<div class="absolute" style="inset:0;display:grid;place-items:center;text-align:center;padding:24px">
+    <div><div style="font-size:46px">${zone==="west"?"🌊":"⛰️"}</div>
+    <div class="font-black" style="font-size:21px;text-shadow:0 1px 3px #000">${zm.name}</div>
+    <p style="color:#e8dcc0;line-height:1.9;margin-top:6px">${zm.note}<br>${zm.routes}</p></div></div>`;
   let story="";
-  if(S.stage===0)story=`<button class="btn w-full" onclick="storyBattle(0)">⚔️ 劇情：桶狹間之戰（迎擊今川義元）</button>`;
-  else if(S.stage===1)story=`<button class="btn w-full" onclick="storyBattle(1)">⚔️ 劇情：美濃攻略（攻打岐阜城）</button>`;
-  else if(S.stage===2)story=`<button class="btn w-full" onclick="storyBattle(2)">⚔️ 劇情：上洛（進攻京都・三好三人眾）</button>`;
-  return `<div class="card relative" style="height:430px;background:radial-gradient(circle at 70% 20%,#3a4a35,#24301f 55%,#1a2417);overflow:hidden">
+  if(atHome){
+    if(S.stage===0)story=`<button class="btn w-full" onclick="storyBattle(0)">⚔️ 劇情：桶狹間之戰（迎擊今川義元）</button>`;
+    else if(S.stage===1)story=`<button class="btn w-full" onclick="storyBattle(1)">⚔️ 劇情：美濃攻略（攻打岐阜城）</button>`;
+    else if(S.stage===2)story=`<button class="btn w-full" onclick="storyBattle(2)">⚔️ 劇情：上洛（進攻京都・三好三人眾）</button>`;
+  }
+  return `<div class="zonebar">${zbar}</div>
+    <div class="card relative" style="height:430px;background:radial-gradient(circle at 70% 20%,#3a4a35,#24301f 55%,#1a2417);overflow:hidden">
     <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">${lines}</svg>
-    <div class="absolute top-2 left-3 font-black" style="text-shadow:0 1px 3px #000">東海・近畿</div>${nodes}</div>
+    <div class="absolute top-2 left-3 font-black" style="text-shadow:0 1px 3px #000">${zm.name}</div>${empty}${nodes}</div>
     <div class="grid gap-2 mt-3">${story}
-    <button class="btn2 w-full" onclick="enterField()">🗺️ 出城・野外行走（自由移動・每步耗糧6・遇敵勝利掉道具・術法卷軸）</button>
-    <p class="muted">點相鄰城池行軍（耗軍糧150，途中可能遇敵）；點所在城池進入城下町；點敵城可查看並攻城。每月結算我方城池收入，城主政務越高收入越多。</p></div>`;
+    ${atHome?`<button class="btn2 w-full" onclick="enterField()">🗺️ 出城・野外行走（自由移動・每步耗糧6・遇敵勝利掉道具・術法卷軸）</button>`
+      :`<button class="btn2 w-full" onclick="setMapZone('${zoneOf(S.pos)}')">📍 回到所在區（${ZONE_MAP[zoneOf(S.pos)].name}・${esc(CITY[S.pos].name)}）</button>`}
+    <p class="muted">點相鄰城池行軍（耗軍糧150，途中可能遇敵）；點所在城池進入城下町；點敵城可查看並攻城。⚓ 船路門戶・🛤️ 跨區陸路門戶，跨區行軍經門戶城相鄰邊渡海／陸行。每月結算我方城池收入，城主政務越高收入越多。</p></div>`;
 }
 function clickCity(id){
   townPanel=null;
   const c=CITY[id];
   if(id===S.pos){tab="city";render();return;}
+  const sea=isSeaEdge(S.pos,id),cross=zoneOf(id)!==zoneOf(S.pos);
+  const gk=gatewayKind(id);
+  const gateHint=gk&&!neighbors(id).some(n=>zoneOf(n)!==zoneOf(id))
+    ?`<p class="muted">${gk==="sea"?"⚓ 船路門戶：第五章開放後可由此渡海前往四國・九州。":"🛤️ 跨區陸路門戶：第六章開放後可由此前往關東・奧州。"}</p>`:"";
   if(neighbors(S.pos).includes(id)){
     modal(`<h3 class="text-lg font-black gold">${c.name}（${esc(S.owners[id])}）</h3>
-      <p class="my-2">${esc(c.desc)}</p>
+      <p class="my-2">${esc(c.desc)}</p>${gateHint}
       <div class="grid gap-2">
-      <button class="btn" onclick="march('${id}')">🚶 行軍前往（軍糧150）</button>
+      <button class="btn" onclick="march('${id}')">${sea?"⛵ 渡海行軍前往":cross?"🛤️ 跨區行軍前往":"🚶 行軍前往"}（軍糧150）</button>
       ${S.owners[id]!=="織田"&&!c.neutral?`<button class="btn" onclick="siegeChoice('${id}')">⚔️ 直接攻城</button>`:""}
       <button class="btn2" onclick="closeModal()">取消</button></div>`);
   }else{
-    modal(`<h3 class="text-lg font-black gold">${c.name}（${esc(S.owners[id])}）</h3><p class="my-2">${esc(c.desc)}</p>
-      <p class="muted">距離太遠，需經相鄰城池逐步行軍。</p>
+    modal(`<h3 class="text-lg font-black gold">${c.name}（${esc(S.owners[id])}）</h3><p class="my-2">${esc(c.desc)}</p>${gateHint}
+      <p class="muted">${cross?`位於${ZONE_MAP[zoneOf(id)].name}，需經門戶城逐步行軍跨區（船路／陸路）。`:"距離太遠，需經相鄰城池逐步行軍。"}</p>
       <button class="btn2 w-full mt-3" onclick="closeModal()">關閉</button>`);
   }
 }
@@ -1043,9 +1102,10 @@ function march(id){
   townPanel=null;
   closeModal();
   if(S.food<150){toast("軍糧不足，無法行軍！先在商人處買糧。");render();return;}
-  S.food-=150;const from=S.pos;S.pos=id;
+  S.food-=150;const from=S.pos;S.pos=id;mapZone=zoneOf(id);
   const inc=advanceMonth();
-  let msg=`行軍至${CITY[id].name}。${S.year}年${S.month}月收入 金${inc.gold}・糧${inc.food}。`;
+  const sea=isSeaEdge(from,id),cross=zoneOf(from)!==zoneOf(id);
+  let msg=`${sea?"⛵ 渡海抵達":cross?"🛤️ 跨區行軍抵達":"行軍至"}${CITY[id].name}${cross?`（${ZONE_MAP[zoneOf(id)].name}）`:""}。${S.year}年${S.month}月收入 金${inc.gold}・糧${inc.food}。`;
   if(inc.left.length)msg+=` ⚠️ ${inc.left.map(x=>G[x].name).join("、")}忠誠太低，出奔了！`;
   S.msg=msg;saveAuto();
   const encounterChance=S.owners[id]==="織田"?0.2:0.35;
@@ -1974,7 +2034,7 @@ function storyBattle(stage){
   if(stage===19&&!S.nobukatsuEventDone){nobukatsuEvent();return;}
   const gate=STORY_GATE[stage],target=STORY_TARGET[stage],key="story"+stage;
   if(S.phaseCleared&&S.phaseCleared[key]&&S.pos===target){storyPhase2Battle(stage);return;}
-  if(gate&&!gate.at.includes(S.pos)){toast("🧭 "+gate.hint);modal(`<h3 class="font-black gold">🧭 尚未抵達出兵地點</h3><p class="my-2">${gate.hint}</p><p class="muted">目前位置：${CITY[S.pos].name}。在地圖點相鄰城池逐步行軍前往。</p><button class="btn w-full mt-3" onclick="closeModal();render()">知道了</button>`);return;}
+  if(gate&&!gate.at.includes(S.pos)){toast("🧭 "+gate.hint);modal(`<h3 class="font-black gold">🧭 尚未抵達出兵地點</h3><p class="my-2">${gate.hint}</p><p class="muted">目前位置：${CITY[S.pos].name}（${ZONE_MAP[zoneOf(S.pos)].name}）。在地圖點相鄰城池逐步行軍前往${gate&&zoneOf(gate.at[0])!==zoneOf(S.pos)?`，出兵地在${ZONE_MAP[zoneOf(gate.at[0])].name}，需經門戶城跨區`:""}。</p><button class="btn w-full mt-3" onclick="closeModal();render()">知道了</button>`);return;}
   startMarch(stage);
 }
 function startMarch(stage){
