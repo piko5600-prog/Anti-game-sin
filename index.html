@@ -268,12 +268,15 @@ button.plate{cursor:pointer;font-family:inherit}
  .rbtn{font-size:15px;min-height:36px;padding:5px 2px}
  .subGrid .rbtn{font-size:13px}
 }
-.fld-grid{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:2px;margin:10px 0;padding:6px;background:#1c2a1a;border:2px solid #6f5a36;border-radius:12px}
+.fld-grid{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:0;margin:10px 0;padding:6px;background:#1c2a1a;border:2px solid #6f5a36;border-radius:12px}
 .fld{aspect-ratio:1;position:relative;line-height:1;background:#47763a}
 .fld>svg.tile{position:absolute;inset:0;width:100%;height:100%;display:block}
 .fld-here{box-shadow:inset 0 0 0 2px #ffd94a;z-index:3}
 .fld-target{box-shadow:inset 0 0 0 2px #ff7847,0 0 7px #ff7847;z-index:3}
 .fld-tgt{position:absolute;top:-3px;right:-3px;font-size:10px;line-height:1;z-index:8;filter:drop-shadow(0 0 2px #000)}
+.fld-gate{box-shadow:inset 0 0 0 2px rgba(194,59,46,.85)}
+.fld-gate-ic{position:absolute;top:0;left:0;font-size:13px;line-height:1;z-index:8;filter:drop-shadow(0 1px 2px #000);pointer-events:none}
+.fld-gnm{position:absolute;left:50%;bottom:1px;transform:translateX(-50%);font-size:8px;line-height:1.15;font-weight:700;color:#ffb3a3;text-shadow:0 1px 2px #000,0 0 3px #000;white-space:nowrap;pointer-events:none;z-index:5}
 .fld-party{position:absolute;left:calc(50% + var(--ox,0%));bottom:4%;width:94%;z-index:6;pointer-events:none;transform:translateX(-50%);animation:fldSlide .22s ease-out}
 .fld-party.leader{width:110%;z-index:7}
 @keyframes fldSlide{from{transform:translate(calc(-50% + var(--fx,0)*112%),calc(var(--fy,0)*112%))}to{transform:translate(-50%,0)}}
@@ -284,10 +287,10 @@ button.plate{cursor:pointer;font-family:inherit}
 .fld-pnm{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);font-size:8px;line-height:1.2;font-weight:700;color:#ffe9a8;background:rgba(20,14,8,.72);padding:0 4px;border-radius:6px;white-space:nowrap;pointer-events:none}
 .fld-pad{display:grid;grid-template-columns:repeat(3,64px);gap:6px;justify-content:center;margin:10px 0}
 .fld-pad .btn2{padding:10px 0;font-size:16px}
-.fld-grid.zoom{gap:3px}
-.fld-grid.zoom .fld{border-radius:3px}
+.fld-grid.zoom{gap:0}
+.fld-grid.zoom .fld{border-radius:0}
 .fld-nm{position:absolute;left:50%;bottom:1px;transform:translateX(-50%);font-size:9px;line-height:1.15;font-weight:700;color:#ffe9a8;text-shadow:0 1px 2px #000,0 0 3px #000;white-space:nowrap;pointer-events:none;z-index:5}
-.fld-grid.full .fld{border-radius:1px}
+.fld-grid.full .fld{border-radius:0}
 .fld-grid.full .fld-party{width:170%}
 .fld-grid.full .fld-party.leader{width:200%}
 @media (prefers-reduced-motion:reduce){.fld-party,.fld-bob{animation:none}}
@@ -810,6 +813,42 @@ function stratTier(level){return level>=30?4:level>=20?3:level>=10?2:1;}
 const STRAT_NAMES={fire:["火計","大火計","猛火計","業火"],confuse:["混亂","大混亂","攪亂計","妖術混亂"],taunt:["挑撥","離間計","大離間","崩陣計"]};
 const TIER_LABEL=["","一階","二階","三階","四階"];
 function stratName(kind,level){return STRAT_NAMES[kind][stratTier(level)-1];}
+/* ============ v38 軍師・陣型・柵門關卡 ============ */
+const FORMATIONS={
+  gyorin:{name:"魚鱗陣",icon:"🐟",desc:"前鋒突擊：前排攻擊+8%、受傷-6%，敵軍多打前排；後排攻擊-4%、受傷+4%。",
+    atk:[1.08,1.08,1,0.96,0.96],def:[0.94,0.94,1,1.04,1.04],weight:[3,3,2,1,1]},
+  kakuyoku:{name:"鶴翼陣",icon:"🪽",desc:"兩翼包抄：主將以外攻擊+4%，主將受傷+6%、較易被集火。",
+    atk:[1,1.04,1.04,1.04,1.04],def:[1.06,1,1,1,1],weight:[3,2,1,2,2]},
+  houen:{name:"方圓陣",icon:"🛡️",desc:"堅守待變：全員受傷-8%、攻擊-4%，敵軍攻擊平均分散。",
+    atk:[0.96,0.96,0.96,0.96,0.96],def:[0.92,0.92,0.92,0.92,0.92],weight:[2,2,2,2,2]}};
+const POS_NAMES=["主將","前鋒","中堅","後衛","殿軍"];
+function formationCfg(){return FORMATIONS[S&&S.formationType]||FORMATIONS.gyorin;}
+function advisorEligible(id){return S.party.includes(id)&&!S.formation.includes(id)&&stat(id,"wis")>=70;}
+function setAdvisor(id){
+  if(id&&!advisorEligible(id)){toast("軍師需為待命武將且智略≥70。");render();return;}
+  S.advisor=id||null;saveAuto();render();
+  if(id)toast("🧭 "+G[id].name+" 就任軍師（不上前線，每回合可施放一次策略，耗士氣10）。");
+}
+function setFormationType(k){if(!FORMATIONS[k])return;S.formationType=k;saveAuto();render();}
+const GATES=[
+  {id:"kisogawa",x:21,y:6,name:"木曾川橋之柵",keeper:"tatsuoki",minStage:0,lv:7},
+  {id:"biwako",x:17,y:7,name:"琵琶湖畔之柵",keeper:"isono",minStage:3,lv:15},
+  {id:"yamazaki",x:14,y:9,name:"天王山麓之柵",keeper:"hidemitsu",minStage:9,lv:23},
+  {id:"iga",x:17,y:11,name:"伊賀越え之柵",keeper:"momochi",minStage:12,lv:27},
+  {id:"shikoku",x:6,y:9,name:"土佐街道之柵",keeper:"nobuchika",minStage:22,lv:33},
+  {id:"kyushu",x:3,y:13,name:"筑後川之柵",keeper:"naoshige",minStage:25,lv:37},
+  {id:"kanto",x:28,y:11,name:"相模國境之柵",keeper:"ujikuni",minStage:29,lv:41},
+  {id:"oshu",x:32,y:6,name:"奧州街道之柵",keeper:"shigezane",minStage:33,lv:45}];
+const GATE_AT={};GATES.forEach(g=>GATE_AT[g.x+","+g.y]=g);
+function gateActive(g){return g&&S.stage>=g.minStage&&!(S.gates&&S.gates[g.id]);}
+function gateBattle(g){
+  const keeper=S.party.includes(g.keeper)?genericUnit(g.name+"守將",80,g.lv):makeUnit(g.keeper,true,g.lv);
+  const guards=[genericUnit("柵門守兵",62,g.lv),genericUnit("柵門弓兵",58,g.lv)];
+  startBattle([keeper,...guards],{kind:"gate",title:"🚧 "+g.name+" 守將戰",
+    reward:1200+g.lv*90,exp:70+g.lv*4,merit:8,
+    onWin:()=>{S.gates[g.id]=1;if(S.field)S.field.grace=Math.max(S.field.grace||0,2);
+      blog("🚧 柵門開啟！"+g.name+" 之後可自由通行。");}});
+}
 function maxTroops(id){const st=S.gens[id];return Math.round(600+stat(id,"lead")*14+st.level*120+rankOf(id)*250);}
 function rankOf(id){const m=S.gens[id].merit;return m>=120?4:m>=70?3:m>=35?2:m>=15?1:0;}
 function stat(id,k){let v=grownStat(G[id][k],S.gens[id].level);const eq=S.gens[id].equip;
@@ -839,7 +878,7 @@ function defaultState(cycle,difficulty){
   const s={cycle:Math.max(1,Math.floor(cycle)||1),difficulty:DIFF[difficulty]?difficulty:"normal",
     gold:15000,food:3000,year:1560,month:5,stage:0,pos:"kiyosu",party:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],
     formation:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],gens,owners,lords,defs,items:{heal:2,morale:1,bomb:0},scrolls:emptyScrolls(),
-    ownedEquip:[],equipCycle:0,moraleBonus:0,wins:0,field:null,town:null,dojoMonth:"",mapV:2,chapterDone:false,chapter2Done:false,chapter3Done:false,chapter4Done:false,chapter5Done:false,chapter6Done:false,honnoji:null,ch4Opened:false,ch5Opened:false,ch6Opened:false,masamuneEventDone:false,suikoDone:false,ujimasaGone:false,ieyasuMoved:false,settlementSeen:false,rikyuuDone:false,maouWins:0,maouFirstWin:false,maouBestDiff:0,ieyasuEventDone:false,katsuieGone:false,katsuieEventDone:false,kazumasuDone:false,nobukatsuEventDone:false,awayNobukatsu:false,awayIeyasu:false,murashigeDone:false,murashigeGone:false,hisahideDone:false,hisahideGone:false,mitsuhideGone:false,phaseCleared:{},taxedMonth:"",msg:"今川大軍壓境尾張，決戰桶狹間的時刻到了！"};
+    ownedEquip:[],equipCycle:0,moraleBonus:0,wins:0,field:null,town:null,dojoMonth:"",advisor:null,formationType:"gyorin",gates:{},mapV:2,chapterDone:false,chapter2Done:false,chapter3Done:false,chapter4Done:false,chapter5Done:false,chapter6Done:false,honnoji:null,ch4Opened:false,ch5Opened:false,ch6Opened:false,masamuneEventDone:false,suikoDone:false,ujimasaGone:false,ieyasuMoved:false,settlementSeen:false,rikyuuDone:false,maouWins:0,maouFirstWin:false,maouBestDiff:0,ieyasuEventDone:false,katsuieGone:false,katsuieEventDone:false,kazumasuDone:false,nobukatsuEventDone:false,awayNobukatsu:false,awayIeyasu:false,murashigeDone:false,murashigeGone:false,hisahideDone:false,hisahideGone:false,mitsuhideGone:false,phaseCleared:{},taxedMonth:"",msg:"今川大軍壓境尾張，決戰桶狹間的時刻到了！"};
   s.party.forEach(id=>{gens[id].troops=Math.round(600+grownStat(G[id].lead,1)*14+1*120+0*250);}); // 與 maxTroops 同公式（Lv1・組頭・無家寶）
   return s;
 }
@@ -918,6 +957,11 @@ function normalizeState(state){
   if(!S.party.includes("nobunaga"))S.party.unshift("nobunaga");
   S.formation=Array.isArray(S.formation)?[...new Set(S.formation.filter(id=>S.party.includes(id)))].slice(0,5):[];
   if(!S.formation.length)S.formation=S.party.slice(0,5);
+  /* v38 軍師/陣型/柵門：異常值修回安全值，舊存檔自動相容 */
+  if(!FORMATIONS[S.formationType])S.formationType="gyorin";
+  if(!S.advisor||!S.party.includes(S.advisor)||S.formation.includes(S.advisor)||stat(S.advisor,"wis")<70)S.advisor=null;
+  {const gg={};if(S.gates&&typeof S.gates==="object"&&!Array.isArray(S.gates))
+    GATES.forEach(g=>{if(S.gates[g.id])gg[g.id]=1;});S.gates=gg;}
   /* 暫離旗標與在隊狀態矛盾（舊版酒館誤登用）→ 以在隊為準，清旗標不刪人 */
   if(S.party.includes("nobukatsu"))S.awayNobukatsu=false;
   if(S.party.includes("ieyasu"))S.awayIeyasu=false;
@@ -1120,7 +1164,7 @@ function fieldTileSVG(x,y,zoom){
   const nT=fieldTileAt(x,y-1),sT=fieldTileAt(x,y+1),wT=fieldTileAt(x-1,y),eT=fieldTileAt(x+1,y);
   const isWater=q=>q==="W"||q==="R";
   let base="#47763a",inner="";
-  if(t==="."){base=["#47763a","#4d803e","#437034","#4a7c3a"][v];
+  if(t==="."){base="#4a7c3a";
     if(zoom){const gx=5+(h>>3)%20,gy=6+(h>>5)%18;
       inner=`<path d="M${gx} ${gy+5} l2-5 2 5 M${gx+7} ${gy+9} l2-5 2 5" stroke="#6aa653" stroke-width="1.6" fill="none"/>`
         +(v===0?`<circle cx="${26-(h>>7)%14}" cy="${8+(h>>9)%16}" r="1.3" fill="#e8dcc0"/>`:"");}}
@@ -1144,7 +1188,7 @@ function fieldTileSVG(x,y,zoom){
     inner=vert
       ?`<rect x="0" y="10" width="32" height="12" fill="#8a6238"/><path d="M6 10 V22 M12 10 V22 M18 10 V22 M24 10 V22" stroke="#6b4a2a" stroke-width="1.8"/><rect x="0" y="8.6" width="32" height="2.2" fill="#a97c46"/><rect x="0" y="21.2" width="32" height="2.2" fill="#a97c46"/>`
       :`<rect x="10" y="0" width="12" height="32" fill="#8a6238"/><path d="M10 6 H22 M10 12 H22 M10 18 H22 M10 24 H22" stroke="#6b4a2a" stroke-width="1.8"/><rect x="8.6" y="0" width="2.2" height="32" fill="#a97c46"/><rect x="21.2" y="0" width="2.2" height="32" fill="#a97c46"/>`;}
-  else if(t==="="){base=["#47763a","#4d803e","#437034","#4a7c3a"][v];
+  else if(t==="="){base="#4a7c3a";
     const road=q=>q==="="||q==="C"||q==="B",dirt="#b08d57";let bands="";
     if(road(nT))bands+=`<rect x="10" y="0" width="12" height="16" fill="${dirt}"/>`;
     if(road(sT))bands+=`<rect x="10" y="16" width="12" height="16" fill="${dirt}"/>`;
@@ -1254,6 +1298,10 @@ function fieldStep(dx,dy){
   }
   if(cid&&F.march&&cid===F.march.target){saveAuto();render();return;}
   if(cid&&F.march)toast(`🚩 行軍通過${CITY[cid].name}——目標是${CITY[F.march.target].name}，繼續前進！`);
+  const gate=GATE_AT[nx+","+ny];
+  if(gateActive(gate)){saveAuto();render();
+    toast(`🚧 ${gate.name}！守將${S.party.includes(gate.keeper)?"":G[gate.keeper].name}攔路——擊敗守將即可開門通行（也可繞路）。`);
+    gateBattle(gate);return;}
   if(F.grace>0){F.grace--;saveAuto();render();return;}
   const nearId=fieldNearCity(nx,ny),owner=S.owners[nearId];
   const rate=fieldEncounterRate(t,owner,CITY[nearId].neutral);
@@ -1290,6 +1338,9 @@ function viewField(){
       if(F.march&&cid===F.march.target){cls+=" fld-target";mark='<span class="fld-tgt">🎯</span>';}
       if(fieldZoom)mark+=`<span class="fld-nm">${esc(CITY[cid].name)}</span>`;}
     if(here)cls+=" fld-here";
+    const gt=GATE_AT[x+","+y];
+    if(gt&&gateActive(gt)){cls+=" fld-gate";mark+='<span class="fld-gate-ic" title="'+esc(gt.name)+'">🚧</span>'
+      +(fieldZoom?`<span class="fld-gnm">${esc(gt.name)}</span>`:"");}
     const cellParty=partyByCell[x+","+y]||[];
     const members=cellParty.map((m,ci)=>
       `<div class="fld-party${m.i===0?" leader":""}${fieldFacing<0?" flip":""}" data-pid="${m.id}" style="--fx:${m.fx};--fy:${m.fy};--ox:${cellParty.length>1?(ci-(cellParty.length-1)/2)*34:0}%"><div class="fld-bob" style="animation-delay:${(m.i*0.07).toFixed(2)}s"><div class="fld-fig">${figureSVG({id:m.id})}</div></div>${m.i===0&&fieldZoom?`<span class="fld-pnm">${esc(G[m.id].name)}</span>`:""}</div>`).join("");
@@ -1301,7 +1352,7 @@ function viewField(){
     marchHint=dist===0?"已抵達目標城。":`目標${CITY[F.march.target].name}在${dir||"附近"}方，距離 ${dist} 格。`;}
   return `<div class="card">
     <h3 class="font-black gold">${F.march?`🚩 行軍中：目標 ${esc(CITY[F.march.target].name)}`:`🗺️ 野外行走（${esc(CITY[nearId].name)}一帶・${esc(S.owners[nearId])}領）`}</h3>
-    <p class="muted">所在地形：${tName}（遇敵率約 ${ratePct}%）｜軍糧 ${S.food.toLocaleString()}（每步耗 6）｜📜 卷軸 ${scrollTotal()} 張<br>${F.march?marchHint+"行軍目標以 🎯 標示，抵達後點「發動攻勢」；途中會遭遇盜匪與關卡士兵，勝利可掉落道具・術法卷軸。":"踩到城池格即抵達該城；敵領・森林・山地遇敵率較高，野外勝利可隨機掉落道具或術法卷軸（強敵掉高級卷軸機率較高）。"}</p>${F.march&&FIELD_CITY_AT[F.x+","+F.y]===F.march.target?`<button class="btn w-full my-2" onclick="marchAssault()">⚔️ 已抵達${esc(CITY[F.march.target].name)}——發動攻勢！</button>`:""}
+    <p class="muted">所在地形：${tName}（遇敵率約 ${ratePct}%）｜軍糧 ${S.food.toLocaleString()}（每步耗 6）｜📜 卷軸 ${scrollTotal()} 張<br>${F.march?marchHint+"行軍目標以 🎯 標示，抵達後點「發動攻勢」；途中會遭遇盜匪與關卡士兵，勝利可掉落道具・術法卷軸。":"踩到城池格即抵達該城；🚧 柵門守將攔路，打贏開門（可繞路）；敵領・森林・山地遇敵率較高，野外勝利可隨機掉落道具或術法卷軸（強敵掉高級卷軸機率較高）。"}</p>${F.march&&FIELD_CITY_AT[F.x+","+F.y]===F.march.target?`<button class="btn w-full my-2" onclick="marchAssault()">⚔️ 已抵達${esc(CITY[F.march.target].name)}——發動攻勢！</button>`:""}
     <div class="fld-grid${fieldZoom?" zoom":" full"}" style="grid-template-columns:repeat(${VW},minmax(0,1fr))">${cells}</div>
     <div class="fld-pad">
       <span></span><button class="btn2" onclick="fieldStep(0,-1)">▲</button><span></span>
@@ -1353,7 +1404,7 @@ function townAccent(cityId){return ["#c73e1d","#2e6b8c","#7a4a8c","#2b7a4a","#b8
 function townTileSVG(x,y,cityId){
   const h=((x*73856093)^(y*19349663)^(seedOf(cityId)))>>>0,v=h%4;
   const street=(y===3||y===7||y===11||x===7);
-  let base=street?"#9a8a70":(v%2?"#6f7f4c":"#67784a"),inner="";
+  let base=street?"#9a8a70":"#6b7c4a",inner="";
   if(street){inner=`<rect x="2" y="${4+v*5}" width="9" height="3" rx="1.5" fill="#8a7a5e"/><rect x="${14+v*4}" y="16" width="9" height="3" rx="1.5" fill="#8a7a5e"/><rect x="6" y="24" width="8" height="3" rx="1.5" fill="#a3947a"/>`;}
   else{inner=`<path d="M${5+v*3} 26 l2-6 2 6 M${20-v*2} 28 l2-7 2 7" stroke="#55663c" stroke-width="1.6" fill="none"/>`;}
   const b=townBuildingAt(x,y);
@@ -2040,16 +2091,30 @@ function viewParty(){
   <p class="muted mt-2">忠誠受主義相性影響（信長為革新：革新派漸升、保守派漸降），任命城主與勝利可提升；低於35可能出奔。功績累積晉升身分（組頭→家老），提升帶兵上限；等級則靠戰鬥指令累計經驗提升，能力與策略階級同步成長。能力括號內為（基礎+成長）。</p>`;
 }
 function viewForm(){
+  const fc=formationCfg();
+  const formBtns=Object.entries(FORMATIONS).map(([k,f])=>
+    `<button class="${S.formationType===k?"btn":"btn2"} text-left" onclick="setFormationType('${k}')">${f.icon} ${f.name}${S.formationType===k?"（目前）":""}<br><span class="muted" style="font-size:12px">${f.desc}</span></button>`).join("");
+  const advList=S.party.filter(id=>!S.formation.includes(id));
+  const advBtns=advList.length?advList.map(id=>{const ok=stat(id,"wis")>=70,on=S.advisor===id;
+    return `<button class="${on?"btn":"btn2"} text-left" ${ok?"":"disabled"} onclick="setAdvisor(${on?"null":"'"+id+"'"})">${on?"🧭 軍師":"　"}　${genMini(id)}${ok?"":"　<span class=\"muted\">智略未滿70</span>"}</button>`;}).join("")
+    :`<p class="muted">目前無待命武將可任軍師（軍師須為待命且智略≥70）。</p>`;
   return `<div class="card"><h3 class="font-black gold">出戰編成（最多5人）</h3>
-  <p class="muted my-1">點選切換出戰／待命。第一位為主將。</p><div class="grid gap-2 mt-2">`+
-  S.party.map(id=>{const on=S.formation.includes(id);
-    return `<button class="btn2 text-left" onclick="toggleForm('${id}')">${on?"⚔️ 出戰":"💤 待命"}　${genMini(id)}　<span class="muted nowrap">兵力 ${S.gens[id].troops}/${maxTroops(id)}</span></button>`;}).join("")+
-  `</div><p class="mt-2">目前出戰：<b>${S.formation.map(id=>G[id].name).join("、")||"（無）"}</b></p></div>`;
+  <p class="muted my-1">點選切換出戰／待命。編成順序＝站位（主將→殿軍），前排較易被敵軍攻擊。</p><div class="grid gap-2 mt-2">`+
+  S.party.map(id=>{const fi=S.formation.indexOf(id),on=fi>=0;
+    return `<button class="btn2 text-left" onclick="toggleForm('${id}')">${on?"⚔️ "+POS_NAMES[fi]:"💤 待命"}　${genMini(id)}　<span class="muted nowrap">兵力 ${S.gens[id].troops}/${maxTroops(id)}</span></button>`;}).join("")+
+  `</div><p class="mt-2">目前出戰：<b>${S.formation.map((id,i)=>POS_NAMES[i]+"・"+G[id].name).join("、")||"（無）"}</b></p>
+  <h3 class="font-black gold mt-3">陣型（戰前可改，存檔記錄）</h3>
+  <div class="grid gap-2 mt-2">${formBtns}</div>
+  <h3 class="font-black gold mt-3">🧭 軍師（編成外第6人，不上前線挨打）</h3>
+  <p class="muted my-1">軍師不列入敵方攻擊目標；戰鬥中每回合可施放一次策略（火計／混亂／挑撥，威力為本人的65%，耗士氣10），智略越高成功率與傷害越高。點已任命者可卸任。</p>
+  <div class="grid gap-2 mt-2">${advBtns}</div>
+  <p class="mt-2">目前軍師：<b>${S.advisor?G[S.advisor].name+"（智"+stat(S.advisor,"wis")+"）":"（未任命）"}</b>｜陣型：<b>${fc.icon} ${fc.name}</b></p></div>`;
 }
 function toggleForm(id){
   if(S.formation.includes(id)){if(S.formation.length<=1){toast("至少需1人出戰。");render();return;}
     S.formation=S.formation.filter(x=>x!==id);}
-  else{if(S.formation.length>=5){toast("出戰最多5人。");render();return;}S.formation.push(id);}
+  else{if(S.formation.length>=5){toast("出戰最多5人。");render();return;}S.formation.push(id);
+    if(S.advisor===id)S.advisor=null;}
   saveAuto();render();
 }
 function viewSave(){
@@ -2091,6 +2156,8 @@ function damageCalc(atk,def,power){
   const base=(atk.brave*6+atk.troops*0.06)*(power||1);
   const mitig=1-Math.min(0.55,def.lead/220);
   let d=base*mitig*rnd(0.85,1.15);
+  if(!atk.enemy&&atk.formAtk)d*=atk.formAtk;
+  if(!def.enemy&&def.formDef)d*=def.formDef;
   d*=1+(atk.buff||0)*0.15-(atk.debuff||0)*0.12;
   if(def.defend)d*=0.55;
   if(battle&&battle.wallMax&&battle.wall>0&&def.enemy)d*=0.72; /* 城防掩護：城防未破前守軍受傷減輕 */
@@ -2130,13 +2197,18 @@ function gainExp(unit,amount,reason){
 }
 function startBattle(enemies,opts){
   S.town=null;townNPCs=[];townPanel=null;
-  const allies=S.formation.filter(id=>S.gens[id].troops>0).map(id=>{const u=makeUnit(id,false);S.gens[id].troops=u.troops;return u;});
+  const fc=formationCfg();
+  const allies=S.formation.filter(id=>S.gens[id].troops>0).map((id,i)=>{const u=makeUnit(id,false);
+    u.formAtk=fc.atk[i]||1;u.formDef=fc.def[i]||1;u.formWeight=fc.weight[i]||1;u.posName=POS_NAMES[i]||"";
+    S.gens[id].troops=u.troops;return u;});
   if(!allies.length){toast("出戰武將兵力全失，先補兵！");render();return;}
   enemies.forEach(u=>scaleEnemy(u,opts&&opts.kind==="maou"?0.6:1)); /* v33 難度：主線/攻城/野外/事件/魔王一律套用 */
-  battle={allies,enemies,opts,morale:50+S.moraleBonus,turn:1,idx:0,mode:null,view:null,pendingStrat:null,actor:null,busy:false,events:[],log:[],over:false,siege:opts.siege||null,
+  const advisor=(S.advisor&&advisorEligible(S.advisor))?(()=>{const u=makeUnit(S.advisor,false);
+    u.troops=u.max;u.isAdvisor=true;return u;})():null;
+  battle={allies,enemies,opts,advisor,advisorUsedTurn:0,formationType:S.formationType,morale:50+S.moraleBonus,turn:1,idx:0,mode:null,view:null,pendingStrat:null,actor:null,busy:false,events:[],log:[],over:false,siege:opts.siege||null,
     wall:opts.wall||0,wallMax:opts.wall||0,wallBroken:false};
   S.moraleBonus=0;
-  blog(`⚔️ ${opts.title} 開戰！`);S.msg=`⚔️ ${opts.title} 交戰中…`;{const mb=$("msgbar");if(mb)mb.textContent="📜 "+S.msg;}
+  blog(`⚔️ ${opts.title} 開戰！我方${fc.icon}${fc.name}${advisor?"・軍師"+advisor.name+"（智"+advisor.wis+"）":""}。`);S.msg=`⚔️ ${opts.title} 交戰中…`;{const mb=$("msgbar");if(mb)mb.textContent="📜 "+S.msg;}
   if(battle.siege)blog(battle.siege==="assault"?"🔥 強攻！我方武勇加成，城防受損加快。":"🏰 包圍！我方智略加成，敵軍士氣與兵力逐漸耗損。");
   if(opts.wall)blog("🎯 攻城戰目標：擊敗全部守將！城防歸零只會瓦解守軍的城防掩護，不會結束戰鬥。");
   enterBattleBgm();
@@ -2212,6 +2284,9 @@ function cmdAreaHTML(){
       <div class="statusList">${battle.allies.map(u=>`<div class="statusRow ${u.troops<=0?"dead":""}">${portraitSVG(u,40)}
         <div class="statusMain"><b>${esc(u.name)}</b> <span class="muted">Lv.${u.level}・${esc(u.senpo)}</span><br>
         <span class="muted">統${u.lead} 武${u.brave} 智${u.wis} 政${u.pol}｜兵力 ${Math.max(0,u.troops)}/${u.max}｜策略${TIER_LABEL[stratTier(u.level)]}｜經驗 ${S.gens[u.id]?S.gens[u.id].exp.toLocaleString():0}</span></div></div>`).join("")}</div>
+      ${battle.advisor?`<div class="statusRow">${portraitSVG(battle.advisor,40)}
+        <div class="statusMain"><b>🧭 軍師・${esc(battle.advisor.name)}</b> <span class="muted">Lv.${battle.advisor.level}</span><br>
+        <span class="muted">智${battle.advisor.wis}｜不上前線｜軍師計${battle.advisorUsedTurn===battle.turn?"本回合已用":"可用（耗士氣10）"}</span></div></div>`:""}
       ${menuBtn("返回","closeView()",{sel:true})}</div>`;
   }else if(battle.view==="strat"&&a){
     const tier=stratTier(a.level);
@@ -2223,6 +2298,14 @@ function cmdAreaHTML(){
       ${menuBtn("🐎 騎兵突擊","chooseMode('cav')",{disabled:!a.cav})}
       ${menuBtn("🔫 鐵炮齊射","doGun()",{disabled:!a.gun||battle.busy})}
       ${menuBtn("🤺 一騎討","chooseMode('duel')")}
+      ${menuBtn("返回","closeView()")}
+      </div></div>`;
+  }else if(battle.view==="advisor"&&battle.advisor){
+    const adv=battle.advisor,tier=stratTier(adv.level);
+    menu=`<div class="retroMenu sub"><div class="subTitle">🧭 軍師計（${esc(adv.name)} 智${adv.wis}・${TIER_LABEL[tier]}・耗士氣10）</div><div class="subGrid">
+      ${menuBtn("🔥 "+stratName("fire",adv.level)+"（威力65%）","chooseAdvisorStrat('fire')")}
+      ${menuBtn("😵 "+stratName("confuse",adv.level),"chooseAdvisorStrat('confuse')")}
+      ${menuBtn("🗣️ "+stratName("taunt",adv.level),"chooseAdvisorStrat('taunt')")}
       ${menuBtn("返回","closeView()")}
       </div></div>`;
   }else if(battle.view==="item"){
@@ -2243,6 +2326,7 @@ function cmdAreaHTML(){
       <div class="rcol">
         ${menuBtn("戰鬥","closeView()",{sel:!battle.mode&&!battle.view})}
         ${menuBtn("總攻擊","totalAttack()",{disabled:dis})}
+        ${battle.advisor?menuBtn("🧭 軍師計","openView('advisor')",{disabled:dis||battle.advisorUsedTurn===battle.turn||battle.morale<10}):""}
         ${menuBtn("撤退","confirmRetreat()",{disabled:dis})}
       </div>
       <div class="rcol">
@@ -2263,7 +2347,7 @@ function renderBattle(){
   modal(`<h2 class="text-lg font-black gold">${esc(battle.opts.title)}</h2>
     <div class="bf ${battle.wallMax?"siege":""}">
     ${battle.wallMax?castleBgSVG():""}
-    <div class="bfInfo"><span>第${battle.turn}回合</span><span>士氣 ${battle.morale}</span>${battle.wallMax?`<span>${battle.wall>0?`🏰 城防 ${Math.max(0,battle.wall)}/${battle.wallMax}`:"🏯 城防已破"}</span><span>🎯 擊敗全部守將</span>`:""}</div>
+    <div class="bfInfo"><span>第${battle.turn}回合</span><span>士氣 ${battle.morale}</span><span>${(FORMATIONS[battle.formationType]||FORMATIONS.gyorin).icon} ${(FORMATIONS[battle.formationType]||FORMATIONS.gyorin).name}</span>${battle.advisor?`<span>🧭 軍師${esc(battle.advisor.name)}</span>`:""}${battle.wallMax?`<span>${battle.wall>0?`🏰 城防 ${Math.max(0,battle.wall)}/${battle.wallMax}`:"🏯 城防已破"}</span><span>🎯 擊敗全部守將</span>`:""}</div>
     ${battle.fxKind?`<div class="fxOverlay ${battle.fxKind}">${({fire:"🔥",gun:"💥",cav:"🐎",thunder:"⚡",charm:"💗",mist:"🌫️",rock:"🪨",heal:"💚"})[battle.fxKind]||"✨"}</div>`:""}
     ${battle.duelFx?`<div class="duelOverlay"><span class="fig">${figureSVG(battle.duelFx[0])}</span><span style="font-size:34px">⚔️</span><span class="fig flip">${figureSVG(battle.duelFx[1])}</span></div>`:""}
     <div class="brows">${rowsHtml}</div>
@@ -2344,6 +2428,7 @@ function openView(v){if(battle.busy)return;battle.view=v;battle.mode=null;battle
 function closeView(){if(battle.busy)return;battle.view=null;battle.mode=null;battle.pendingStrat=null;renderBattle();}
 function chooseMode(m){if(battle.busy)return;battle.mode=m;battle.view=null;battle.fxKind=null;battle.duelFx=null;renderBattle();}
 function chooseStrat(kind){if(battle.busy)return;battle.pendingStrat=kind;battle.mode="strat";battle.view=null;renderBattle();}
+function chooseAdvisorStrat(kind){if(battle.busy||!battle.advisor)return;battle.pendingStrat=kind;battle.mode="advisorStrat";battle.view=null;renderBattle();}
 async function clickUnit(side,id){
   if(battle.busy||!battle.mode||side!=="enemy")return;
   const a=curAlly(),t=battle.enemies.find(u=>u.id===id);
@@ -2353,6 +2438,13 @@ async function clickUnit(side,id){
   else if(mode==="cav"){setFx("cav");hit(a,t,1.25+a.cav*0.2,"🐎騎兵突擊",false,"cav");}
   else if(mode==="duel")duel(a,t);
   else if(mode==="strat"){const k=battle.pendingStrat||"fire";battle.pendingStrat=null;applyStrat(k,a,t);}
+  else if(mode==="advisorStrat"){const k=battle.pendingStrat||"fire";battle.pendingStrat=null;
+    if(battle.advisor&&battle.advisorUsedTurn!==battle.turn&&battle.morale>=10){
+      battle.morale-=10;battle.advisorUsedTurn=battle.turn;battle.actor=battle.advisor;
+      blog(`🧭 軍師${battle.advisor.name} 獻計！（士氣-10）`);
+      applyStrat(k,battle.advisor,t,0.65);}
+    battle.busy=true;renderBattle();await playEvents();battle.busy=false;battle.actor=null;
+    if(checkEnd()){renderBattle();return;}renderBattle();return;}
   else if(mode==="scroll"){const p=battle.pendingScroll;battle.pendingScroll=null;
     if(p)await castScroll(p.id,p.grade,t);return;}
   await afterAllyAction();
@@ -2384,12 +2476,12 @@ function duel(a,t){battle.duelFx=[a,t];setFx("duel");
     blog(`🤺 一騎討！${a.name} 不敵 ${t.name}，兵力 -${d}。`);recordEvent(t,a,d,false);
     gainExp(a,CMD_EXP.duelLose,"一騎討");}
 }
-function applyStrat(kind,a,t){
+function applyStrat(kind,a,t,scale){
   const tier=stratTier(a.level),nm=stratName(kind,a.level);
   const wisBonus=battle.siege==="surround"?10:0;
   const rate=Math.min(0.96,stratRate(a,t)+wisBonus/200+(tier-1)*0.05);
   if(Math.random()<rate){
-    if(kind==="fire"){setFx("fire");const power=[1.7,2.0,2.35,2.8][tier-1];
+    if(kind==="fire"){setFx("fire");const power=[1.7,2.0,2.35,2.8][tier-1]*(scale||1);
       const wasAlive=t.troops>0;const d=damageCalc(a,t,power);t.troops-=d;
       blog(`🔥 ${a.name} ${nm}成功！${t.name} 兵力 -${d}。`);recordEvent(a,t,d,false);
       gainExp(a,CMD_EXP.stratOk*expScale(a.level,t.level),nm+"成功");
@@ -2523,7 +2615,8 @@ async function enemyPhase(){
     }else if(e.maou){
       maouAct(e,targets);
     }else{
-      const t=targets[ri(0,targets.length-1)];
+      const t=(()=>{const tot=targets.reduce((a,u)=>a+(u.formWeight||1),0);let r=Math.random()*tot;
+        for(const u of targets){r-=(u.formWeight||1);if(r<=0)return u;}return targets[targets.length-1];})();
       if(Math.random()<0.18&&e.eff==="aoe"){setFx("fire");targets.forEach(x=>hit(e,x,0.55,"戰法「"+e.senpo+"」",true));}
       else hit(e,t,rnd(0.85,1.1),"攻擊");
     }
@@ -2580,7 +2673,7 @@ function finishBattle(win,retreated){
     const captives=battle.enemies.filter(e=>G[e.id]&&!S.party.includes(e.id)&&e.id!=="nobunaga"&&!(e.id==="mitsuhide"&&S.mitsuhideGone)&&!(e.id==="katsuie"&&S.katsuieGone)&&!(e.id==="hisahide"&&S.hisahideGone)&&!(e.id==="murashige"&&S.murashigeGone)&&!(e.id==="nobukatsu"&&S.awayNobukatsu)&&!(e.id==="ieyasu"&&S.awayIeyasu)&&!(e.id==="ujimasa"&&S.ujimasaGone));
     if(battle.opts.captureId&&!S.party.includes(battle.opts.captureId)){battle.capture=battle.opts.captureId;
       blog(`🙇 俘虜 ${G[battle.capture].name} 表示願意歸順！`);}
-    else if(battle.opts.kind!=="story"&&captives.length&&Math.random()<0.65){const c=captives[ri(0,captives.length-1)];
+    else if(battle.opts.kind!=="story"&&battle.opts.kind!=="gate"&&captives.length&&Math.random()<0.65){const c=captives[ri(0,captives.length-1)];
       battle.capture=c.id;blog(`🙇 俘虜 ${c.name} 表示願意歸順織田家！`);}
     if(battle.opts.onWin)battle.opts.onWin();
   }else{
@@ -3141,6 +3234,7 @@ function storyPhase2Battle(stage){
 /* ============ 第三章事件：叛變・幽閉・病逝・本能寺 ============ */
 function removeFromParty(id){
   S.party=S.party.filter(x=>x!==id);S.formation=S.formation.filter(x=>x!==id);
+  if(S.advisor===id)S.advisor=null;
   Object.keys(S.lords).forEach(c=>{if(S.lords[c]===id)S.lords[c]=null;});
 }
 function murashigeEvent(){
