@@ -1,5 +1,5 @@
 // 信長野望之吞食天地 — 離線快取
-const CACHE_NAME = 'tenka-fubu-v34';
+const CACHE_NAME = 'tenka-fubu-v35';
 const NAV_TIMEOUT_MS = 2500;
 // v19: with no cache at all, also cap the network wait; on timeout serve a waiting page
 // (auto-retries) while the real download continues in the background into the cache.
@@ -26,8 +26,7 @@ self.addEventListener('install', (event) => {
     caches.open(CACHE_NAME)
       .then(async (cache) => {
         await cache.addAll(CORE_ASSETS);
-        // Tailwind CDN 一併預快取，離線首次開啟版面才不會跑掉（失敗不影響安裝）
-        try { await cache.add('https://cdn.tailwindcss.com'); } catch (e) {}
+        // 樣式已全內嵌於 index.html，無外部 CDN 需預快取
         BG_ASSETS.forEach((p) => { bgPrecache[p] = cache.add(p).catch(() => {}); });
         event.waitUntil(Promise.all(Object.values(bgPrecache)));
       })
