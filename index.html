@@ -36,6 +36,9 @@ button{font-family:inherit;cursor:pointer}
 .citynode .nm{font-size:12px;font-weight:800;white-space:nowrap;background:rgba(10,8,5,.72);border-radius:99px;padding:1px 5px;display:inline-block;margin-top:2px;line-height:1.25}
 .citynode.adj .dot{box-shadow:0 0 0 3px rgba(242,201,76,.75),0 2px 8px rgba(0,0,0,.6)}
 .citynode.edge-r{transform:translate(-58%,-50%)}
+.citynode.c-yamazaki .nm{transform:translate(-9px,-3px)}
+.citynode.c-arioka .nm{transform:translate(9px,3px)}
+@media(max-width:540px){.citynode.c-sawayama .nm{transform:translateX(-7px)}.citynode.c-komakiyama .nm{transform:translateX(7px)}}
 @media(max-width:540px){.citynode{width:52px}.citynode .dot{width:30px;height:30px;font-size:16px}.citynode .nm{font-size:11px}.citynode .fc{display:none}.tab{font-size:.84rem}}
 .citynode .fc{font-size:10px;color:#ffe9b8;text-shadow:0 1px 3px #000}
 @keyframes pulse{50%{transform:scale(1.15)}}
@@ -428,7 +431,7 @@ yoshimoto:1,ujizane:1,motonobu:1,ieyasu:1,tadakatsu:1,
 dosan:2,yoshitatsu:2,tatsuoki:2,ittetsu:2,morinari:2,hanbei:2,nagamasa:2,yoshikage:2,kagetake:2,isono:4,naotsune:4,tadatsugu:4,hisamasa:5,oichi:5,kagemasa:6,nobukado:7,naito:8,masatsugu:8,naomasa:8,kennyo:15,magoichi:9,momochi:13,munenori:15,baisetsu:12,kagekatsu:10,masayuki:12,terumoto:14,naoie:14,toshiie:17,masamune:20,hidenaga:16,masakatsu:16,hidemitsu:17,nobutaka:17,hidemasa:18,mitsunari:18,morimasa:19,kiyomasa:19,masanori:19,ujisato:20};
 const STAGE_NAMES=["開局","桶狹間之戰通過後","美濃攻略完成後","上洛・第一章完成後","姊川之戰通過後","小谷城陷落後","一乘谷陷落後","三方原之戰通過後","長篠之戰・第二章完成後","石山合戰通過後","手取川之戰通過後","有岡城之戰通過後","甲州征伐完成後","天正伊賀之亂通過後","備中高松城之戰通過後","本能寺之變・第三章完成後","山崎之戰通過後","清洲會議・岐阜攻防通過後","賤岳前哨通過後","賤岳決戰通過後","伊勢攻防通過後","小牧之戰通過後","長久手之戰・第四章完成後"];
 function unlockStage(id){return UNLOCK_STAGE[id]!==undefined?UNLOCK_STAGE[id]:3;}
-function recruitableHere(){return Object.keys(G).filter(id=>id!=="nobunaga"&&!S.party.includes(id)&&unlockStage(id)<=S.stage&&!(id==="mitsuhide"&&S.mitsuhideGone)&&!(id==="hisahide"&&S.hisahideGone)&&!(id==="murashige"&&S.murashigeGone)&&!(id==="katsuie"&&S.katsuieGone));}
+function recruitableHere(){return Object.keys(G).filter(id=>id!=="nobunaga"&&!S.party.includes(id)&&unlockStage(id)<=S.stage&&!(id==="mitsuhide"&&S.mitsuhideGone)&&!(id==="hisahide"&&S.hisahideGone)&&!(id==="murashige"&&S.murashigeGone)&&!(id==="katsuie"&&S.katsuieGone)&&!(id==="nobukatsu"&&S.awayNobukatsu)&&!(id==="ieyasu"&&S.awayIeyasu));}
 function lockedGenerals(){return Object.keys(G).filter(id=>id!=="nobunaga"&&!S.party.includes(id)&&unlockStage(id)>S.stage);}
 const G={};GENERALS.forEach(a=>{G[a[0]]={id:a[0],name:a[1],faction:a[2],lead:a[3],brave:a[4],wis:a[5],pol:a[6],senpo:a[7],eff:a[8],traits:a[9],idea:a[10],amb:a[11],cav:a[12],gun:a[13]};});
 const CITIES=[
@@ -744,26 +747,71 @@ function defaultState(){
 function saveAuto(){if(S)localStorage.setItem("tenka2_auto",JSON.stringify(S));}
 function loadData(key){try{const d=localStorage.getItem(key);return d?JSON.parse(d):null;}catch(e){return null;}}
 function normalizeState(state){
-  const d=defaultState();S=Object.assign(d,state||{});
-  GENERALS.forEach(a=>{const id=a[0];if(!S.gens[id])S.gens[id]=newGenState(id);
-    const st=S.gens[id];st.level=Math.max(1,Math.min(MAX_LEVEL,st.level||1));st.merit=st.merit||0;
+  const d=defaultState();S=Object.assign(d,(state&&typeof state==="object")?state:{});
+  const num=(v,fb)=>Number.isFinite(v)?v:fb;
+  const intGE0=(v,fb)=>Math.max(0,Math.floor(num(v,fb||0)));
+  /* 數值欄位：NaN/null/負數/字串一律修回安全值，避免畫面 NaN 或崩潰 */
+  S.stage=Math.max(0,Math.min(22,Math.floor(num(S.stage,0))));
+  S.gold=intGE0(S.gold);S.food=intGE0(S.food);S.wins=intGE0(S.wins);
+  S.year=Math.floor(num(S.year,1560));S.month=Math.max(1,Math.min(12,Math.floor(num(S.month,5))));
+  S.moraleBonus=S.moraleBonus?20:0;S.equipCycle=intGE0(S.equipCycle);
+  if(typeof S.msg!=="string")S.msg=d.msg;
+  if(typeof S.taxedMonth!=="string")S.taxedMonth="";
+  if(S.honnoji!=="if"&&S.honnoji!=="history")S.honnoji=null;
+  ["chapterDone","chapter2Done","chapter3Done","chapter4Done","ch4Opened","katsuieGone","katsuieEventDone",
+   "kazumasuDone","nobukatsuEventDone","awayNobukatsu","awayIeyasu","murashigeDone","murashigeGone",
+   "hisahideDone","hisahideGone","mitsuhideGone"].forEach(k=>{S[k]=!!S[k];});
+  if(!S.gens||typeof S.gens!=="object")S.gens={};
+  if(!S.owners||typeof S.owners!=="object")S.owners={};
+  if(!S.lords||typeof S.lords!=="object")S.lords={};
+  if(!S.defs||typeof S.defs!=="object")S.defs={};
+  GENERALS.forEach(a=>{const id=a[0];
+    if(!S.gens[id]||typeof S.gens[id]!=="object")S.gens[id]=newGenState(id);
+    const st=S.gens[id];st.level=Math.max(1,Math.min(MAX_LEVEL,Math.floor(num(st.level,1))));st.merit=intGE0(st.merit);
+    st.loyalty=Math.max(0,Math.min(100,num(st.loyalty,id==="nobunaga"?100:78)));
+    if(st.equip&&!EQUIP.some(e=>e.id===st.equip))st.equip=null;
     if(st.expV!==2){/* 舊存檔：exp 為該級內進度 → 轉累計經驗，等級嚴格保留 */
       const need=st.level>=MAX_LEVEL?0:expForLevel(st.level+1)-expForLevel(st.level);
-      st.exp=expForLevel(st.level)+Math.min(Math.max(0,st.exp||0),Math.max(0,need-1));st.expV=2;}
-    st.exp=Math.max(expForLevel(st.level),st.exp||0);
+      st.exp=expForLevel(st.level)+Math.min(Math.max(0,num(st.exp,0)),Math.max(0,need-1));st.expV=2;}
+    st.exp=Math.max(expForLevel(st.level),num(st.exp,0));
     st.level=levelFromExp(st.exp);});
-  CITIES.forEach(c=>{if(!(c.id in S.owners))S.owners[c.id]=c.owner;if(!(c.id in S.lords))S.lords[c.id]=null;if(!(c.id in S.defs))S.defs[c.id]=c.def;});
-  if(S.equipCycle===undefined)S.equipCycle=0;
-  S.items=Object.assign({heal:0,morale:0,bomb:0},S.items||{});
+  CITIES.forEach(c=>{
+    if(typeof S.owners[c.id]!=="string"||!S.owners[c.id])S.owners[c.id]=c.owner;
+    if(!(c.id in S.lords))S.lords[c.id]=null;
+    S.defs[c.id]=Number.isFinite(S.defs[c.id])?Math.max(0,S.defs[c.id]):c.def;});
+  S.items=Object.assign({heal:0,morale:0,bomb:0},(S.items&&typeof S.items==="object")?S.items:{});
+  Object.keys(S.items).forEach(k=>{S.items[k]=intGE0(S.items[k]);});
   const _sc=emptyScrolls();
-  if(S.scrolls)Object.keys(_sc).forEach(k=>{const a=S.scrolls[k];
+  if(S.scrolls&&typeof S.scrolls==="object")Object.keys(_sc).forEach(k=>{const a=S.scrolls[k];
     if(Array.isArray(a))for(let i=0;i<3;i++)_sc[k][i]=Number.isFinite(a[i])?Math.max(0,Math.floor(a[i])):0;});
   S.scrolls=_sc;
-  if(!S.phaseCleared)S.phaseCleared={};
+  if(!S.phaseCleared||typeof S.phaseCleared!=="object"||Array.isArray(S.phaseCleared))S.phaseCleared={};
   if(!CITY[S.pos])S.pos="kiyosu";
-  S.party=S.party.filter(id=>G[id]);if(!S.party.length)S.party=["nobunaga"];
-  S.formation=(S.formation||[]).filter(id=>S.party.includes(id));if(!S.formation.length)S.formation=S.party.slice(0,5);
-  S.party.forEach(id=>{const mx=maxTroops(id);S.gens[id].troops=Math.max(0,Math.min(mx,S.gens[id].troops||0));});
+  if(!Array.isArray(S.ownedEquip))S.ownedEquip=[];
+  S.ownedEquip=S.ownedEquip.filter(id=>EQUIP.some(e=>e.id===id));
+  /* 隊伍/編成：去重、只留有效武將、編成上限5；信長必在隊 */
+  S.party=Array.isArray(S.party)?[...new Set(S.party.filter(id=>G[id]))]:[];
+  if(!S.party.includes("nobunaga"))S.party.unshift("nobunaga");
+  S.formation=Array.isArray(S.formation)?[...new Set(S.formation.filter(id=>S.party.includes(id)))].slice(0,5):[];
+  if(!S.formation.length)S.formation=S.party.slice(0,5);
+  /* 暫離旗標與在隊狀態矛盾（舊版酒館誤登用）→ 以在隊為準，清旗標不刪人 */
+  if(S.party.includes("nobukatsu"))S.awayNobukatsu=false;
+  if(S.party.includes("ieyasu"))S.awayIeyasu=false;
+  /* 城主必須在隊（暫離/出奔/未登用者不領城主收入加成） */
+  CITIES.forEach(c=>{if(S.lords[c.id]&&!S.party.includes(S.lords[c.id]))S.lords[c.id]=null;});
+  /* 家寶持有者不得超過持有份數（暫離者裝備中的家寶被複製時修復：在隊者優先保留） */
+  EQUIP.forEach(e=>{const copies=S.ownedEquip.filter(x=>x===e.id).length;
+    const holders=[...S.party,...Object.keys(G).filter(id=>!S.party.includes(id))]
+      .filter(id=>S.gens[id].equip===e.id);
+    holders.slice(copies).forEach(id=>{S.gens[id].equip=null;});});
+  /* 野外行走狀態驗證：座標越界整組丟棄；行軍目標與目前劇情不符丟棄行軍（防跳關） */
+  if(S.field&&typeof S.field==="object"&&S.field.active){
+    const F=S.field;
+    if(!Number.isInteger(F.x)||!Number.isInteger(F.y)||F.x<0||F.x>=FIELD_COLS||F.y<0||F.y>=FIELD_ROWS)S.field=null;
+    else{F.grace=intGE0(F.grace);
+      if(F.march&&!(F.march.stage===S.stage&&STORY_TARGET[S.stage]===F.march.target))delete F.march;}
+  }else if(S.field&&typeof S.field!=="object")S.field=null;
+  S.party.forEach(id=>{const mx=maxTroops(id);S.gens[id].troops=Math.max(0,Math.min(mx,num(S.gens[id].troops,0)));});
   return S;
 }
 function startGame(state,loadedMsg){townPanel=null;normalizeState(state);$("startScreen").style.display="none";closeModal();battle=null;tab="map";setBgmZone("game");
@@ -961,7 +1009,7 @@ function viewMap(){
     return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#a98c54" stroke-width="0.7" stroke-dasharray="2 1.4" opacity="0.8"/>`;}).join("");
   const nodes=CITIES.map(c=>{const own=S.owners[c.id]==="織田",neu=c.neutral&&!own;
     const adj=neighbors(S.pos).includes(c.id);
-    return `<button class="citynode ${own?"own":neu?"neutral":"enemy"} ${S.pos===c.id?"here":""} ${adj?"adj":""} ${c.x>=92?"edge-r":""}" style="left:${c.x}%;top:${c.y}%" onclick="clickCity('${c.id}')" aria-label="${c.name}">
+    return `<button class="citynode c-${c.id} ${own?"own":neu?"neutral":"enemy"} ${S.pos===c.id?"here":""} ${adj?"adj":""} ${c.x>=92?"edge-r":""}" style="left:${c.x}%;top:${c.y}%" onclick="clickCity('${c.id}')" aria-label="${c.name}">
       <div class="dot">${own?"🏯":neu?"🏘️":"⚔️"}</div><div class="nm">${c.name}</div><div class="fc">${esc(S.owners[c.id])}${adj?"・可行軍":""}</div></button>`;}).join("");
   let story="";
   if(S.stage===0)story=`<button class="btn w-full" onclick="storyBattle(0)">⚔️ 劇情：桶狹間之戰（迎擊今川義元）</button>`;
@@ -1195,7 +1243,7 @@ function townPanelHTML(key){
     refreshEquipStock();
     return `<p class="muted mb-2">家寶購入後到「武將」頁裝備，提升武將能力。${(S.equipCycle||0)>0?`<br>🔄 家寶已重新進貨上架（第 ${(S.equipCycle||0)+1} 批），可再次購買，為其他武將添購。`:""}</p>
       <div class="grid gap-2">${EQUIP.map(e=>{const copies=equipOwnedCount(e.id),buyable=equipBuyable(e);
-        const holders=S.party.filter(id=>S.gens[id].equip===e.id);
+        const holders=Object.keys(G).filter(id=>S.gens[id].equip===e.id);
         return `<div class="townRow"><div class="flex-1"><b>${e.name}</b> <span class="muted">${e.desc}</span>
           ${copies?`<div class="muted">已持有 ×${copies}${holders.length?`（${holders.map(id=>G[id].name).join("、")} 裝備中）`:"（未裝備）"}</div>`:""}</div>
           ${buyable?`<button class="btn" ${S.gold<e.cost?"disabled":""} onclick="buyEquip('${e.id}')">購買 ${e.cost.toLocaleString()}</button>`:'<span class="gold font-bold">本批已售出</span>'}</div>`;}).join("")}</div>`;
@@ -1241,7 +1289,7 @@ function townPanelHTML(key){
   return `<p class="muted">項目內容準備中。</p>`;
 }
 function recruitCost(id){const g=G[id];return Math.round((g.lead+g.brave+g.wis+g.pol)*6+g.amb*120);}
-function recruit(id){if(townBlocked())return;const cost=recruitCost(id);if(S.gold<cost)return;S.gold-=cost;joinParty(id);
+function recruit(id){if(townBlocked())return;if(!recruitableHere().includes(id))return;const cost=recruitCost(id);if(S.gold<cost)return;S.gold-=cost;joinParty(id);
   toast(G[id].name+" 加入織田家！");render();}
 function joinParty(id){if(!S.party.includes(id))S.party.push(id);
   /* 新加入/登用武將一律 Lv1 起步（吞食天地式） */
@@ -1280,7 +1328,7 @@ function genCard(id){
   const g=G[id],st=S.gens[id],mx=maxTroops(id);
   const equipOpts=`<option value="">（無家寶）</option>`+[...new Set(S.ownedEquip)].map(eid=>{const e=EQUIP.find(x=>x.id===eid);
     const copies=S.ownedEquip.filter(x=>x===eid).length;
-    const others=S.party.filter(p=>p!==id&&S.gens[p].equip===eid);
+    const others=Object.keys(G).filter(p=>p!==id&&S.gens[p].equip===eid);
     const exhausted=others.length>=copies;
     return `<option value="${eid}" ${st.equip===eid?"selected":""} ${exhausted?"disabled":""}>${e.name}${copies>1?" ×"+copies:""}${others.length?"（"+others.map(p=>G[p].name).join("、")+"裝備中）":""}</option>`;}).join("");
   return `<div class="card"><div class="flex gap-2 items-start">${portraitSVG(id,72)}
@@ -1294,7 +1342,12 @@ function genCard(id){
     <div class="flex items-center gap-2 mt-2"><span class="muted">家寶</span>
     <select class="flex-1" onchange="equipGen('${id}',this.value)">${equipOpts}</select></div></div>`;
 }
-function equipGen(id,eid){S.gens[id].equip=eid||null;toast(eid?G[id].name+" 裝備了家寶。":G[id].name+" 卸下家寶。");render();}
+function equipGen(id,eid){
+  if(eid&&S.gens[id].equip!==eid){
+    const copies=equipOwnedCount(eid);
+    const holders=Object.keys(G).filter(p=>p!==id&&S.gens[p].equip===eid);
+    if(holders.length>=copies){toast("家寶份數不足（"+holders.map(p=>G[p].name).join("、")+" 裝備中）。");render();return;}}
+  S.gens[id].equip=eid||null;toast(eid?G[id].name+" 裝備了家寶。":G[id].name+" 卸下家寶。");render();}
 function backpackHTML(){
   const rows=SCROLLS.map(x=>{
     const counts=[1,2,3].map(g=>{const n=S.scrolls&&S.scrolls[x.id]?S.scrolls[x.id][g-1]:0;
@@ -1832,7 +1885,7 @@ function finishBattle(win,retreated){
         blog(battle.dropText+"，已收入道具欄。");}
     }
     // 俘虜登用
-    const captives=battle.enemies.filter(e=>G[e.id]&&!S.party.includes(e.id)&&e.id!=="nobunaga"&&!(e.id==="mitsuhide"&&S.mitsuhideGone)&&!(e.id==="katsuie"&&S.katsuieGone)&&!(e.id==="hisahide"&&S.hisahideGone));
+    const captives=battle.enemies.filter(e=>G[e.id]&&!S.party.includes(e.id)&&e.id!=="nobunaga"&&!(e.id==="mitsuhide"&&S.mitsuhideGone)&&!(e.id==="katsuie"&&S.katsuieGone)&&!(e.id==="hisahide"&&S.hisahideGone)&&!(e.id==="murashige"&&S.murashigeGone)&&!(e.id==="nobukatsu"&&S.awayNobukatsu)&&!(e.id==="ieyasu"&&S.awayIeyasu));
     if(battle.opts.captureId&&!S.party.includes(battle.opts.captureId)){battle.capture=battle.opts.captureId;
       blog(`🙇 俘虜 ${G[battle.capture].name} 表示願意歸順！`);}
     else if(battle.opts.kind!=="story"&&captives.length&&Math.random()<0.65){const c=captives[ri(0,captives.length-1)];
@@ -1848,6 +1901,8 @@ function finishBattle(win,retreated){
   saveAuto();
 }
 function showCaptureModal(cap){
+  if(!G[cap]||S.party.includes(cap))return;
+  if((cap==="mitsuhide"&&S.mitsuhideGone)||(cap==="katsuie"&&S.katsuieGone)||(cap==="hisahide"&&S.hisahideGone)||(cap==="murashige"&&S.murashigeGone)||(cap==="nobukatsu"&&S.awayNobukatsu)||(cap==="ieyasu"&&S.awayIeyasu))return;
   modal(`<h3 class="font-black gold">俘虜登用</h3><div class="text-center my-2">${portraitSVG(cap,96)}</div><p class="my-2">${genMini(cap)}<br><span class="muted">${G[cap].traits}</span></p>
   <div class="grid gap-2"><button class="btn" onclick="joinParty('${cap}');closeModal();toast('${G[cap].name} 加入織田家！');render();">🙇 登用 ${G[cap].name}</button>
   <button class="btn2" onclick="closeModal()">放走</button></div>`);
@@ -2177,7 +2232,7 @@ function storyPhase2Battle(stage){
         (hist?"1584年，長久手之戰。德川奇襲隊重創池田恆興・森長可等將領（兩人負傷奮戰，保住性命），但秀吉主力趕到，德川軍終於退兵。其後信雄與秀吉單獨和議，家康亦不得不臣服——秀吉站穩天下人候補的位置。"
              :"1584年，長久手之戰。德川奇襲隊重創池田恆興・森長可等將領（兩人負傷奮戰，保住性命），但信長主力趕到，德川軍終於退兵。信雄與家康相繼和議臣服——織田家的秩序完全恢復。")
         +returnText
-        +`\n\n【成績】勝利 ${S.wins} 場・勢力城池 ${cities} 座・家臣 ${S.party.length} 人・金 ${S.gold.toLocaleString()}\n\n第四章「秀吉崛起」完結！第五章預告——四國・九州・小田原，天下統一戰即將揭幕。\n（自由遊玩：繼續攻城掠地、招募群雄。）`+settleMonths(3),
+        +`\n\n【成績】勝利 ${S.wins} 場・勢力城池 ${cities} 座・家臣 ${S.party.length} 人・金 ${S.gold.toLocaleString()}\n\n第四章「${hist?"秀吉崛起":"信長平亂"}」完結！第五章預告——四國・九州・小田原，天下統一戰即將揭幕。\n（自由遊玩：繼續攻城掠地、招募群雄。）`+settleMonths(3),
         "🏆 第四章完結，可自由遊玩。"];
     }});
   }
@@ -2249,7 +2304,7 @@ function honnojiBreakout(){
 
 【成績】勝利 ${S.wins} 場・勢力城池 ${cities} 座・家臣 ${S.party.length} 人・金 ${S.gold.toLocaleString()}
 
-第三章「天正風雲」完結（if 路線）！第四章將追討光秀，進軍四國・九州・小田原——天下統一，近在咫尺。
+第三章「天正風雲」完結（if 路線）！第四章「信長平亂」將追討光秀、平定織田家內亂——山崎、賤岳、小牧・長久手，天下布武還沒結束。
 （自由遊玩：繼續攻城掠地、招募群雄。）`+settleMonths(4),
        "🏆 第三章完結（if 路線），可自由遊玩。"];},
     onLose:()=>{honnojiHistoryEnd(true);}});
@@ -2268,7 +2323,7 @@ function honnojiHistoryEnd(viaModal){
 
 【成績】勝利 ${S.wins} 場・勢力城池 ${cities} 座・家臣 ${S.party.length} 人・金 ${S.gold.toLocaleString()}
 
-而歷史的齒輪不會停下：木下藤吉郎正自中國大返還——第四章「秀吉篇」將由山崎之戰揭幕。
+而歷史的齒輪不會停下：木下藤吉郎正自中國大返還——第四章「秀吉崛起」將由山崎之戰揭幕。
 
 第三章「天正風雲」完結（史實路線）。（在本作的自由遊玩中，你仍可率領織田家眾家臣繼續征戰，改寫剩下的歷史。）`+settleMonths(4);
   if(viaModal||!battle)storyModal(title,body,"🏆 第三章完結（史實路線），可自由遊玩。");
