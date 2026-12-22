@@ -809,8 +809,12 @@ function scaleEnemy(u,hpFactor){const dc=diffCfg();if(dc.enemy===1)return u;cons
   u.troops=u.max=Math.round(u.max*hm);if(u.max2)u.max2=Math.round(u.max2*hm);return u;}
 const CYCLE_CN=["","一","二","三","四","五","六","七","八","九","十"];
 function cycleName(c){return (CYCLE_CN[c]||c)+"周目";}
-function cycleLabel(d){if(!d)return"";const c=Math.max(1,Math.floor(Number(d.cycle)||1));
+function cycleLabel(d){if(!d||typeof d!=="object")return"";
+  const c=Number.isFinite(d.cycle)?Math.max(1,Math.min(99,Math.floor(d.cycle))):1;
   if(c<2)return"";const df=DIFF[d.difficulty]||DIFF.normal;return cycleName(c)+"・"+df.label;}
+function saveWhen(d){const y=d&&Number.isFinite(d.year)?Math.floor(d.year):1560;
+  const m=d&&Number.isFinite(d.month)?Math.max(1,Math.min(12,Math.floor(d.month))):5;
+  return y+"年"+m+"月";}
 function diffBadge(){const c=S?Math.max(1,Math.floor(Number(S.cycle)||1)):1;
   return c>=2?"【"+diffCfg().label+"】":"";}
 function defaultState(cycle,difficulty){
@@ -825,18 +829,25 @@ function defaultState(cycle,difficulty){
 }
 function saveAuto(){if(!S)return;localStorage.setItem("tenka2_auto",JSON.stringify(S));
   if(S.stage>=36)markCleared(S.cycle,S.difficulty);}
+function saneCleared(o){if(!o||typeof o!=="object"||Array.isArray(o))return null;
+  const c=Math.floor(Number(o.cycle)),r=Math.floor(Number(o.rank));
+  if(!Number.isFinite(c)||c<1)return null;
+  return{cycle:Math.min(98,c),rank:Number.isFinite(r)?Math.max(0,Math.min(2,r)):0};}
 function markCleared(cycle,difficulty){try{
-  const prev=JSON.parse(localStorage.getItem("tenka2_cleared")||"null")||{cycle:0,rank:-1};
-  const c=Math.max(1,Math.floor(Number(cycle)||1)),r=(DIFF[difficulty]||DIFF.normal).rank;
+  const prev=saneCleared(JSON.parse(localStorage.getItem("tenka2_cleared")||"null"))||{cycle:0,rank:-1};
+  const c=Math.max(1,Math.min(98,Math.floor(Number(cycle)||1))),r=(DIFF[difficulty]||DIFF.normal).rank;
   if(c>prev.cycle||(c===prev.cycle&&r>prev.rank))
     localStorage.setItem("tenka2_cleared",JSON.stringify({cycle:c,rank:r}));
 }catch(e){}}
 function clearedInfo(){let best=null;
-  try{best=JSON.parse(localStorage.getItem("tenka2_cleared")||"null");}catch(e){}
+  try{best=saneCleared(JSON.parse(localStorage.getItem("tenka2_cleared")||"null"));}catch(e){}
   ["tenka2_auto","tenka2_slot1","tenka2_slot2","tenka2_slot3"].forEach(k=>{const d=loadData(k);
-    if(d&&Number(d.stage)>=36){const c=Math.max(1,Math.floor(Number(d.cycle)||1));
+    if(d&&Number.isFinite(d.stage)&&d.stage>=36){
+      const c=Number.isFinite(d.cycle)?Math.max(1,Math.min(98,Math.floor(d.cycle))):1;
       const r=(DIFF[d.difficulty]||DIFF.normal).rank;
       if(!best||c>best.cycle||(c===best.cycle&&r>best.rank))best={cycle:c,rank:r};}});
+  /* v34: 通關紀錄只存在存檔時立即寫入旗標，之後覆蓋自動存檔/手動槽都不會遺失解鎖 */
+  if(best){try{localStorage.setItem("tenka2_cleared",JSON.stringify(best));}catch(e){}}
   return best;}
 function loadData(key){try{const d=localStorage.getItem(key);return d?JSON.parse(d):null;}catch(e){return null;}}
 function normalizeState(state){
@@ -850,7 +861,7 @@ function normalizeState(state){
   S.year=Math.floor(num(S.year,1560));S.month=Math.max(1,Math.min(12,Math.floor(num(S.month,5))));
   S.moraleBonus=S.moraleBonus?20:0;S.equipCycle=intGE0(S.equipCycle);S.maouWins=intGE0(S.maouWins);
   S.cycle=Math.max(1,Math.min(99,Math.floor(num(S.cycle,1))));
-  if(!DIFF[S.difficulty])S.difficulty="normal";
+  if(!DIFF[S.difficulty]||S.cycle<2)S.difficulty="normal";
   S.maouBestDiff=Math.max(0,Math.min(2,Math.floor(num(S.maouBestDiff,0))));
   if(typeof S.msg!=="string")S.msg=d.msg;
   if(typeof S.taxedMonth!=="string")S.taxedMonth="";
@@ -947,7 +958,7 @@ function newGame(){
 function ngPlusMenu(){
   const info=clearedInfo();if(!info)return;
   const next=info.cycle+1,auto=loadData("tenka2_auto");
-  const autoWarn=auto?`<p class="muted mt-2">⚠️ 目前自動存檔：${cycleLabel(auto)?cycleLabel(auto)+"・":""}${auto.year}年${auto.month}月・${CITY[auto.pos]?CITY[auto.pos].name:""}。開始挑戰將覆蓋自動存檔（手動槽不受影響）；想保留請先進遊戲存入手動槽。</p>`:"";
+  const autoWarn=auto?`<p class="muted mt-2">⚠️ 目前自動存檔：${cycleLabel(auto)?cycleLabel(auto)+"・":""}${saveWhen(auto)}・${CITY[auto.pos]?CITY[auto.pos].name:""}。開始挑戰將覆蓋自動存檔（手動槽不受影響）；想保留請先進遊戲存入手動槽。</p>`:"";
   modal(`<h2 class="text-2xl font-black" style="color:#ff9a8a">🔥 ${cycleName(next)}挑戰</h2>
   <p class="my-2 leading-relaxed">通關紀念挑戰：<b>全重置</b>——武將等級、家寶、資金、進度全部不繼承，從 Lv.1 重頭挑戰六章主線＋隱藏最終關「魔王降臨」，雙路線照常在本能寺分歧。武將等級上限已提高至 <b>Lv.99</b>。</p>
   <div class="grid gap-2 mt-3">
@@ -959,7 +970,7 @@ function ngPlusMenu(){
 function startNgPlus(difficulty){
   const info=clearedInfo();if(!info||!DIFF[difficulty]||difficulty==="normal")return;
   const next=info.cycle+1,auto=loadData("tenka2_auto");
-  if(auto&&!confirm("開始"+cycleName(next)+"・"+DIFF[difficulty].label+"挑戰，將覆蓋目前自動存檔（"+(cycleLabel(auto)?cycleLabel(auto)+"・":"")+auto.year+"年"+auto.month+"月・"+(CITY[auto.pos]?CITY[auto.pos].name:"")+"），手動槽不受影響。確定嗎？"))return;
+  if(auto&&!confirm("開始"+cycleName(next)+"・"+DIFF[difficulty].label+"挑戰，將覆蓋目前自動存檔（"+(cycleLabel(auto)?cycleLabel(auto)+"・":"")+saveWhen(auto)+"・"+(CITY[auto.pos]?CITY[auto.pos].name:"")+"），手動槽不受影響。確定嗎？"))return;
   closeModal();
   startGame(defaultState(next,difficulty));
   openingStory("\n\n🔥 "+cycleName(next)+"・"+DIFF[difficulty].label+"挑戰開始！敵軍全面強化，獎勵經驗與資金×"+DIFF[difficulty].reward+"。");
@@ -968,13 +979,19 @@ function continueGame(){const d=loadData("tenka2_auto");if(d)startGame(d);}
 function showLoadPanel(){
   let h='<div class="grid gap-2 mt-2">';
   for(let i=1;i<=3;i++){const d=loadData("tenka2_slot"+i);
-    h+=`<button class="btn2" ${d?"":"disabled"} onclick="loadSlot(${i})">存檔 ${i}：${d?`${cycleLabel(d)?cycleLabel(d)+"・":""}${d.year}年${d.month}月・城${Object.values(d.owners).filter(o=>o==="織田").length}座・${esc(CITY[d.pos]?CITY[d.pos].name:"")}`:"（空）"}</button>`;}
+    h+=`<button class="btn2" ${d?"":"disabled"} onclick="loadSlot(${i})">存檔 ${i}：${d?`${cycleLabel(d)?cycleLabel(d)+"・":""}${saveWhen(d)}・城${d.owners&&typeof d.owners==="object"?Object.values(d.owners).filter(o=>o==="織田").length:0}座・${esc(CITY[d.pos]?CITY[d.pos].name:"")}`:"（空）"}</button>`;}
   $("loadPanel").innerHTML=h+"</div>";
 }
 function loadSlot(i,fromGame){const d=loadData("tenka2_slot"+i);if(!d){alert("存檔槽 "+i+" 是空的。");return;}
-  if(fromGame&&!confirm("讀取槽 "+i+"（"+(cycleLabel(d)?cycleLabel(d)+"・":"")+d.year+"年"+d.month+"月・"+(CITY[d.pos]?CITY[d.pos].name:"")+"）？目前未存檔的進度將被取代。"))return;
-  startGame(d,"📂 已讀取存檔槽 "+i+"（"+d.year+"年"+d.month+"月），進度回復完成。");}
-function saveSlot(i){localStorage.setItem("tenka2_slot"+i,JSON.stringify(S));toast("已存入存檔 "+i);render();}
+  const auto=loadData("tenka2_auto");
+  if((fromGame||auto)&&!confirm("讀取槽 "+i+"（"+(cycleLabel(d)?cycleLabel(d)+"・":"")+saveWhen(d)+"・"+(CITY[d.pos]?CITY[d.pos].name:"")+"）？"
+    +(auto?"目前自動存檔（"+(cycleLabel(auto)?cycleLabel(auto)+"・":"")+saveWhen(auto)+"）將被取代，想保留請先存入手動槽。":"目前未存檔的進度將被取代。")))return;
+  startGame(d,"📂 已讀取存檔槽 "+i+"（"+saveWhen(d)+"），進度回復完成。");}
+function saveSlot(i){const d=loadData("tenka2_slot"+i);
+  if(d&&!confirm("存檔槽 "+i+" 已有紀錄（"+(cycleLabel(d)?cycleLabel(d)+"・":"")+saveWhen(d)+"），要用目前進度（"+(cycleLabel(S)?cycleLabel(S)+"・":"")+saveWhen(S)+"）覆蓋嗎？"))return;
+  localStorage.setItem("tenka2_slot"+i,JSON.stringify(S));
+  if(S.stage>=36)markCleared(S.cycle,S.difficulty);
+  toast("已存入存檔 "+i);render();}
 function toast(t){S.msg=t;const el=$("msgbar");if(el)el.textContent=t;saveAuto();}
 function modal(html,cls){$("modalRoot").innerHTML=`<div class="modal"><div class="sheet ${cls||""}">${html}</div></div>`;}
 function closeModal(){$("modalRoot").innerHTML="";}
@@ -1579,7 +1596,7 @@ function viewSave(){
   let h=`<div class="card"><h3 class="font-black gold">存檔${cycleLabel(S)?`（${cycleLabel(S)}挑戰中）`:""}</h3><p class="muted my-1">自動存檔會在每次行動後更新；手動槽共3格。</p><div class="grid gap-2 mt-2">`;
   for(let i=1;i<=3;i++){const d=loadData("tenka2_slot"+i);
     h+=`<div class="flex gap-2"><button class="btn flex-1" onclick="saveSlot(${i})">存入槽 ${i}</button>
-    <button class="btn2 flex-1" ${d?"":"disabled"} onclick="loadSlot(${i},true)">讀取槽 ${i}${d?`（${cycleLabel(d)?cycleLabel(d)+"・":""}${d.year}年${d.month}月）`:"（空）"}</button></div>`;}
+    <button class="btn2 flex-1" ${d?"":"disabled"} onclick="loadSlot(${i},true)">讀取槽 ${i}${d?`（${cycleLabel(d)?cycleLabel(d)+"・":""}${saveWhen(d)}）`:"（空）"}</button></div>`;}
   h+=`</div><button class="btn2 w-full mt-3" onclick="backToTitle()">🏠 回到標題畫面</button></div>`;
   return h;
 }
@@ -1594,7 +1611,7 @@ function clearAllSaves(){
   alert("已清除所有存檔紀錄，下次開啟將是全新遊戲。");
 }
 function refreshStart(){const d=loadData("tenka2_auto");const b=$("btnContinue");
-  b.disabled=!d;b.textContent=d?`▶️ 繼續上次進度（${cycleLabel(d)?cycleLabel(d)+"・":""}${d.year}年${d.month}月・${CITY[d.pos]?CITY[d.pos].name:""}）`:"▶️ 繼續上次進度（無紀錄）";
+  b.disabled=!d;b.textContent=d?`▶️ 繼續上次進度（${cycleLabel(d)?cycleLabel(d)+"・":""}${saveWhen(d)}・${CITY[d.pos]?CITY[d.pos].name:""}）`:"▶️ 繼續上次進度（無紀錄）";
   const info=clearedInfo(),nb=$("btnNgPlus");
   if(nb){nb.style.display=info?"":"none";
     if(info)nb.textContent="🔥 "+cycleName(info.cycle+1)+"挑戰（選難度・全重置）";}}
@@ -2369,8 +2386,9 @@ function storyPhase2Battle(stage){
     startBattle(enemies,{title:"有岡城之戰・村重籠城",kind:"story",siege:"assault",wall:CITY.arioka.def,reward:4800,exp:150,merit:16,onWin:()=>{
       if(S.phaseCleared)delete S.phaseCleared["story10"];S.stage=11;S.owners.arioka="織田";S.defs.arioka=700;S.pos="arioka";S.murashigeGone=false;
       let kanbeiText="";
-      if(S.party.includes("kanbei")){const st=S.gens.kanbei;st.exp+=2000;st.level=levelFromExp(st.exp);st.merit+=10;
-        kanbeiText="\n\n【事件・官兵衛幽閉獲救】被囚於有岡城土牢一年多的黑田官兵衛獲救了！雙腿因幽閉不良於行，但眼神比以往更銳利——官兵衛獲得成長（經驗 +2000・功績 +10）。";}
+      if(S.party.includes("kanbei")){const st=S.gens.kanbei;const _ke=Math.round(2000*diffCfg().reward);
+        st.exp+=_ke;st.level=levelFromExp(st.exp);st.merit+=10;
+        kanbeiText="\n\n【事件・官兵衛幽閉獲救】被囚於有岡城土牢一年多的黑田官兵衛獲救了！雙腿因幽閉不良於行，但眼神比以往更銳利——官兵衛獲得成長（經驗 +"+_ke+"・功績 +10）。";}
       battle.pendingStory=["有岡城陷落・村重逃亡","1579年，有岡城陷落，荒木村重棄城逃往毛利家。攝津平定，村重的叛亂就此落幕（村重今後仍可俘虜或在酒館再登用）。"+kanbeiText+"\n\n下一步——甲斐！武田勝賴困守甲府，甲州征伐的時刻到了。"+settleMonths(5),
         "🎯 下一目標：行軍到甲府城，征伐武田家。"];
     }});
@@ -2782,8 +2800,9 @@ function kazumasuBattle(){
   startBattle([storyFoe("ujimasa",26,"北條軍",72),genericUnit("北條追擊隊",72,24),genericUnit("北條軍",70,23)],
    {title:"神流川雪恥戰・北條追擊軍",kind:"story",reward:2600,exp:130,merit:12,
     onWin:()=>{S.kazumasuDone=true;
-      const st=S.gens.kazumasu;st.exp+=1500;st.level=levelFromExp(st.exp);st.merit+=8;
-      S.msg="🏇 北條追擊軍被擊退——瀧川一益雪恥成功，功績與經驗提升（經驗 +1500・功績 +8）！";saveAuto();},
+      const st=S.gens.kazumasu;const _ke=Math.round(1500*diffCfg().reward);
+      st.exp+=_ke;st.level=levelFromExp(st.exp);st.merit+=8;
+      S.msg="🏇 北條追擊軍被擊退——瀧川一益雪恥成功，功績與經驗提升（經驗 +"+_ke+"・功績 +8）！";saveAuto();},
     onLose:()=>{saveAuto();}});
 }
 function katsuieEvent(){
