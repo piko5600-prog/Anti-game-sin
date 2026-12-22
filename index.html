@@ -274,6 +274,17 @@ button.plate{cursor:pointer;font-family:inherit}
 .fld-me{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;filter:drop-shadow(0 0 3px #ffd94a)}
 .fld-pad{display:grid;grid-template-columns:repeat(3,64px);gap:6px;justify-content:center;margin:10px 0}
 .fld-pad .btn2{padding:10px 0;font-size:16px}
+.fld-grid.zoom{gap:3px}
+.fld-grid.zoom .fld{font-size:19px;border-radius:6px}
+.fld-grid.zoom .fld-me{font-size:20px}
+.fld-nm{position:absolute;left:50%;bottom:1px;transform:translateX(-50%);font-size:9px;line-height:1.15;font-weight:700;color:#ffe9a8;text-shadow:0 1px 2px #000,0 0 3px #000;white-space:nowrap;pointer-events:none;z-index:2}
+.fld-grid.zoom .fld-city{padding-bottom:9px}
+.fxOverlay.thunder{background:radial-gradient(circle at 72% 40%,rgba(255,240,120,.9),rgba(120,90,255,.45) 45%,transparent 70%)}
+.fxOverlay.charm{background:radial-gradient(circle at 72% 50%,rgba(255,140,200,.75),rgba(200,60,140,.4) 45%,transparent 70%)}
+.fxOverlay.mist{background:linear-gradient(180deg,rgba(200,210,220,.25),rgba(160,175,190,.65),rgba(200,210,220,.25))}
+.fxOverlay.rock{background:radial-gradient(circle at 72% 35%,rgba(210,180,140,.85),rgba(120,90,60,.45) 48%,transparent 72%)}
+.fxOverlay.heal{background:radial-gradient(circle at 30% 55%,rgba(140,255,170,.7),rgba(40,180,90,.35) 48%,transparent 72%)}
+.dropBanner{background:linear-gradient(90deg,#5a3d12,#8a6414,#5a3d12);border:1px solid #f2c94c;border-radius:10px;padding:8px 10px;margin-top:8px;text-align:center;font-weight:800;color:#ffe9a8}
 </style>
 </head>
 <body>
@@ -445,6 +456,37 @@ const EQUIP=[
 {id:"teppo",name:"國友鐵炮",cost:2000,brave:6,desc:"武勇+6"},
 {id:"scroll",name:"孫子兵法書",cost:2800,wis:6,lead:4,desc:"智略+6 統率+4"}];
 const ITEMS=[{id:"heal",name:"傷藥",cost:300,desc:"回復兵力800"},{id:"morale",name:"軍酒",cost:250,desc:"士氣+30"},{id:"bomb",name:"焙烙玉",cost:400,desc:"敵全體傷害"}];
+/* ============ 術法卷軸（野外勝利掉落・戰鬥消耗品・1~3級） ============ */
+const SCROLLS=[
+ {id:"charm",name:"魅惑術",icon:"💗",target:true,desc:["敵將倒戈1回合","敵將倒戈2回合","倒戈2回合＋弱化"]},
+ {id:"thunder",name:"雷擊術",icon:"⚡",target:true,desc:["單體雷擊","強力單體雷擊","天雷轟擊＋波及他人"]},
+ {id:"fire",name:"火攻術",icon:"🔥",target:false,desc:["敵全體火焰傷害","敵全體大火","敵全體業火"]},
+ {id:"rock",name:"落石術",icon:"🪨",target:true,desc:["單體落石重擊","落石＋弱化","巨岩崩落＋大弱化"]},
+ {id:"heal",name:"回復術",icon:"💚",target:false,desc:["全隊回復900","全隊回復1600","全隊回復2600"]},
+ {id:"mist",name:"霧隱術",icon:"🌫️",target:false,desc:["敵全體弱化","敵全體大弱化","敵全體崩陣＋士氣上升"]}];
+const SCROLL_MAP={};SCROLLS.forEach(x=>SCROLL_MAP[x.id]=x);
+function emptyScrolls(){const o={};SCROLLS.forEach(x=>o[x.id]=[0,0,0]);return o;}
+function scrollTotal(){if(!S||!S.scrolls)return 0;return SCROLLS.reduce((a,x)=>a+(S.scrolls[x.id]||[]).reduce((p,q)=>p+q,0),0);}
+function addScroll(id,grade,n){if(!S.scrolls)S.scrolls=emptyScrolls();if(!S.scrolls[id])S.scrolls[id]=[0,0,0];
+  S.scrolls[id][grade-1]+=n||1;}
+function scrollLabel(id,grade){const x=SCROLL_MAP[id];return x.icon+x.name+"・"+grade+"級卷軸";}
+/* 野外掉落表：依敵隊強度分弱／中／強三檔（強敵掉率與高級卷軸率較高） */
+const DROP_TABLE={
+ weak:{power:75,chance:0.55,scrollRate:0.45,grades:[0.70,0.25,0.05]},
+ normal:{power:95,chance:0.70,scrollRate:0.55,grades:[0.55,0.35,0.10]},
+ strong:{power:1e9,chance:0.85,scrollRate:0.65,grades:[0.35,0.45,0.20]}};
+function dropBand(power){return power<DROP_TABLE.weak.power?"weak":power<DROP_TABLE.normal.power?"normal":"strong";}
+function rollFieldDrop(power){
+  const band=dropBand(power||80),t=DROP_TABLE[band];
+  if(Math.random()>=t.chance)return null;
+  if(Math.random()<t.scrollRate){
+    const id=SCROLLS[ri(0,SCROLLS.length-1)].id,r=Math.random();
+    const grade=r<t.grades[0]?1:r<t.grades[0]+t.grades[1]?2:3;
+    return{type:"scroll",id,grade,band};
+  }
+  const r=Math.random();
+  return{type:"item",id:r<0.45?"heal":r<0.75?"morale":"bomb",band};
+}
 const RANKS=["組頭","足輕大將","侍大將","部將","家老"];
 
 
@@ -680,7 +722,7 @@ function defaultState(){
   const gens={};GENERALS.forEach(a=>gens[a[0]]=newGenState(a[0]));
   const owners={},lords={},defs={};CITIES.forEach(c=>{owners[c.id]=c.owner;lords[c.id]=null;defs[c.id]=c.def;});
   const s={gold:15000,food:3000,year:1560,month:5,stage:0,pos:"kiyosu",party:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],
-    formation:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],gens,owners,lords,defs,items:{heal:2,morale:1,bomb:0},
+    formation:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],gens,owners,lords,defs,items:{heal:2,morale:1,bomb:0},scrolls:emptyScrolls(),
     ownedEquip:[],equipCycle:0,moraleBonus:0,wins:0,field:null,chapterDone:false,chapter2Done:false,chapter3Done:false,honnoji:null,murashigeDone:false,murashigeGone:false,hisahideDone:false,hisahideGone:false,mitsuhideGone:false,phaseCleared:{},taxedMonth:"",msg:"今川大軍壓境尾張，決戰桶狹間的時刻到了！"};
   s.party.forEach(id=>{gens[id].troops=Math.round(600+grownStat(G[id].lead,1)*14+1*120+0*250);}); // 與 maxTroops 同公式（Lv1・組頭・無家寶）
   return s;
@@ -698,6 +740,11 @@ function normalizeState(state){
     st.level=levelFromExp(st.exp);});
   CITIES.forEach(c=>{if(!(c.id in S.owners))S.owners[c.id]=c.owner;if(!(c.id in S.lords))S.lords[c.id]=null;if(!(c.id in S.defs))S.defs[c.id]=c.def;});
   if(S.equipCycle===undefined)S.equipCycle=0;
+  S.items=Object.assign({heal:0,morale:0,bomb:0},S.items||{});
+  const _sc=emptyScrolls();
+  if(S.scrolls)Object.keys(_sc).forEach(k=>{const a=S.scrolls[k];
+    if(Array.isArray(a))for(let i=0;i<3;i++)_sc[k][i]=Math.max(0,Math.floor(a[i]||0));});
+  S.scrolls=_sc;
   if(!S.phaseCleared)S.phaseCleared={};
   if(!CITY[S.pos])S.pos="kiyosu";
   S.party=S.party.filter(id=>G[id]);if(!S.party.length)S.party=["nobunaga"];
@@ -802,7 +849,7 @@ function fieldNearCity(x,y){let best=null,bd=1e9;CITIES.forEach(c=>{const p=FIEL
 function enterField(){
   const p=FIELD_CITY_POS[S.pos];
   S.field={active:true,x:p.x,y:p.y,grace:2};
-  S.msg="🗺️ 出城行走：點相鄰格或用方向鈕／方向鍵移動，踩到城池格即抵達該城。野外隨機遇敵，可練功賺金。";
+  S.msg="🗺️ 出城行走：點相鄰格或用方向鈕／方向鍵移動，踩到城池格即抵達該城。野外隨機遇敵，勝利可練功賺金並掉落道具・術法卷軸。";
   saveAuto();render();
 }
 function exitField(){if(S.field){S.field.active=false;delete S.field.march;}S.msg="🏯 結束行走，回到"+CITY[S.pos].name+"。";saveAuto();render();}
@@ -810,6 +857,13 @@ function fieldArrive(cid){
   S.pos=cid;if(S.field)S.field.active=false;
   S.msg=`🚶 步行抵達${CITY[cid].name}（${S.owners[cid]}）。`;
   saveAuto();render();
+}
+/* 野外遭遇率（v23 提高：舊 街道4/橋5/平原10/森林17/山地19% → 新 8/10/16/24/27%，
+   我方領地 ×0.75、敵領 ×1.15，上限 32%） */
+function fieldEncounterRate(t,owner,neutral){
+  let r=t==="="?0.08:t==="B"?0.10:t==="F"?0.24:t==="M"?0.27:0.16;
+  if(owner==="織田")r*=0.75;else if(!neutral)r*=1.15;
+  return Math.min(0.32,r);
 }
 function fieldStep(dx,dy){
   const F=S.field;if(!F||!F.active||battle)return;
@@ -826,22 +880,29 @@ function fieldStep(dx,dy){
   if(cid&&F.march)toast(`🚩 行軍通過${CITY[cid].name}——目標是${CITY[F.march.target].name}，繼續前進！`);
   if(F.grace>0){F.grace--;saveAuto();render();return;}
   const nearId=fieldNearCity(nx,ny),owner=S.owners[nearId];
-  let rate=t==="="?0.04:t==="B"?0.05:t==="F"?0.17:t==="M"?0.19:0.10;
-  if(owner==="織田")rate*=0.7;else if(!CITY[nearId].neutral)rate*=1.2;
+  const rate=fieldEncounterRate(t,owner,CITY[nearId].neutral);
   if(Math.random()<rate){saveAuto();randomEncounter();return;}
   saveAuto();render();
 }
 function fieldTap(x,y){const F=S.field;if(!F||!F.active)return;const dx=x-F.x,dy=y-F.y;if(Math.abs(dx)+Math.abs(dy)===1)fieldStep(dx,dy);}
+let fieldZoom=true;
+function toggleFieldZoom(){fieldZoom=!fieldZoom;render();}
 function viewField(){
   const F=S.field,nearId=fieldNearCity(F.x,F.y);
   const t=FIELD_MAP[F.y][F.x];
   const tName={"=":"街道","B":"橋樑","F":"森林","M":"山地",".":"平原","C":"城池","W":"水域","R":"河川"}[t]||"平原";
+  const ratePct=Math.round(fieldEncounterRate(t,S.owners[nearId],CITY[nearId].neutral)*100);
+  const VW=fieldZoom?13:FIELD_COLS,VH=fieldZoom?10:FIELD_ROWS;
+  const x0=Math.max(0,Math.min(FIELD_COLS-VW,F.x-Math.floor(VW/2)));
+  const y0=Math.max(0,Math.min(FIELD_ROWS-VH,F.y-Math.floor(VH/2)));
   let cells="";
-  for(let y=0;y<FIELD_ROWS;y++)for(let x=0;x<FIELD_COLS;x++){
+  for(let y=y0;y<y0+VH;y++)for(let x=x0;x<x0+VW;x++){
     const tt=FIELD_MAP[y][x],cid=FIELD_CITY_AT[x+","+y];
     const here=F.x===x&&F.y===y,adj=Math.abs(F.x-x)+Math.abs(F.y-y)===1;
     let icon="",cls="fld",mark="";
-    if(cid){const own=S.owners[cid]==="織田";icon=own?"🏯":(CITY[cid].neutral&&!own?"🏘️":"⚔️");cls+=" fld-city";if(F.march&&cid===F.march.target){cls+=" fld-target";mark='<span class="fld-tgt">🎯</span>';}}
+    if(cid){const own=S.owners[cid]==="織田";icon=own?"🏯":(CITY[cid].neutral&&!own?"🏘️":"⚔️");cls+=" fld-city";
+      if(F.march&&cid===F.march.target){cls+=" fld-target";mark='<span class="fld-tgt">🎯</span>';}
+      if(fieldZoom)mark+=`<span class="fld-nm">${esc(CITY[cid].name)}</span>`;}
     else if(tt==="W"){icon="🌊";cls+=" fld-w";}
     else if(tt==="R"){icon="💧";cls+=" fld-r";}
     else if(tt==="B"){icon="🌉";cls+=" fld-road";}
@@ -851,16 +912,23 @@ function viewField(){
     if(here)cls+=" fld-here";
     cells+=`<div class="${cls}" ${adj?`onclick="fieldTap(${x},${y})" style="cursor:pointer"`:''} title="${cid?esc(CITY[cid].name):''}">${here?'<span class="fld-me">🚩</span>':icon}${mark}</div>`;
   }
+  let marchHint="";
+  if(F.march){const tp=FIELD_CITY_POS[F.march.target],dx=tp.x-F.x,dy=tp.y-F.y,dist=Math.abs(dx)+Math.abs(dy);
+    const dir=(dy<0?"北":dy>0?"南":"")+(dx>0?"東":dx<0?"西":"");
+    marchHint=dist===0?"已抵達目標城。":`目標${CITY[F.march.target].name}在${dir||"附近"}方，距離 ${dist} 格。`;}
   return `<div class="card">
     <h3 class="font-black gold">${F.march?`🚩 行軍中：目標 ${esc(CITY[F.march.target].name)}`:`🗺️ 野外行走（${esc(CITY[nearId].name)}一帶・${esc(S.owners[nearId])}領）`}</h3>
-    <p class="muted">所在地形：${tName}｜軍糧 ${S.food.toLocaleString()}（每步耗 6）｜${F.march?"行軍目標以 🎯 標示，抵達後點「發動攻勢」；途中會遭遇盜匪與關卡士兵，行軍中無法使用城下町設施。":"踩到城池格即抵達該城；在敵領・森林・山地遇敵率較高。"}</p>${F.march&&FIELD_CITY_AT[F.x+","+F.y]===F.march.target?`<button class="btn w-full my-2" onclick="marchAssault()">⚔️ 已抵達${esc(CITY[F.march.target].name)}——發動攻勢！</button>`:""}
-    <div class="fld-grid">${cells}</div>
+    <p class="muted">所在地形：${tName}（遇敵率約 ${ratePct}%）｜軍糧 ${S.food.toLocaleString()}（每步耗 6）｜📜 卷軸 ${scrollTotal()} 張<br>${F.march?marchHint+"行軍目標以 🎯 標示，抵達後點「發動攻勢」；途中會遭遇盜匪與關卡士兵，勝利可掉落道具・術法卷軸。":"踩到城池格即抵達該城；敵領・森林・山地遇敵率較高，野外勝利可隨機掉落道具或術法卷軸（強敵掉高級卷軸機率較高）。"}</p>${F.march&&FIELD_CITY_AT[F.x+","+F.y]===F.march.target?`<button class="btn w-full my-2" onclick="marchAssault()">⚔️ 已抵達${esc(CITY[F.march.target].name)}——發動攻勢！</button>`:""}
+    <div class="fld-grid${fieldZoom?" zoom":""}" style="grid-template-columns:repeat(${VW},minmax(0,1fr))">${cells}</div>
     <div class="fld-pad">
       <span></span><button class="btn2" onclick="fieldStep(0,-1)">▲</button><span></span>
       <button class="btn2" onclick="fieldStep(-1,0)">◀</button><button class="btn2" onclick="fieldStep(0,1)">▼</button><button class="btn2" onclick="fieldStep(1,0)">▶</button>
     </div>
     <p class="muted">操作：點棋盤上相鄰格、方向鈕，或鍵盤方向鍵／WASD。戰鬥勝利後會回到野外原地；戰敗或撤退將退回清洲城。</p>
-    <button class="btn2 w-full" onclick="exitField()">${F.march?`🚩 放棄行軍（回${esc(CITY[S.pos].name)}）`:`🏯 結束行走（回${esc(CITY[S.pos].name)}）`}</button>
+    <div class="grid grid-cols-2 gap-2">
+      <button class="btn2" onclick="toggleFieldZoom()">${fieldZoom?"🗺️ 切換全圖檢視":"🔍 切換放大檢視"}</button>
+      <button class="btn2" onclick="exitField()">${F.march?`🚩 放棄行軍（回${esc(CITY[S.pos].name)}）`:`🏯 結束行走（回${esc(CITY[S.pos].name)}）`}</button>
+    </div>
   </div>`;
 }
 document.addEventListener("keydown",e=>{
@@ -888,7 +956,7 @@ function viewMap(){
     <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">${lines}</svg>
     <div class="absolute top-2 left-3 font-black" style="text-shadow:0 1px 3px #000">東海・近畿</div>${nodes}</div>
     <div class="grid gap-2 mt-3">${story}
-    <button class="btn2 w-full" onclick="enterField()">🗺️ 出城・野外行走（自由移動・每步耗糧6・隨機遇敵練功）</button>
+    <button class="btn2 w-full" onclick="enterField()">🗺️ 出城・野外行走（自由移動・每步耗糧6・遇敵勝利掉道具・術法卷軸）</button>
     <p class="muted">點相鄰城池行軍（耗軍糧150，途中可能遇敵）；點所在城池進入城下町；點敵城可查看並攻城。每月結算我方城池收入，城主政務越高收入越多。</p></div>`;
 }
 function clickCity(id){
@@ -925,14 +993,17 @@ function randomEncounter(){
   const marching=!!(S.field&&S.field.march);
   const kinds=marching?[["盜匪",56],["關卡士兵",70]]:[["野武士隊",62],["一揆眾",55],["敵軍巡邏隊",70]];
   const k=kinds[ri(0,kinds.length-1)],n=ri(2,4),enemies=[];
-  for(let i=0;i<n;i++)enemies.push(genericUnit(k[0]+" "+String.fromCharCode(65+i),k[1]+ri(-8,10),Math.max(1,2+S.stage*2+ri(0,2))));
-  startBattle(enemies,{title:(marching?"行軍遭遇：":"野外遭遇：")+k[0],kind:"field",reward:ri(400,900)});
+  const elite=Math.random()<0.12,base=k[1]+(elite?12:0);
+  for(let i=0;i<n;i++)enemies.push(genericUnit(k[0]+" "+String.fromCharCode(65+i),base+ri(-8,10),Math.max(1,2+S.stage*2+ri(0,2))));
+  const avgLv=enemies.reduce((a,e)=>a+e.level,0)/enemies.length;
+  const foePower=Math.round(base+avgLv*2+n*3);
+  startBattle(enemies,{title:(marching?"行軍遭遇：":"野外遭遇：")+(elite?"精銳":"")+k[0],kind:"field",reward:ri(400,900)+(elite?400:0),foePower});
 }
 function genericUnit(name,base,lv){
   lv=Math.max(1,lv||1);
   const lead=grownStat(base,lv),mx=Math.round(700+lead*12+lv*80);
   return{id:"gen"+Math.random().toString(36).slice(2,8),name,faction:"敵軍",lead,brave:grownStat(base+ri(-5,8),lv),wis:grownStat(base-5,lv),pol:grownStat(40,lv),
-    senpo:"猛攻",eff:"dmg",traits:"",idea:"保守",amb:5,cav:0,gun:0,level:lv,troops:mx,max:mx};
+    senpo:"猛攻",eff:"dmg",traits:"",idea:"保守",amb:5,cav:0,gun:0,level:lv,troops:mx,max:mx,buff:0,debuff:0,defend:false,confused:false,enemy:true};
 }
 
 /* ============ 城下町（項目方塊格狀介面） ============ */
@@ -990,7 +1061,7 @@ function townTiles(){
     badge:!enemy&&unownedEquip.length?String(unownedEquip.length):"",
     status:lockStatus||(unownedEquip.length?`可購買家寶 <b>${unownedEquip.length} 件</b>`:"家寶已全數集齊")});
   tiles.push({key:"merchant",icon:"🧺",name:"商人",locked:enemy,
-    status:lockStatus||`軍糧 <b>${S.food.toLocaleString()}</b><br>道具持有 ${ITEMS.reduce((a,it)=>a+S.items[it.id],0)} 件`});
+    status:lockStatus||`軍糧 <b>${S.food.toLocaleString()}</b><br>道具 ${ITEMS.reduce((a,it)=>a+S.items[it.id],0)} 件・卷軸 ${scrollTotal()} 張`});
   tiles.push({key:"lord",icon:"👑",name:"任命城主",locked:!own,
     status:own?`現任：<b>${S.lords[c.id]?G[S.lords[c.id]].name:"未任命"}</b>`:(enemy?"攻陷後可任命":"非我方城池")});
   tiles.push({key:"tax",icon:"💰",name:"徵收臨時稅",locked:!own,
@@ -1108,7 +1179,7 @@ function townPanelHTML(key){
           ${buyable?`<button class="btn" ${S.gold<e.cost?"disabled":""} onclick="buyEquip('${e.id}')">購買 ${e.cost.toLocaleString()}</button>`:'<span class="gold font-bold">本批已售出</span>'}</div>`;}).join("")}</div>`;
   }
   if(key==="merchant"){
-    return `<p class="muted mb-2">持有金 ${S.gold.toLocaleString()}・軍糧 ${S.food.toLocaleString()}（行軍每城耗糧 150）。</p>
+    return `<p class="muted mb-2">持有金 ${S.gold.toLocaleString()}・軍糧 ${S.food.toLocaleString()}（行軍每城耗糧 150）。術法卷軸持有 ${scrollTotal()} 張（野外勝利掉落，商人不販售）。</p>
       <div class="grid gap-2">
       <div class="townRow"><div class="flex-1"><b>🌾 軍糧 1000</b><div class="muted">行軍與維持軍隊所需</div></div>
         <button class="btn" ${S.gold<500?"disabled":""} onclick="buyFood()">購買 500金</button></div>
@@ -1202,8 +1273,17 @@ function genCard(id){
     <select class="flex-1" onchange="equipGen('${id}',this.value)">${equipOpts}</select></div></div>`;
 }
 function equipGen(id,eid){S.gens[id].equip=eid||null;toast(eid?G[id].name+" 裝備了家寶。":G[id].name+" 卸下家寶。");render();}
+function backpackHTML(){
+  const rows=SCROLLS.map(x=>{
+    const counts=[1,2,3].map(g=>{const n=S.scrolls&&S.scrolls[x.id]?S.scrolls[x.id][g-1]:0;
+      return `<span class="${n?"gold font-bold":"muted"}">${g}級×${n}</span>`;}).join("・");
+    return `<div class="townRow"><div class="flex-1"><b>${x.icon} ${x.name}</b> <span class="muted">${x.desc[0]}／${x.desc[1]}／${x.desc[2]}</span></div><div>${counts}</div></div>`;}).join("");
+  return `<div class="card"><h3 class="font-black gold">🎒 道具・術法卷軸（卷軸共 ${scrollTotal()} 張）</h3>
+    <p class="muted my-1">道具：${ITEMS.map(it=>it.name+" ×"+S.items[it.id]).join("・")}。術法卷軸為戰鬥消耗品（戰鬥「道具」選單使用），只能由野外對戰勝利隨機掉落，強敵掉高級卷軸機率較高。</p>
+    <div class="grid gap-2">${rows}</div></div>`;
+}
 function viewParty(){
-  return `<div class="grid gap-2">${S.party.map(genCard).join("")}</div>
+  return `<div class="grid gap-2">${backpackHTML()}${S.party.map(genCard).join("")}</div>
   <p class="muted mt-2">忠誠受主義相性影響（信長為革新：革新派漸升、保守派漸降），任命城主與勝利可提升；低於35可能出奔。功績累積晉升身分（組頭→家老），提升帶兵上限；等級則靠戰鬥指令累計經驗提升，能力與策略階級同步成長。能力括號內為（基礎+成長）。</p>`;
 }
 function viewForm(){
@@ -1321,7 +1401,7 @@ function segBar(a,e){
 function namePlate(u,side){
   if(!u)return `<div class="plate empty"></div>`;
   const active=curActor()===u&&!battle.over;
-  const marks=(u.buff?"⬆️":"")+(u.debuff?"⬇️":"")+(u.confused?"😵":"")+(u.defend?"🛡️":"");
+  const marks=(u.buff?"⬆️":"")+(u.debuff?"⬇️":"")+(u.confused?"😵":"")+(u.charmed?"💗":"")+(u.defend?"🛡️":"");
   const inner=`<span class="pname">${active?"▶":""}${esc(u.name)}${marks}</span><span class="plv">Lv.${u.level}</span>
     <span class="pnum" data-num="${side}-${u.id}">${u.troops<=0?"敗退":Math.max(0,u.troops)}</span>`;
   const cls=`plate ${side} ${u.name.length>5?"long":""} ${u.troops<=0?"dead":""} ${active?"active":""}`;
@@ -1388,15 +1468,19 @@ function cmdAreaHTML(){
       ${menuBtn("返回","closeView()")}
       </div></div>`;
   }else if(battle.view==="item"){
-    menu=`<div class="retroMenu sub"><div class="subTitle">道具</div><div class="subGrid">
+    const scrollBtns=SCROLLS.flatMap(x=>[1,2,3].filter(g=>S.scrolls&&S.scrolls[x.id]&&S.scrolls[x.id][g-1]>0)
+      .map(g=>menuBtn(x.icon+x.name+"・"+g+"級（持有"+S.scrolls[x.id][g-1]+"）"+x.desc[g-1],
+        "chooseScroll('"+x.id+"',"+g+")",{disabled:battle.busy}))).join("");
+    menu=`<div class="retroMenu sub"><div class="subTitle">道具・術法卷軸（卷軸共 ${scrollTotal()} 張）</div><div class="subGrid">
       ${menuBtn("傷藥（持有"+S.items.heal+"）全隊回復800","useItem('heal')",{disabled:!S.items.heal||battle.busy})}
       ${menuBtn("軍酒（持有"+S.items.morale+"）士氣+30","useItem('morale')",{disabled:!S.items.morale||battle.busy})}
       ${menuBtn("焙烙玉（持有"+S.items.bomb+"）敵全體傷害","useItem('bomb')",{disabled:!S.items.bomb||battle.busy})}
+      ${scrollBtns||menuBtn("📜 尚無術法卷軸（野外勝利掉落）","closeView()",{disabled:true})}
       ${menuBtn("返回","closeView()")}
       </div></div>`;
   }else{
     const dis=battle.busy||enemyTurn||!a;
-    const hint=battle.mode?`<div class="cmdHint">選擇目標（點敵方武將）</div>`:"";
+    const hint=battle.mode?`<div class="cmdHint">${battle.mode==="scroll"&&battle.pendingScroll?"選擇"+scrollLabel(battle.pendingScroll.id,battle.pendingScroll.grade)+"的目標（點敵方武將）":"選擇目標（點敵方武將）"}</div>`:"";
     menu=`<div class="retroMenuWrap">${hint}<div class="retroMenu">
       <div class="rcol">
         ${menuBtn("戰鬥","closeView()",{sel:!battle.mode&&!battle.view})}
@@ -1422,7 +1506,7 @@ function renderBattle(){
     <div class="bf ${battle.wallMax?"siege":""}">
     ${battle.wallMax?castleBgSVG():""}
     <div class="bfInfo"><span>第${battle.turn}回合</span><span>士氣 ${battle.morale}</span>${battle.wallMax?`<span>${battle.wall>0?`🏰 城防 ${Math.max(0,battle.wall)}/${battle.wallMax}`:"🏯 城防已破"}</span><span>🎯 擊敗全部守將</span>`:""}</div>
-    ${battle.fxKind?`<div class="fxOverlay ${battle.fxKind}">${battle.fxKind==="fire"?"🔥":battle.fxKind==="gun"?"💥":battle.fxKind==="cav"?"🐎":"✨"}</div>`:""}
+    ${battle.fxKind?`<div class="fxOverlay ${battle.fxKind}">${({fire:"🔥",gun:"💥",cav:"🐎",thunder:"⚡",charm:"💗",mist:"🌫️",rock:"🪨",heal:"💚"})[battle.fxKind]||"✨"}</div>`:""}
     ${battle.duelFx?`<div class="duelOverlay"><span class="fig">${figureSVG(battle.duelFx[0])}</span><span style="font-size:34px">⚔️</span><span class="fig flip">${figureSVG(battle.duelFx[1])}</span></div>`:""}
     <div class="brows">${rowsHtml}</div>
     <div class="flames" aria-hidden="true"></div>
@@ -1430,6 +1514,7 @@ function renderBattle(){
     ${battle.opts.tutorial&&battle.turn===1&&!battle.tutorialClosed?`<div class="card !p-2 mt-2 text-sm" style="border-color:#f2c94c">🎓 <b>操作教學</b>：左下大頭像是目前行動的武將。點「攻擊」再點敵方武將；「策略」含計略與戰法（耗士氣30）；「總攻擊」全隊自動集火；「武將」查看狀態不耗回合。兵力歸零即敗退。
     <button class="btn2 w-full mt-1" onclick="battle.tutorialClosed=true;renderBattle()">知道了，開始戰鬥</button></div>`:""}
     ${battle.levelUpMsg?`<div class="levelUpBanner">${esc(battle.levelUpMsg)}</div>`:""}
+    ${battle.over&&battle.win&&battle.dropText?`<div class="dropBanner">${esc(battle.dropText)}</div>`:""}
     <div class="battleCmds">${cmdAreaHTML()}</div>
     <div class="log mt-2" id="blog">${battle.log.map(t=>`<div class="logline">${esc(t)}</div>`).join("")}</div>`,"battleSheet");
   const lg=$("blog");if(lg)lg.scrollTop=lg.scrollHeight;
@@ -1509,6 +1594,8 @@ async function clickUnit(side,id){
   else if(mode==="cav"){setFx("cav");hit(a,t,1.25+a.cav*0.2,"🐎騎兵突擊",false,"cav");}
   else if(mode==="duel")duel(a,t);
   else if(mode==="strat"){const k=battle.pendingStrat||"fire";battle.pendingStrat=null;applyStrat(k,a,t);}
+  else if(mode==="scroll"){const p=battle.pendingScroll;battle.pendingScroll=null;
+    if(p)await castScroll(p.id,p.grade,t);return;}
   await afterAllyAction();
 }
 function announceWallBreak(){if(battle&&battle.wallMax&&battle.wall<=0&&!battle.wallBroken){battle.wallBroken=true;blog("🏯 城防已破！守軍失去城防掩護，但仍在抵抗——擊敗全部守將！");}}
@@ -1588,6 +1675,41 @@ async function useItem(id){
   gainExp(a,CMD_EXP.item,"道具");
   await afterAllyAction();
 }
+function chooseScroll(id,grade){
+  if(battle.busy||!S.scrolls||!S.scrolls[id]||S.scrolls[id][grade-1]<=0)return;
+  if(SCROLL_MAP[id].target){battle.pendingScroll={id,grade};battle.mode="scroll";battle.view=null;renderBattle();}
+  else castScroll(id,grade,null);
+}
+async function castScroll(id,grade,t){
+  const a=curAlly();if(!a||battle.busy)return;
+  if(!S.scrolls[id]||S.scrolls[id][grade-1]<=0)return;
+  S.scrolls[id][grade-1]--;battle.actor=a;battle.view=null;battle.mode=null;
+  const x=SCROLL_MAP[id],label=x.icon+x.name+"・"+grade+"級";
+  if(id==="charm"&&t){setFx("charm");
+    t.charmed=[1,2,2][grade-1];t.charmPow=[0.8,1.0,1.25][grade-1];
+    if(grade>=3)t.debuff+=1;
+    blog(`💗 ${a.name} 撕開${label}卷軸！${t.name} 被魅惑，倒戈攻擊友軍 ${t.charmed} 回合${grade>=3?"並弱化":""}！`);
+    recordEvent(a,t,0,true,t.troops);}
+  else if(id==="thunder"&&t){setFx("thunder");
+    hit(a,t,[1.5,2.1,2.8][grade-1],"⚡"+label);
+    if(grade>=3)alive(battle.enemies).filter(e=>e!==t).forEach(e=>hit(a,e,1.1,"⚡天雷波及",true));}
+  else if(id==="rock"&&t){setFx("rock");
+    hit(a,t,[1.8,2.4,3.1][grade-1],"🪨"+label);
+    if(grade>=2&&t.troops>0){t.debuff+=grade-1;blog(`🪨 ${t.name} 被落石砸得陣腳大亂（弱化${grade-1}）。`);}}
+  else if(id==="fire"){setFx("fire");
+    blog(`🔥 ${a.name} 撕開${label}卷軸，火焰席捲敵陣！`);
+    alive(battle.enemies).forEach(e=>hit(a,e,[0.55,0.8,1.05][grade-1],"🔥"+label,true));}
+  else if(id==="heal"){setFx("heal");const amt=[900,1600,2600][grade-1];
+    blog(`💚 ${a.name} 撕開${label}卷軸，全隊兵力回復 ${amt}。`);
+    alive(battle.allies).forEach(u=>{const h=Math.min(u.max-u.troops,amt);u.troops+=h;if(h>0)recordEvent(a,u,h,true);});}
+  else if(id==="mist"){setFx("mist");
+    alive(battle.enemies).forEach(e=>e.debuff+=grade);
+    if(grade>=3)battle.morale=Math.min(100,battle.morale+10);
+    blog(`🌫️ ${a.name} 撕開${label}卷軸，濃霧籠罩敵陣，敵全體弱化${grade}${grade>=3?"，我方士氣上升":""}！`);
+    recordEvent(a,a,0,true,a.troops);}
+  gainExp(a,CMD_EXP.item,label);
+  await afterAllyAction();
+}
 function confirmRetreat(){if(battle.busy)return;if(confirm("確定要撤退嗎？將退回據點休整。"))retreat();}
 function retreat(){blog("🏃 我方撤退……");finishBattle(false,true);renderBattle();}
 async function totalAttack(){
@@ -1624,7 +1746,12 @@ async function enemyPhase(){
     if(e.troops<=0)continue;
     const targets=alive(battle.allies);if(!targets.length)break;
     battle.actor=e;renderBattle();await sleep(420);
-    if(e.confused){e.confused=false;
+    if(e.charmed>0){e.charmed--;
+      const mates=alive(battle.enemies).filter(x=>x!==e);
+      if(mates.length){const mt=mates.slice().sort((x,y)=>y.troops-x.troops)[0];
+        hit(e,mt,e.charmPow||0.8,"💗魅惑倒戈");}
+      else blog(`💗 ${e.name} 被魅惑，呆立原地無法行動。`);
+    }else if(e.confused){e.confused=false;
       const mates=alive(battle.enemies).filter(x=>x!==e);
       if(mates.length&&Math.random()<0.7)hit(e,mates[ri(0,mates.length-1)],0.8,"😵混亂中攻擊友軍");
       else blog(`😵 ${e.name} 混亂中無法行動。`);
@@ -1667,6 +1794,16 @@ function finishBattle(win,retreated){
       const st=S.gens[id],oldLv=st.level;st.exp+=Math.round(expGain*0.4);st.level=levelFromExp(st.exp);
       if(st.level>oldLv)blog(`🎉 ${G[id].name}（待命）升級！Lv.${oldLv}→${st.level}`);});
     blog(`🎉 勝利！獲得 ${goldGain} 金，出戰武將經驗 +${expGain}（待命 +${Math.round(expGain*0.4)}）。`);
+    if(battle.opts.kind==="field"){
+      const drop=rollFieldDrop(battle.opts.foePower||80);
+      if(drop&&drop.type==="scroll"){addScroll(drop.id,drop.grade,1);
+        battle.dropText=`🎁 掉落：${scrollLabel(drop.id,drop.grade)} ×1（${SCROLL_MAP[drop.id].desc[drop.grade-1]}）`;
+        blog(battle.dropText+"，已收入道具欄。");}
+      else if(drop&&drop.type==="item"){S.items[drop.id]++;
+        const it=ITEMS.find(x=>x.id===drop.id);
+        battle.dropText=`🎁 掉落：${it.name} ×1（${it.desc}）`;
+        blog(battle.dropText+"，已收入道具欄。");}
+    }
     // 俘虜登用
     const captives=battle.enemies.filter(e=>G[e.id]&&!S.party.includes(e.id)&&e.id!=="nobunaga");
     if(battle.opts.kind!=="story"&&captives.length&&Math.random()<0.65){const c=captives[ri(0,captives.length-1)];
