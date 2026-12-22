@@ -525,7 +525,9 @@ const EQUIP=[
 {id:"horse",name:"名馬・放生月毛",cost:2200,lead:4,brave:4,desc:"統率+4 武勇+4"},
 {id:"armor",name:"南蠻胴具足",cost:2400,lead:8,desc:"統率+8"},
 {id:"teppo",name:"國友鐵炮",cost:2000,brave:6,desc:"武勇+6"},
-{id:"scroll",name:"孫子兵法書",cost:2800,wis:6,lead:4,desc:"智略+6 統率+4"}];
+{id:"scroll",name:"孫子兵法書",cost:2800,wis:6,lead:4,desc:"智略+6 統率+4"},
+{id:"maou_armor",name:"第六天魔王之鎧",cost:99999,lead:12,brave:12,secret:true,desc:"統率+12 武勇+12（魔王討伐戰利品）"},
+{id:"taiko_armor",name:"太閣魔王之鎧",cost:99999,wis:12,pol:12,secret:true,desc:"智略+12 政務+12（魔王討伐戰利品）"}];
 const ITEMS=[{id:"heal",name:"傷藥",cost:300,desc:"回復兵力800"},{id:"morale",name:"軍酒",cost:250,desc:"士氣+30"},{id:"bomb",name:"焙烙玉",cost:400,desc:"敵全體傷害"}];
 /* ============ 術法卷軸（野外勝利掉落・戰鬥消耗品・1~3級） ============ */
 const SCROLLS=[
@@ -568,7 +570,7 @@ const FACTION_COLORS={"織田":["#8c2b1f","#5b1f16"],"德川":["#2e4a6b","#1c2f4
 "伊達":["#274156","#16283a"],"三好":["#6e3b2e","#47251c"],"足利":["#7a6a3a","#52461f"],"長宗我部":["#3f6b3a","#294726"],
 "大友":["#7a4a2e","#52301c"],"宇喜多":["#5e3a5e","#3e2540"],"最上":["#3a5e6e","#25404d"],"南部":["#4e5e3a","#333f24"],
 "龍造寺":["#6e2e3a","#47202a"],"在野":["#5a5248","#3a352c"],"敵軍":["#4a4238","#2e2921"],"一向一揆":["#8a6d2e","#5e4a1d"],
-"本願寺":["#8a6d2e","#5e4a1d"],"織田信清":["#8c2b1f","#5b1f16"],"伊賀眾":["#3a4a3a","#263326"],"羽柴":["#a86a1f","#6e4510"],"真田":["#a02c22","#6d1a13"],"成田":["#7a5a2e","#52401c"],"蘆名":["#5e3a7a","#3e2654"],"佐竹":["#2e6b6b","#1c4747"],"明智":["#33526e","#1f3549"],"柴田":["#6e3b2e","#47251c"]};
+"本願寺":["#8a6d2e","#5e4a1d"],"織田信清":["#8c2b1f","#5b1f16"],"伊賀眾":["#3a4a3a","#263326"],"羽柴":["#a86a1f","#6e4510"],"真田":["#a02c22","#6d1a13"],"成田":["#7a5a2e","#52401c"],"蘆名":["#5e3a7a","#3e2654"],"佐竹":["#2e6b6b","#1c4747"],"明智":["#33526e","#1f3549"],"柴田":["#6e3b2e","#47251c"],"魔軍":["#2a0e14","#170810"]};
 /* 專屬特徵：helmet 兜型 / beard 鬍 / extra 標誌 / face 臉型 / skin 膚色 */
 const SPECIAL={
  masamune:{helmet:"crescent",extra:"eyepatch",beard:"none"},
@@ -607,7 +609,9 @@ const SPECIAL={
  magoichi:{helmet:"disc",beard:"goatee",face:"sharp",extra:"spear"},
  momochi:{helmet:"ninja",beard:"none",face:"sharp"},
  munenori:{helmet:"disc",beard:"mustache",face:"stern"},
- baisetsu:{helmet:"eboshi",beard:"goatee",face:"old"}
+ baisetsu:{helmet:"eboshi",beard:"goatee",face:"old"},
+ maou_nobunaga:{helmet:"horns",beard:"mustache",face:"demon",armor:"#2a0e14",armorDark:"#170810",bgHue:350},
+ maou_hideyoshi:{helmet:"horns",beard:"goatee",face:"demon",armor:"#3a2a08",armorDark:"#1f1604",bgHue:42}
 };
 function seedOf(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 function rngOf(seed){let a=seed||1;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -794,7 +798,7 @@ function defaultState(){
   const owners={},lords={},defs={};CITIES.forEach(c=>{owners[c.id]=c.owner;lords[c.id]=null;defs[c.id]=c.def;});
   const s={gold:15000,food:3000,year:1560,month:5,stage:0,pos:"kiyosu",party:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],
     formation:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],gens,owners,lords,defs,items:{heal:2,morale:1,bomb:0},scrolls:emptyScrolls(),
-    ownedEquip:[],equipCycle:0,moraleBonus:0,wins:0,field:null,mapV:2,chapterDone:false,chapter2Done:false,chapter3Done:false,chapter4Done:false,chapter5Done:false,chapter6Done:false,honnoji:null,ch4Opened:false,ch5Opened:false,ch6Opened:false,masamuneEventDone:false,suikoDone:false,ujimasaGone:false,ieyasuMoved:false,settlementSeen:false,rikyuuDone:false,ieyasuEventDone:false,katsuieGone:false,katsuieEventDone:false,kazumasuDone:false,nobukatsuEventDone:false,awayNobukatsu:false,awayIeyasu:false,murashigeDone:false,murashigeGone:false,hisahideDone:false,hisahideGone:false,mitsuhideGone:false,phaseCleared:{},taxedMonth:"",msg:"今川大軍壓境尾張，決戰桶狹間的時刻到了！"};
+    ownedEquip:[],equipCycle:0,moraleBonus:0,wins:0,field:null,mapV:2,chapterDone:false,chapter2Done:false,chapter3Done:false,chapter4Done:false,chapter5Done:false,chapter6Done:false,honnoji:null,ch4Opened:false,ch5Opened:false,ch6Opened:false,masamuneEventDone:false,suikoDone:false,ujimasaGone:false,ieyasuMoved:false,settlementSeen:false,rikyuuDone:false,maouWins:0,maouFirstWin:false,ieyasuEventDone:false,katsuieGone:false,katsuieEventDone:false,kazumasuDone:false,nobukatsuEventDone:false,awayNobukatsu:false,awayIeyasu:false,murashigeDone:false,murashigeGone:false,hisahideDone:false,hisahideGone:false,mitsuhideGone:false,phaseCleared:{},taxedMonth:"",msg:"今川大軍壓境尾張，決戰桶狹間的時刻到了！"};
   s.party.forEach(id=>{gens[id].troops=Math.round(600+grownStat(G[id].lead,1)*14+1*120+0*250);}); // 與 maxTroops 同公式（Lv1・組頭・無家寶）
   return s;
 }
@@ -809,11 +813,11 @@ function normalizeState(state){
   S.stage=Math.max(0,Math.min(36,Math.floor(num(S.stage,0))));
   S.gold=intGE0(S.gold);S.food=intGE0(S.food);S.wins=intGE0(S.wins);
   S.year=Math.floor(num(S.year,1560));S.month=Math.max(1,Math.min(12,Math.floor(num(S.month,5))));
-  S.moraleBonus=S.moraleBonus?20:0;S.equipCycle=intGE0(S.equipCycle);
+  S.moraleBonus=S.moraleBonus?20:0;S.equipCycle=intGE0(S.equipCycle);S.maouWins=intGE0(S.maouWins);
   if(typeof S.msg!=="string")S.msg=d.msg;
   if(typeof S.taxedMonth!=="string")S.taxedMonth="";
   if(S.honnoji!=="if"&&S.honnoji!=="history")S.honnoji=null;
-  ["chapterDone","chapter2Done","chapter3Done","chapter4Done","chapter5Done","chapter6Done","ch4Opened","ch5Opened","ch6Opened","masamuneEventDone","suikoDone","ujimasaGone","ieyasuMoved","settlementSeen","rikyuuDone","ieyasuEventDone","katsuieGone","katsuieEventDone",
+  ["chapterDone","chapter2Done","chapter3Done","chapter4Done","chapter5Done","chapter6Done","ch4Opened","ch5Opened","ch6Opened","masamuneEventDone","suikoDone","ujimasaGone","ieyasuMoved","settlementSeen","rikyuuDone","maouFirstWin","ieyasuEventDone","katsuieGone","katsuieEventDone",
    "kazumasuDone","nobukatsuEventDone","awayNobukatsu","awayIeyasu","murashigeDone","murashigeGone",
    "hisahideDone","hisahideGone","mitsuhideGone"].forEach(k=>{S[k]=!!S[k];});
   if(!S.gens||typeof S.gens!=="object")S.gens={};
@@ -863,6 +867,9 @@ function normalizeState(state){
     if(m&&+m[1]<=S.stage&&+m[1]<=35)pc[k]=1;
     else if(k.startsWith("city")&&CITY[k.slice(4)])pc[k]=1;});
    S.phaseCleared=pc;}
+  if(S.maouWins>0)S.maouFirstWin=true;
+  if(S.maouFirstWin&&!S.ownedEquip.includes("maou_armor")&&!S.ownedEquip.includes("taiko_armor"))
+    S.ownedEquip.push(S.honnoji==="if"?"taiko_armor":"maou_armor");
   /* 城主必須在隊（暫離/出奔/未登用者不領城主收入加成） */
   CITIES.forEach(c=>{if(S.lords[c.id]&&!S.party.includes(S.lords[c.id]))S.lords[c.id]=null;});
   /* 家寶持有者不得超過持有份數（暫離者裝備中的家寶被複製時修復：在隊者優先保留） */
@@ -1117,6 +1124,7 @@ function viewMap(){
     if(S.stage===0)story=`<button class="btn w-full" onclick="storyBattle(0)">⚔️ 劇情：桶狹間之戰（迎擊今川義元）</button>`;
     else if(S.stage===1)story=`<button class="btn w-full" onclick="storyBattle(1)">⚔️ 劇情：美濃攻略（攻打岐阜城）</button>`;
     else if(S.stage===2)story=`<button class="btn w-full" onclick="storyBattle(2)">⚔️ 劇情：上洛（進攻京都・三好三人眾）</button>`;
+    else if(S.stage>=36)story=`<button class="btn w-full" style="background:linear-gradient(180deg,#4a0e12,#2a060a);border-color:#c73e1d;color:#ffd9a8" onclick="maouGate()">👹 隱藏最終關：魔王降臨${S.maouWins?`（討伐 ${S.maouWins} 次）`:""}</button>`;
   }
   return `<div class="zonebar">${zbar}</div>
     <div class="card relative" style="position:relative;height:430px;background:radial-gradient(circle at 70% 20%,#3a4a35,#24301f 55%,#1a2417);overflow:hidden">
@@ -1234,7 +1242,7 @@ function townTiles(){
     tiles.push({key:"story",icon:"⚔️",name:"劇情出陣",hot:true,badge:"!",
       status:`<b>${st.name}</b><br>${ready?"可在此出兵！":"需先行軍到出兵地"}`});
   }else{
-    tiles.push({key:"story",icon:"🏆",name:"天下統一紀念",status:"重看統一結算<br>自由遊玩中"});
+    tiles.push({key:"story",icon:"🏆",name:"天下統一紀念",status:`重看統一結算<br>${S.maouWins?`👹 魔王討伐 ${S.maouWins} 次`:"👹 魔王降臨挑戰中"}`});
   }
   /* 攻城（敵城專屬，醒目） */
   if(enemy){
@@ -1324,6 +1332,7 @@ function townPanelHTML(key){
     if(S.stage>=36)return `<p class="leading-relaxed">🏆 天下統一${S.honnoji==="if"?"（信長天下布武・if 路線）":S.honnoji==="history"?"（秀吉惣無事令・史實路線）":""}。主線正式完結，繼續自由遊玩：招募群雄，補完 ${CITIES.length} 城與 ${GENERALS.length} 位武將。</p>
       <p class="muted mt-2">目前戰績：勝利 ${S.wins} 場・勢力城池 ${Object.values(S.owners).filter(o=>o==="織田").length} 座・家臣 ${S.party.length} 人。</p>
       <button class="btn w-full mt-3" onclick="showSettlement()">🏆 重看天下統一結算</button>
+      <button class="btn w-full mt-2" style="background:linear-gradient(180deg,#4a0e12,#2a060a);border-color:#c73e1d;color:#ffd9a8" onclick="closeTownPanel();maouGate()">👹 隱藏最終關：魔王降臨${S.maouWins?`（討伐 ${S.maouWins} 次）`:""}</button>
       ${S.rikyuuDone?`<p class="muted mt-2">🍵 千利休後日談已看過。</p>`:`<button class="btn2 w-full mt-2" onclick="rikyuuEvent()">🍵 後日談：千利休</button>`}`;
     const st=STORY_TILES[S.stage],gate=STORY_GATE[S.stage],ready=gate.at.includes(S.pos);
     return `<p class="leading-relaxed">⚔️ <b>劇情：${st.name}</b>——${st.desc}。</p>
@@ -1368,7 +1377,7 @@ function townPanelHTML(key){
   if(key==="smith"){
     refreshEquipStock();
     return `<p class="muted mb-2">家寶購入後到「武將」頁裝備，提升武將能力。${(S.equipCycle||0)>0?`<br>🔄 家寶已重新進貨上架（第 ${(S.equipCycle||0)+1} 批），可再次購買，為其他武將添購。`:""}</p>
-      <div class="grid gap-2">${EQUIP.map(e=>{const copies=equipOwnedCount(e.id),buyable=equipBuyable(e);
+      <div class="grid gap-2">${EQUIP.filter(e=>!e.secret||equipOwnedCount(e.id)>0).map(e=>{const copies=equipOwnedCount(e.id),buyable=equipBuyable(e);
         const holders=Object.keys(G).filter(id=>S.gens[id].equip===e.id);
         return `<div class="townRow"><div class="flex-1"><b>${e.name}</b> <span class="muted">${e.desc}</span>
           ${copies?`<div class="muted">已持有 ×${copies}${holders.length?`（${holders.map(id=>G[id].name).join("、")} 裝備中）`:"（未裝備）"}</div>`:""}</div>
@@ -1444,8 +1453,8 @@ function collectTax(){if(townBlocked())return;const key=S.year+"-"+S.month;
   S.party.forEach(id=>{if(id!=="nobunaga")S.gens[id].loyalty-=2;});
   toast(`徵收臨時稅 ${gain} 金（家臣忠誠微降）。`);render();}
 function equipOwnedCount(id){return S.ownedEquip.filter(x=>x===id).length;}
-function equipBuyable(e){return equipOwnedCount(e.id)<=(S.equipCycle||0);}
-function refreshEquipStock(){if(EQUIP.length&&EQUIP.every(e=>!equipBuyable(e)))S.equipCycle=(S.equipCycle||0)+1;}
+function equipBuyable(e){return !e.secret&&equipOwnedCount(e.id)<=(S.equipCycle||0);}
+function refreshEquipStock(){const shop=EQUIP.filter(e=>!e.secret);if(shop.length&&shop.every(e=>!equipBuyable(e)))S.equipCycle=(S.equipCycle||0)+1;}
 function buyEquip(id){if(townBlocked())return;const e=EQUIP.find(x=>x.id===id);if(S.gold<e.cost)return;S.gold-=e.cost;S.ownedEquip.push(id);
   toast("購入家寶「"+e.name+"」，到武將頁裝備。");render();}
 function buyFood(){if(townBlocked())return;if(S.gold<500)return;S.gold-=500;S.food+=1000;toast("購入軍糧1000。");render();}
@@ -1718,6 +1727,7 @@ function renderBattle(){
     </div>
     ${battle.opts.tutorial&&battle.turn===1&&!battle.tutorialClosed?`<div class="card !p-2 mt-2 text-sm" style="border-color:#f2c94c">🎓 <b>操作教學</b>：左下大頭像是目前行動的武將。點「攻擊」再點敵方武將；「策略」含計略與戰法（耗士氣30）；「總攻擊」全隊自動集火；「武將」查看狀態不耗回合。兵力歸零即敗退。
     <button class="btn2 w-full mt-1" onclick="battle.tutorialClosed=true;renderBattle()">知道了，開始戰鬥</button></div>`:""}
+    ${battle.maouBanner?`<div class="levelUpBanner" style="background:#4a0e12;border-color:#c73e1d;color:#ffd9a8">${esc(battle.maouBanner)}</div>`:""}
     ${battle.levelUpMsg?`<div class="levelUpBanner">${esc(battle.levelUpMsg)}</div>`:""}
     ${battle.over&&battle.win&&battle.dropText?`<div class="dropBanner">${esc(battle.dropText)}</div>`:""}
     <div class="battleCmds">${cmdAreaHTML()}</div>
@@ -1924,6 +1934,7 @@ function confirmRetreat(){if(battle.busy)return;if(confirm("確定要撤退嗎�
 function retreat(){blog("🏃 我方撤退……");finishBattle(false,true);renderBattle();}
 async function totalAttack(){
   if(battle.busy||battle.over)return;
+  battle.maouBanner=null;
   blog("⚔️ 總攻擊！全隊集火！");
   battle.busy=true;
   while(true){
@@ -1943,6 +1954,7 @@ async function totalAttack(){
   await enemyPhase();
 }
 async function afterAllyAction(){
+  battle.maouBanner=null;
   battle.busy=true;renderBattle();await playEvents();
   if(checkEnd()){battle.busy=false;battle.actor=null;renderBattle();return;}
   battle.idx++;battle.actor=null;
@@ -1964,6 +1976,8 @@ async function enemyPhase(){
       const mates=alive(battle.enemies).filter(x=>x!==e);
       if(mates.length&&Math.random()<0.7)hit(e,mates[ri(0,mates.length-1)],0.8,"😵混亂中攻擊友軍");
       else blog(`😵 ${e.name} 混亂中無法行動。`);
+    }else if(e.maou){
+      maouAct(e,targets);
     }else{
       const t=targets[ri(0,targets.length-1)];
       if(Math.random()<0.18&&e.eff==="aoe"){setFx("fire");targets.forEach(x=>hit(e,x,0.55,"戰法「"+e.senpo+"」",true));}
@@ -1983,6 +1997,10 @@ async function enemyPhase(){
 }
 function checkEnd(){
   if(battle.over)return true;
+  if(battle.opts&&battle.opts.kind==="maou"&&!battle.maouPhase2&&alive(battle.allies).length){
+    const boss=battle.enemies.find(u=>u.maou);
+    if(boss&&boss.troops<=0){maouTransform(boss);return false;}
+  }
   const eAlive=alive(battle.enemies).length,aAlive=alive(battle.allies).length;
   if(eAlive===0){finishBattle(true);return true;}
   if(aAlive===0){finishBattle(false);return true;}
@@ -2783,6 +2801,124 @@ ${inParty?"政宗在我軍中，不離隊、等級保留。":"政宗今後仍可
   <button class="btn w-full mt-3" onclick="closeModal();storyBattle(32)">⚔️ 出陣：小田原城包圍戰</button>
   <button class="btn2 w-full mt-2" onclick="closeModal();render()">先整備一下</button>`);
 }
+
+/* ============ 隱藏最終關「魔王降臨」（通關六章後解鎖・雙線鏡像・雙階段 Boss） ============ */
+let maouReturnPos=null;
+function maouHist(){return S.honnoji!=="if";}
+function maouBossName(phase){return maouHist()?(phase===2?"真・第六天魔王":"第六天魔王・信長"):(phase===2?"真・太閣魔王":"太閣魔王・秀吉");}
+function maouUnit(id,name,lead,brave,wis,pol,troops,senpo){
+  return{id,name,faction:"魔軍",lead,brave,wis,pol,senpo,eff:"dmg",traits:"魔王",idea:"保守",amb:12,cav:1,gun:1,
+    level:50,troops,max:troops,buff:0,debuff:0,defend:false,confused:false,enemy:true};
+}
+function maouMinions(){
+  return maouHist()
+    ?[maouUnit("maou_minion1","魔將・本能寺怨念",132,134,130,60,5500,"怨念炎"),
+      maouUnit("maou_minion2","魔將・炎上亡靈",130,136,126,60,5500,"亡靈斬")]
+    :[maouUnit("maou_minion1","魔將・黃金亡靈",132,134,130,60,5500,"黃金炎"),
+      maouUnit("maou_minion2","魔將・野心化身",130,136,126,60,5500,"野心斬")];
+}
+function maouGate(){
+  if(S.stage<36||battle)return;
+  if(townBlocked())return;
+  const hist=maouHist(),bossId=hist?"maou_nobunaga":"maou_hideyoshi";
+  const formLv=S.formation.length?Math.round(S.formation.reduce((a,id)=>a+S.gens[id].level,0)/S.formation.length):1;
+  modal(`<div class="text-center"><div style="font-size:40px">👹</div>
+  <h2 class="text-2xl font-black" style="color:#ff9a8a">隱藏最終關：魔王降臨</h2>
+  <div class="my-2">${portraitSVG({id:bossId,name:maouBossName(1),faction:"魔軍"},120)}</div>
+  <div class="font-black gold">${maouBossName(1)} Lv.50</div></div>
+  <p class="my-2 leading-relaxed" style="white-space:pre-line">${hist
+    ?"天下統一之夜，安土上空魔氣沖天。本能寺的怨念凝聚成形——信長以「第六天魔王」之姿降臨，要奪回「他的天下」。秀吉率天下諸將，迎戰魔王大人！"
+    :"天下布武完成之夜，京都上空金光與魔氣交纏。秀吉的野心化身為「太閣魔王」降臨，挑戰魔王大人的寶座。信長冷笑：「區區猿猴，也敢覬覦天下？」"}</p>
+  <p class="muted">⚠️ 全作最難：Boss Lv.50 雙階段（倒下後變身真・魔王，血量回復、技能強化）。建議出戰編成接近 Lv.50、備妥傷藥與術法卷軸再挑戰（目前編成平均 Lv.${formLv}）。可重複挑戰，戰敗不扣進度。${S.maouWins?`討伐紀錄：${S.maouWins} 次。`:"首次討伐可得稱號升級與專屬家寶。"}</p>
+  <div class="grid gap-2 mt-3">
+  <button class="btn" style="background:linear-gradient(180deg,#4a0e12,#2a060a);border-color:#c73e1d;color:#ffd9a8" onclick="maouStart()">👹 挑戰魔王</button>
+  <button class="btn2" onclick="closeModal();render()">先整備一下</button></div>`);
+}
+function maouStart(){
+  if(S.stage<36||battle)return;
+  if(!S.formation.some(id=>S.gens[id].troops>0)){closeModal();toast("出戰武將兵力全失，先補兵再挑戰魔王！");render();return;}
+  const hist=maouHist(),bossId=hist?"maou_nobunaga":"maou_hideyoshi";
+  modal(`<div class="text-center"><div class="my-2">${portraitSVG({id:bossId,name:maouBossName(1),faction:"魔軍"},140)}</div>
+  <h2 class="text-xl font-black" style="color:#ff9a8a">👹 ${maouBossName(1)}</h2></div>
+  <p class="my-2 leading-relaxed" style="white-space:pre-line">${hist
+    ?"魔王信長：「猿猴……天下，是孤的天下。本能寺的火焰，今夜要燒盡你的惣無事令！」\n\n秀吉：「信長大人……不，魔王大人！天下好不容易太平，俺絕不讓您奪走！諸將，隨俺討伐魔王！」"
+    :"太閣魔王秀吉：「信長大人，天下已經統一，接下來——該換俺坐那個位置了！黃金太閣的時代，今夜開始！」\n\n信長：「哈哈哈！野心化作魔物，倒也痛快。來吧，猿猴——讓孤看看你有沒有資格稱魔王！」"}</p>
+  <button class="btn w-full mt-3" style="background:linear-gradient(180deg,#4a0e12,#2a060a);border-color:#c73e1d;color:#ffd9a8" onclick="maouBattle()">⚔️ 決戰魔王</button>`);
+}
+function maouBattle(){
+  if(S.stage<36||battle)return;
+  closeModal();maouReturnPos=S.pos;
+  const hist=maouHist(),first=!S.maouFirstWin;
+  const boss=maouUnit(hist?"maou_nobunaga":"maou_hideyoshi",maouBossName(1),148,146,148,140,20000,hist?"第六天魔王波動":"太閣魔王波動");
+  boss.maou=true;boss.phase=1;boss.max2=24000;
+  startBattle([boss,...maouMinions()],{title:"👹 魔王降臨・"+maouBossName(1),kind:"maou",
+    reward:first?20000:8000,exp:first?3000:1500,merit:30,
+    onWin:()=>maouWin(first),onLose:()=>maouLose()});
+  if(battle)blog(hist?"👹 魔王信長：「來吧，天下人。讓孤看看你的器量！」":"👹 太閣魔王秀吉：「信長大人，黃金魔王的寶座，俺收下了！」");
+}
+function maouTransform(boss){
+  const hist=maouHist();
+  battle.maouPhase2=true;boss.phase=2;
+  boss.name=maouBossName(2);boss.max=boss.max2;boss.troops=boss.max2;
+  boss.lead=150;boss.brave=150;boss.wis=150;
+  boss.debuff=0;boss.confused=false;boss.charmed=0;boss.defend=false;
+  const summoned=!alive(battle.enemies).some(u=>!u.maou);
+  if(summoned)battle.enemies.push(...maouMinions());
+  setFx("thunder");
+  const msg=hist?"👹 真・第六天魔王降臨！「愚蠢！孤乃第六天魔王——死亡，不過是另一種新生！」"
+               :"👹 真・太閣魔王降臨！「還沒完！黃金太閣的野心，燒不盡！」";
+  blog(msg);blog(`💀 ${boss.name} 血量回復、能力全開${summoned?"，並召喚魔將再臨":""}！`);
+  battle.maouBanner=msg;
+}
+function maouAct(e,targets){
+  const hist=maouHist(),p2=e.phase===2;
+  if(p2&&e.troops<e.max){const h=Math.min(500,e.max-e.troops);e.troops+=h;
+    blog(`👹 ${e.name} 魔氣回復，兵力 +${h}。`);recordEvent(e,e,h,true);}
+  const mode=battle.turn%3;
+  if(mode===0){
+    setFx("thunder");
+    const nm=hist?"第六天魔王波動":"太閣魔王・黃金波動";
+    blog(`👹 ${e.name} 施放「${nm}」！魔氣席捲全軍！`);
+    targets.forEach(x=>hit(e,x,p2?0.55:0.45,"👹"+nm,true));
+  }else if(mode===1){
+    const t=targets.slice().sort((a,b)=>b.troops-a.troops)[0];
+    hit(e,t,p2?1.6:1.4,hist?"👹魔王斬":"👹黃金魔王斬");
+    if(t.troops>0&&t.debuff<3){t.debuff+=1;blog(`👹 魔氣侵蝕，${t.name} 弱化！`);}
+  }else{
+    targets.forEach(x=>{if(x.debuff<2)x.debuff+=1;});
+    battle.morale=Math.max(0,battle.morale-12);
+    blog(`👹 ${e.name} 魔王咆哮！我方全體弱化，士氣大跌！`);
+  }
+}
+function maouWin(first){
+  const hist=maouHist();
+  S.maouWins=(S.maouWins||0)+1;
+  let rewardText="";
+  if(first){
+    S.maouFirstWin=true;
+    const armorId=hist?"maou_armor":"taiko_armor";
+    if(!S.ownedEquip.includes(armorId))S.ownedEquip.push(armorId);
+    const armor=EQUIP.find(x=>x.id===armorId);
+    rewardText=`\n\n🏆 稱號升級：「${hist?"天下人・魔王討伐者":"真・第六天魔王"}」\n🎁 專屬家寶入手：「${armor.name}」（${armor.desc}）——到「武將」頁裝備。`;
+  }
+  battle.pendingStory=[hist?"👹 魔王討伐！":"👹 太閣魔王討伐！",
+    (hist
+      ?"魔王信長的身影在晨光中消散，留下最後一句話：「猿猴……天下，交給你了。莫要……重蹈孤的覆轍。」\n\n秀吉望著安土的朝陽，長長吐出一口氣：「信長大人，俺會守住這個天下。——太平盛世，開始了。」"
+      :"太閣魔王的黃金身影崩碎，秀吉的聲音漸漸遠去：「信長大人……俺的野心，終究贏不了您……」\n\n信長收刀入鞘：「猿猴的野心也是天下的一部分。孤乃第六天魔王——真正的魔王，只有孤一人。」")
+    +rewardText+`\n\n魔王討伐紀錄：${S.maouWins} 次（可重複挑戰，獎勵經驗與資金）。`,
+    `👹 魔王討伐成功（累計 ${S.maouWins} 次）！天下真正太平了。`];
+  saveAuto();
+}
+function maouLose(){
+  const hist=maouHist();
+  if(maouReturnPos&&CITY[maouReturnPos])S.pos=maouReturnPos;
+  maouReturnPos=null;saveAuto();render();
+  storyModal("👹 魔王仍在……",
+    (hist
+      ?"魔王信長：「猿猴，你的器量不過如此。回去練兵吧——孤隨時等你再來。」\n\n我軍撤退整備。魔王仍盤踞安土上空，討伐隨時可以再挑戰（不扣任何進度）。"
+      :"太閣魔王秀吉：「信長大人，寶座先借俺坐坐吧！」\n\n我軍撤退整備。太閣魔王仍在京都上空盤旋，討伐隨時可以再挑戰（不扣任何進度）。"),
+    "👹 魔王討伐失敗，撤退整備後可再挑戰。");
+}
 function rikyuuEvent(){
   if(S.rikyuuDone)return;
   S.rikyuuDone=true;S.moraleBonus=20;saveAuto();
@@ -2815,6 +2951,7 @@ function showSettlement(){
   if(S.party.includes("masamune"))extra+="\n伊達政宗保領臣服，奧州安定。";
   if(!hist&&S.party.includes("mitsuhide"))extra+="\n明智光秀將功贖罪，見證天下布武完成。";
   if(!hist&&S.party.includes("katsuie"))extra+="\n柴田勝家亦見證天下布武完成。";
+  if(S.maouFirstWin)extra+=hist?"\n天下統一之夜降臨的魔王信長，已被天下人親手討伐。":"\n野心化身的太閣魔王已被擊退，第六天魔王之名再無人敢挑戰。";
   const rows=[
     ["主線進度","完成 36 關（stage 0–35）"],
     ["領有城池",`${st.cities} / ${CITIES.length} 城`],
@@ -2825,10 +2962,11 @@ function showSettlement(){
     ["隊伍最高等級",`Lv.${st.maxLv}`],
     ["家老（最高階級）",`${st.karo} 人`],
     ["功績前三",st.top3.join("、")||"—"],
-    ["收藏",`家寶 ${st.equip} 件・術法卷軸 ${st.scrolls} 張`]];
+    ["收藏",`家寶 ${st.equip} 件・術法卷軸 ${st.scrolls} 張`],
+    ["魔王討伐",S.maouWins?`👹 討伐 ${S.maouWins} 次・稱號升級`:"👹 尚未討伐（隱藏最終關「魔王降臨」挑戰中）"]];
   modal(`<div class="text-center"><div style="font-size:52px">🏆</div>
   <h2 class="text-2xl font-black gold">${hist?"天下統一":"天下布武"}</h2>
-  <div class="font-black" style="font-size:20px;color:#f7dca8">稱號：${hist?"關白・天下人":"第六天魔王"}</div>
+  <div class="font-black" style="font-size:20px;color:#f7dca8">稱號：${S.maouFirstWin?(hist?"天下人・魔王討伐者":"真・第六天魔王"):(hist?"關白・天下人":"第六天魔王")}</div>
   <p class="muted mt-1">${hist?"秀吉以惣無事令完成天下統一":"信長完成織田政權的天下統一"}</p></div>
   <p class="my-2 leading-relaxed" style="white-space:pre-line">天下歸於一統，戰國亂世告一段落。${extra}
 和平的時代，將由後人書寫——這是後日談的故事了。</p>
