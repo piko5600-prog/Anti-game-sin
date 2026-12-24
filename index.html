@@ -498,13 +498,14 @@ const GENERALS=[
 ["shigezane","伊達成實","伊達",90,94,80,72,"猛攻","dmg","攻勢・騎兵","保守",5,2,1],
 ["yoshinobu","佐竹義宣","佐竹",88,84,86,88,"堅陣","buff","政務・守城","中庸",6,1,2]
 ];
-const UNLOCK_STAGE={kazumasu:0,narimasa:0,tsuneoki:0,moriyoshi:0,nobumori:0,nobutada:0,nobukatsu:0,kanbei:8,murashige:3,junkei:8,hanzo:1,yasumasa:4,
+/* v45 登用洩漏修正：116位全數登錄解鎖關卡（依登場/劇情關卡），未登錄 fail-closed 不出現 */
+const UNLOCK_STAGE={nobunaga:0,katsuie:0,nagahide:0,hideyoshi:0,mitsuhide:3,fujitaka:3,shingen:7,katsuyori:12,masakage:8,nobuharu:8,masanobu:8,kenshin:10,kanetsugu:10,kageie:10,motonari:14,motoharu:14,takakage:14,ujiyasu:29,ujimasa:32,tsunashige:32,yoshihisa:29,yoshihiro:28,iehisa:27,kojiro:20,nagayoshi:3,miyoshi3:3,hisahide:3,yoshiaki:3,yoshiteru:3,motochika:24,dosetsu:25,sorin:25,yoshiaki_m:34,harumasa:35,takanobu:26,kazumasu:0,narimasa:0,tsuneoki:0,moriyoshi:0,nobumori:0,nobutada:0,nobukatsu:0,kanbei:8,murashige:3,junkei:8,hanzo:1,yasumasa:4,
 yoshimoto:1,ujizane:1,motonobu:1,ieyasu:1,tadakatsu:1,
 dosan:2,yoshitatsu:2,tatsuoki:2,ittetsu:2,morinari:2,hanbei:2,nagamasa:2,yoshikage:2,kagetake:2,isono:4,naotsune:4,tadatsugu:4,hisamasa:5,oichi:5,kagemasa:6,nobukado:7,naito:8,masatsugu:8,naomasa:8,kennyo:15,magoichi:9,momochi:13,munenori:15,baisetsu:12,kagekatsu:10,masayuki:12,terumoto:14,naoie:14,toshiie:17,masamune:20,hidenaga:16,masakatsu:16,hidemitsu:17,nobutaka:17,hidemasa:18,mitsunari:18,morimasa:19,kiyomasa:19,masanori:19,ujisato:20,hideie:23,asano:23,nobuchika:24,chikayasu:24,muneshige:25,shoun:25,knagamasa:26,yukinaga:26,kato:27,takatora:27,naoshige:27,toshihisa:28,nobuyuki:30,yukimura:30,yoshitsugu:31,nagachika:31,ujiteru:32,tadaoki:32,ujinao:33,ujinori:33,ujikuni:34,ashina:35,shigezane:35,yoshinobu:36};
 const STAGE_NAMES=["開局","桶狹間之戰通過後","美濃攻略完成後","上洛・第一章完成後","姊川之戰通過後","小谷城陷落後","一乘谷陷落後","三方原之戰通過後","長篠之戰・第二章完成後","石山合戰通過後","手取川之戰通過後","有岡城之戰通過後","甲州征伐完成後","天正伊賀之亂通過後","備中高松城之戰通過後","本能寺之變・第三章完成後","山崎之戰通過後","清洲會議・岐阜攻防通過後","賤岳前哨通過後","賤岳決戰通過後","伊勢攻防通過後","小牧之戰通過後","長久手之戰・第四章完成後","四國征伐通過後","土佐決戰・元親降伏後","九州救援・岩屋城通過後","戶次川之戰通過後","豐前・筑後進軍通過後","日向進軍・高城之戰通過後","島津降伏・第五章完成後","山中城通過後","忍城水攻通過後","八王子・江戶進軍通過後","小田原城包圍戰通過後","北條降伏通過後","奧州仕置・會津通過後","天下統一・第六章完成後"];
-function unlockStage(id){return UNLOCK_STAGE[id]!==undefined?UNLOCK_STAGE[id]:3;}
-function visibleDefenders(c){return c.defenders.filter(id=>!S.party.includes(id)&&!(id==="ujimasa"&&S.ujimasaGone)&&!(id==="mitsuhide"&&S.mitsuhideGone)&&!(id==="katsuie"&&S.katsuieGone)&&!(id==="hisahide"&&S.hisahideGone)&&!(id==="murashige"&&S.murashigeGone)&&!(id==="nobukatsu"&&S.awayNobukatsu)&&!(id==="ieyasu"&&S.awayIeyasu));}
-function recruitableHere(){return Object.keys(G).filter(id=>id!=="nobunaga"&&!S.party.includes(id)&&unlockStage(id)<=S.stage&&!(id==="mitsuhide"&&S.mitsuhideGone)&&!(id==="hisahide"&&S.hisahideGone)&&!(id==="murashige"&&S.murashigeGone)&&!(id==="katsuie"&&S.katsuieGone)&&!(id==="nobukatsu"&&S.awayNobukatsu)&&!(id==="ieyasu"&&S.awayIeyasu)&&!(id==="ujimasa"&&S.ujimasaGone));}
+function unlockStage(id){return UNLOCK_STAGE[id]!==undefined?UNLOCK_STAGE[id]:999;}
+function visibleDefenders(c){return c.defenders.filter(id=>!S.party.includes(id)&&!(id==="ujimasa"&&S.ujimasaGone)&&!(id==="kenshin"&&S.kenshinGone)&&!(id==="mitsuhide"&&S.mitsuhideGone)&&!(id==="katsuie"&&S.katsuieGone)&&!(id==="hisahide"&&S.hisahideGone)&&!(id==="murashige"&&S.murashigeGone)&&!(id==="nobukatsu"&&S.awayNobukatsu)&&!(id==="ieyasu"&&S.awayIeyasu));}
+function recruitableHere(){return Object.keys(G).filter(id=>id!=="nobunaga"&&!S.party.includes(id)&&unlockStage(id)<=S.stage&&!(id==="mitsuhide"&&S.mitsuhideGone)&&!(id==="hisahide"&&S.hisahideGone)&&!(id==="murashige"&&S.murashigeGone)&&!(id==="katsuie"&&S.katsuieGone)&&!(id==="nobukatsu"&&S.awayNobukatsu)&&!(id==="ieyasu"&&S.awayIeyasu)&&!(id==="ujimasa"&&S.ujimasaGone)&&!(id==="kenshin"&&S.kenshinGone));}
 function lockedGenerals(){return Object.keys(G).filter(id=>id!=="nobunaga"&&!S.party.includes(id)&&unlockStage(id)>S.stage);}
 const G={};GENERALS.forEach(a=>{G[a[0]]={id:a[0],name:a[1],faction:a[2],lead:a[3],brave:a[4],wis:a[5],pol:a[6],senpo:a[7],eff:a[8],traits:a[9],idea:a[10],amb:a[11],cav:a[12],gun:a[13]};});
 const CITIES=[
@@ -902,7 +903,7 @@ function defaultState(cycle,difficulty){
   const s={cycle:Math.max(1,Math.floor(cycle)||1),difficulty:DIFF[difficulty]?difficulty:"normal",
     gold:15000,food:3000,year:1560,month:5,stage:0,pos:"kiyosu",party:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],
     formation:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],gens,owners,lords,defs,items:{heal:2,morale:1,bomb:0},scrolls:emptyScrolls(),
-    ownedEquip:[],equipCycle:0,moraleBonus:0,wins:0,field:null,town:null,dojoMonth:"",advisor:null,formationType:"gyorin",gates:{},mapV:2,chapterDone:false,chapter2Done:false,chapter3Done:false,chapter4Done:false,chapter5Done:false,chapter6Done:false,honnoji:null,ch4Opened:false,ch5Opened:false,ch6Opened:false,masamuneEventDone:false,suikoDone:false,ujimasaGone:false,ieyasuMoved:false,settlementSeen:false,rikyuuDone:false,maouWins:0,maouFirstWin:false,maouBestDiff:0,ieyasuEventDone:false,katsuieGone:false,katsuieEventDone:false,kazumasuDone:false,nobukatsuEventDone:false,awayNobukatsu:false,awayIeyasu:false,murashigeDone:false,murashigeGone:false,hisahideDone:false,hisahideGone:false,mitsuhideGone:false,phaseCleared:{},taxedMonth:"",msg:"今川大軍壓境尾張，決戰桶狹間的時刻到了！"};
+    ownedEquip:[],equipCycle:0,moraleBonus:0,wins:0,field:null,town:null,dojoMonth:"",advisor:null,formationType:"gyorin",gates:{},mapV:2,chapterDone:false,chapter2Done:false,chapter3Done:false,chapter4Done:false,chapter5Done:false,chapter6Done:false,honnoji:null,ch4Opened:false,ch5Opened:false,ch6Opened:false,masamuneEventDone:false,suikoDone:false,ujimasaGone:false,ieyasuMoved:false,settlementSeen:false,rikyuuDone:false,maouWins:0,maouFirstWin:false,maouBestDiff:0,ieyasuEventDone:false,katsuieGone:false,katsuieEventDone:false,kazumasuDone:false,nobukatsuEventDone:false,awayNobukatsu:false,awayIeyasu:false,murashigeDone:false,murashigeGone:false,hisahideDone:false,hisahideGone:false,mitsuhideGone:false,kenshinGone:false,phaseCleared:{},taxedMonth:"",msg:"今川大軍壓境尾張，決戰桶狹間的時刻到了！"};
   s.party.forEach(id=>{gens[id].troops=Math.round(600+grownStat(G[id].lead,1)*14+1*120+0*250);}); // 與 maxTroops 同公式（Lv1・組頭・無家寶）
   return s;
 }
@@ -947,7 +948,7 @@ function normalizeState(state){
   if(S.honnoji!=="if"&&S.honnoji!=="history")S.honnoji=null;
   ["chapterDone","chapter2Done","chapter3Done","chapter4Done","chapter5Done","chapter6Done","ch4Opened","ch5Opened","ch6Opened","masamuneEventDone","suikoDone","ujimasaGone","ieyasuMoved","settlementSeen","rikyuuDone","maouFirstWin","ieyasuEventDone","katsuieGone","katsuieEventDone",
    "kazumasuDone","nobukatsuEventDone","awayNobukatsu","awayIeyasu","murashigeDone","murashigeGone",
-   "hisahideDone","hisahideGone","mitsuhideGone"].forEach(k=>{S[k]=!!S[k];});
+   "hisahideDone","hisahideGone","mitsuhideGone","kenshinGone"].forEach(k=>{S[k]=!!S[k];});
   if(!S.gens||typeof S.gens!=="object")S.gens={};
   if(!S.owners||typeof S.owners!=="object")S.owners={};
   if(!S.lords||typeof S.lords!=="object")S.lords={};
@@ -989,6 +990,8 @@ function normalizeState(state){
   /* 暫離旗標與在隊狀態矛盾（舊版酒館誤登用）→ 以在隊為準，清旗標不刪人 */
   if(S.party.includes("nobukatsu"))S.awayNobukatsu=false;
   if(S.party.includes("ieyasu"))S.awayIeyasu=false;
+  /* v45 謙信病逝（手取川 stage9 完成後）：舊存檔 stage>=10 補旗標封鎖酒館/俘虜；已在隊者保留不刪 */
+  if(S.stage>=10)S.kenshinGone=true;
   /* 暫離只存在於 stage19-21（信雄離反→長久手和議歸隊）；其外旗標殘留會讓酒館/俘虜永久封鎖，清掉 */
   if(S.stage<19||S.stage>21){S.awayNobukatsu=false;S.awayIeyasu=false;}
   /* 曾入隊標記推定（舊存檔無此欄位）：在隊或已有等級/功績者再登用保留進度 */
@@ -2879,7 +2882,7 @@ function finishBattle(win,retreated){
         blog(battle.dropText+"，已收入道具欄。");}
     }
     // 俘虜登用
-    const captives=battle.enemies.filter(e=>G[e.id]&&!S.party.includes(e.id)&&e.id!=="nobunaga"&&!(e.id==="mitsuhide"&&S.mitsuhideGone)&&!(e.id==="katsuie"&&S.katsuieGone)&&!(e.id==="hisahide"&&S.hisahideGone)&&!(e.id==="murashige"&&S.murashigeGone)&&!(e.id==="nobukatsu"&&S.awayNobukatsu)&&!(e.id==="ieyasu"&&S.awayIeyasu)&&!(e.id==="ujimasa"&&S.ujimasaGone));
+    const captives=battle.enemies.filter(e=>G[e.id]&&!S.party.includes(e.id)&&e.id!=="nobunaga"&&!(e.id==="mitsuhide"&&S.mitsuhideGone)&&!(e.id==="katsuie"&&S.katsuieGone)&&!(e.id==="hisahide"&&S.hisahideGone)&&!(e.id==="murashige"&&S.murashigeGone)&&!(e.id==="nobukatsu"&&S.awayNobukatsu)&&!(e.id==="ieyasu"&&S.awayIeyasu)&&!(e.id==="ujimasa"&&S.ujimasaGone)&&!(e.id==="kenshin"&&S.kenshinGone));
     if(battle.opts.captureId&&!S.party.includes(battle.opts.captureId)){battle.capture=battle.opts.captureId;
       blog(`🙇 俘虜 ${G[battle.capture].name} 表示願意歸順！`);}
     else if(battle.opts.kind!=="story"&&battle.opts.kind!=="gate"&&captives.length&&Math.random()<0.65){const c=captives[ri(0,captives.length-1)];
@@ -2896,7 +2899,7 @@ function finishBattle(win,retreated){
 }
 function showCaptureModal(cap){
   if(!G[cap]||S.party.includes(cap))return;
-  if((cap==="mitsuhide"&&S.mitsuhideGone)||(cap==="katsuie"&&S.katsuieGone)||(cap==="hisahide"&&S.hisahideGone)||(cap==="murashige"&&S.murashigeGone)||(cap==="nobukatsu"&&S.awayNobukatsu)||(cap==="ieyasu"&&S.awayIeyasu)||(cap==="ujimasa"&&S.ujimasaGone))return;
+  if((cap==="mitsuhide"&&S.mitsuhideGone)||(cap==="katsuie"&&S.katsuieGone)||(cap==="hisahide"&&S.hisahideGone)||(cap==="murashige"&&S.murashigeGone)||(cap==="nobukatsu"&&S.awayNobukatsu)||(cap==="ieyasu"&&S.awayIeyasu)||(cap==="ujimasa"&&S.ujimasaGone)||(cap==="kenshin"&&S.kenshinGone))return;
   modal(`<h3 class="font-black gold">俘虜登用</h3><div class="text-center my-2">${portraitSVG(cap,96)}</div><p class="my-2">${genMini(cap)}<br><span class="muted">${G[cap].traits}</span></p>
   <div class="grid gap-2"><button class="btn" onclick="joinParty('${cap}');closeModal();toast('${G[cap].name} 加入織田家！');render();">🙇 登用 ${G[cap].name}</button>
   <button class="btn2" onclick="closeModal()">放走</button></div>`);
@@ -3139,7 +3142,7 @@ function storyPhase2Battle(stage){
   }else if(stage===9){
     const enemies=[storyFoe("kenshin",24,"上杉本隊",78),storyFoe("kagekatsu",21,"上杉軍",74),storyFoe("kanetsugu",20,"上杉軍",72),genericUnit("上杉本隊",74,20)];
     startBattle(enemies,{title:"手取川之戰・越後之龍",kind:"story",reward:5600,exp:160,merit:20,onWin:()=>{
-      if(S.phaseCleared)delete S.phaseCleared["story9"];S.stage=10;
+      if(S.phaseCleared)delete S.phaseCleared["story9"];S.stage=10;S.kenshinGone=true;
       battle.pendingStory=["手取川激戰・謙信退兵","1577年，上杉謙信親率大軍南下，在手取川迎擊織田軍——軍神的車懸之陣銳不可當，這是長篠之後最慘烈的一戰。織田軍拚死抵擋，謙信終因越後後方生變而退兵。\n\n【事件・謙信病逝】1578年3月，上杉謙信於春日山城病逝，享年四十九。養子景勝繼位——上杉家自此改走登用之路，景勝今後會在酒館等待登用。\n\n下一步——攝津有岡城，荒木村重近來行跡可疑……"+settleMonths(5),
         "🎯 下一目標：行軍到有岡城，查探村重動向。"];
     }});
