@@ -335,6 +335,12 @@ header.fieldMode .text-lg{font-size:1rem}
 .fxOverlay.mist{background:linear-gradient(180deg,rgba(200,210,220,.25),rgba(160,175,190,.65),rgba(200,210,220,.25))}
 .fxOverlay.rock{background:radial-gradient(circle at 72% 35%,rgba(210,180,140,.85),rgba(120,90,60,.45) 48%,transparent 72%)}
 .fxOverlay.heal{background:radial-gradient(circle at 30% 55%,rgba(140,255,170,.7),rgba(40,180,90,.35) 48%,transparent 72%)}
+.returnFx{position:relative;overflow:hidden;background:linear-gradient(90deg,#0d4d43,#12836f,#0d4d43);border:1px solid #7ef0d4;border-radius:10px;padding:7px 10px;margin:5px 0;text-align:center;font-weight:900;color:#eafff8;animation:returnFxIn .45s ease-out}
+.returnFx img{width:34px;height:34px;object-fit:contain;vertical-align:-11px;margin-right:4px;filter:drop-shadow(0 0 7px rgba(126,240,212,.95))}
+@keyframes returnFxIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+.pillBtn{flex:none;display:inline-flex;align-items:center;gap:3px;background:linear-gradient(180deg,#145a4d,#0c3d34);border:1px solid #5fd8bc;color:#eafff8;border-radius:99px;padding:2px 10px 2px 4px;font-size:.82rem;font-weight:900;cursor:pointer;white-space:nowrap}
+.pillBtn img{width:24px;height:24px;object-fit:contain}
+.pillBtn:disabled{opacity:.45;cursor:default}
 .dropBanner{background:linear-gradient(90deg,#5a3d12,#8a6414,#5a3d12);border:1px solid #f2c94c;border-radius:10px;padding:8px 10px;margin-top:8px;text-align:center;font-weight:800;color:#ffe9a8}
 </style>
     <!-- 樣式全內嵌（取代 Tailwind CDN）：慢網路與離線開啟版面不跑掉 -->
@@ -607,7 +613,7 @@ function upgradeEquip(id){if(townBlocked())return;const e=EQUIP.find(x=>x.id===i
   else{S.equipPity[id]=(S.equipPity[id]||0)+1;forgeFx={id,ok:false,lv};
     toast("💨 強化失敗…"+e.name+" 維持 +"+lv+"（保底進度 "+S.equipPity[id]+"/2，下次"+(S.equipPity[id]>=2?"必定成功":"成功率提升保底累積")+"）");}
   saveAuto();render();}
-const ITEMS=[{id:"heal",name:"傷藥",cost:300,desc:"回復兵力800"},{id:"morale",name:"軍酒",cost:250,desc:"士氣+30"},{id:"bomb",name:"焙烙玉",cost:400,desc:"敵全體傷害"}];
+const ITEMS=[{id:"heal",name:"傷藥",cost:300,icon:"💊",desc:"回復兵力800"},{id:"morale",name:"軍酒",cost:250,icon:"🍶",desc:"士氣+30"},{id:"bomb",name:"焙烙玉",cost:400,icon:"💣",desc:"敵全體傷害"},{id:"return",name:"回城丹",cost:500,icon:"🔮",fieldOnly:true,desc:"野外使用，瞬間回到出城地"}];
 /* ============ 術法卷軸（野外勝利掉落・戰鬥消耗品・1~3級） ============ */
 const SCROLLS=[
  {id:"charm",name:"魅惑術",icon:"💗",target:true,desc:["敵將倒戈1回合","敵將倒戈2回合","倒戈2回合＋弱化"]},
@@ -637,7 +643,7 @@ function rollFieldDrop(power){
     return{type:"scroll",id,grade,band};
   }
   const r=Math.random();
-  return{type:"item",id:r<0.45?"heal":r<0.75?"morale":"bomb",band};
+  return{type:"item",id:r<0.38?"heal":r<0.63?"morale":r<0.85?"bomb":"return",band}; /* v48 道具掉落含回城丹15% */
 }
 const RANKS=["組頭","足輕大將","侍大將","部將","家老"];
 
@@ -795,6 +801,10 @@ function headSVG(g,cx,cy,sc){
 const PAINTED_PORTRAITS={};/* 頭像改由 assets.js 背景載入，先以 SVG 佔位 */
 const DOLLS={};/* v41 武將專屬Q版公仔由 dolls.js 背景載入，未到齊以 SVG 公仔佔位 */
 const EQUIP_ICONS={};/* v47 家寶AI圖示由 equip-icons.js 背景載入，未到齊以💎佔位 */
+const ITEM_ICONS={};/* v48 道具AI圖示（回城丹）同由 equip-icons.js 背景載入，未到齊以🔮佔位 */
+function itemIconHTML(iid,size){const it=ITEMS.find(x=>x.id===iid);const nm=it?it.name:iid;
+  if(ITEM_ICONS[iid])return `<img src="${ITEM_ICONS[iid]}" alt="${esc(nm)}圖示" title="${esc(nm)}" style="width:${size}px;height:${size}px;object-fit:contain;flex:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))">`;
+  return `<span title="${esc(nm)}" style="width:${size}px;height:${size}px;display:grid;place-items:center;font-size:${Math.round(size*0.62)}px;flex:none">${it&&it.icon?it.icon:"🎒"}</span>`;}
 function equipIconHTML(eid,size){const e=EQUIP.find(x=>x.id===eid);const nm=e?e.name:eid;
   if(EQUIP_ICONS[eid])return `<img src="${EQUIP_ICONS[eid]}" alt="${esc(nm)}圖示" title="${esc(nm)}" style="width:${size}px;height:${size}px;object-fit:contain;flex:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))">`;
   return `<span title="${esc(nm)}" style="width:${size}px;height:${size}px;display:grid;place-items:center;font-size:${Math.round(size*0.62)}px;flex:none">💎</span>`;}
@@ -941,7 +951,7 @@ function defaultState(cycle,difficulty){
   const owners={},lords={},defs={};CITIES.forEach(c=>{owners[c.id]=c.owner;lords[c.id]=null;defs[c.id]=c.def;});
   const s={cycle:Math.max(1,Math.floor(cycle)||1),difficulty:DIFF[difficulty]?difficulty:"normal",
     gold:15000,food:3000,year:1560,month:5,stage:0,pos:"kiyosu",party:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],
-    formation:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],gens,owners,lords,defs,items:{heal:2,morale:1,bomb:0},scrolls:emptyScrolls(),
+    formation:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],gens,owners,lords,defs,items:{heal:2,morale:1,bomb:0,return:1},scrolls:emptyScrolls(),
     ownedEquip:[],equipCycle:0,equipLv:{},equipPity:{},moraleBonus:0,wins:0,field:null,town:null,dojoMonth:"",advisor:null,formationType:"gyorin",gates:{},mapV:2,chapterDone:false,chapter2Done:false,chapter3Done:false,chapter4Done:false,chapter5Done:false,chapter6Done:false,honnoji:null,ch4Opened:false,ch5Opened:false,ch6Opened:false,masamuneEventDone:false,suikoDone:false,ujimasaGone:false,ieyasuMoved:false,settlementSeen:false,rikyuuDone:false,maouWins:0,maouFirstWin:false,maouBestDiff:0,ieyasuEventDone:false,katsuieGone:false,katsuieEventDone:false,kazumasuDone:false,nobukatsuEventDone:false,awayNobukatsu:false,awayIeyasu:false,murashigeDone:false,murashigeGone:false,hisahideDone:false,hisahideGone:false,mitsuhideGone:false,kenshinGone:false,phaseCleared:{},taxedMonth:"",msg:"今川大軍壓境尾張，決戰桶狹間的時刻到了！"};
   s.party.forEach(id=>{gens[id].troops=Math.round(600+grownStat(G[id].lead,1)*14+1*120+0*250);}); // 與 maxTroops 同公式（Lv1・組頭・無家寶）
   return s;
@@ -1006,7 +1016,7 @@ function normalizeState(state){
     if(typeof S.owners[c.id]!=="string"||!S.owners[c.id])S.owners[c.id]=c.owner;
     if(!(c.id in S.lords))S.lords[c.id]=null;
     S.defs[c.id]=Number.isFinite(S.defs[c.id])?Math.max(0,S.defs[c.id]):c.def;});
-  S.items=Object.assign({heal:0,morale:0,bomb:0},(S.items&&typeof S.items==="object")?S.items:{});
+  S.items=Object.assign({heal:0,morale:0,bomb:0,return:0},(S.items&&typeof S.items==="object")?S.items:{});
   Object.keys(S.items).forEach(k=>{S.items[k]=intGE0(S.items[k]);});
   const _sc=emptyScrolls();
   if(S.scrolls&&typeof S.scrolls==="object")Object.keys(_sc).forEach(k=>{const a=S.scrolls[k];
@@ -1073,6 +1083,7 @@ function normalizeState(state){
       if(t==="W"||t==="R"||(F.x<=11)!==(zoneOf(S.pos)==="west")){
         const p=FIELD_CITY_POS[S.pos];if(p){F.x=p.x;F.y=p.y;}}
       F.grace=intGE0(F.grace);
+      if(!CITY[F.home])F.home=S.pos; /* v48 出城地：舊存檔以所在城為準 */
       if(F.march&&!(F.march.stage===S.stage&&STORY_TARGET[S.stage]===F.march.target))delete F.march;}
   }else if(S.field&&typeof S.field!=="object")S.field=null;
   /* v37 城內地圖狀態驗證：城不存在／敵城／座標異常整組丟棄，異常座標吸附回南門前 */
@@ -1352,11 +1363,31 @@ function fieldNearCity(x,y){const rg=fieldRegion(x);let best=null,bd=1e9;
 function enterField(){
   S.town=null;townNPCs=[];
   const p=FIELD_CITY_POS[S.pos];
-  S.field={active:true,x:p.x,y:p.y,grace:2};fieldTrailHead=null;fieldFacing=1;
+  S.field={active:true,x:p.x,y:p.y,grace:2,home:S.pos};fieldTrailHead=null;fieldFacing=1;
   S.msg="🗺️ 出城行走：點地圖任意位置，隊伍會自己找路線走過去；點城池直接前往。野外隨機遇敵，勝利可練功賺金並掉落道具・術法卷軸。";
   saveAuto();render();
 }
 function exitField(){stopAutoWalk();if(S.field){S.field.active=false;delete S.field.march;}S.msg="🏯 結束行走，回到"+CITY[S.pos].name+"。";saveAuto();render();}
+/* ============ v48 回城丹：野外使用瞬間回到出城地 ============ */
+let returnFx=null;
+function returnHomeCity(){const F=S&&S.field;const id=F&&CITY[F.home]?F.home:(S?S.pos:"kiyosu");return CITY[id]?id:"kiyosu";}
+function returnFxHTML(){if(!returnFx)return"";
+  return `<div class="returnFx">${itemIconHTML("return",34)}✨ 回城丹發動！隊伍回到出城地 ${esc(CITY[returnFx.city].name)} ✨</div>`;}
+function useReturnPill(){
+  if(battle){toast("⚔️ 戰鬥中無法使用回城丹。");return;}
+  if(!S||S.town||!S.field||!S.field.active){toast("🏯 回城丹只能在野外地圖使用，目前在城內，未消耗。");return;}
+  if(!S.items.return){toast("🔮 沒有回城丹了，可到市集購買（500金）或由野外戰鬥掉落。");return;}
+  const home=returnHomeCity(),p=FIELD_CITY_POS[home];
+  if(S.pos===home&&S.field.x===p.x&&S.field.y===p.y){toast("🏯 已在出城地"+CITY[home].name+"，未消耗回城丹。");return;}
+  stopAutoWalk();S.items.return--;
+  const wasMarch=!!S.field.march;
+  S.pos=home;tab="map";
+  returnFx={city:home,at:Date.now()};
+  S.msg=`🔮 回城丹發動！金光一閃，隊伍瞬間回到出城地${CITY[home].name}。${wasMarch?"（行軍已取消）":""}`;
+  if(cityKind(CITY[home])!=="enemy"){enterTown(home,p.x,p.y,true);S.msg=`🔮 回城丹發動！金光一閃，隊伍瞬間回到出城地${CITY[home].name}。${wasMarch?"（行軍已取消）":""}`;saveAuto();render();}
+  else{S.field={active:true,x:p.x,y:p.y,grace:2,home};fieldTrailHead=null;fieldPartyPrev=null;saveAuto();render();}
+  setTimeout(()=>{if(returnFx&&Date.now()-returnFx.at>=1500){returnFx=null;if(S&&!battle)render();}},1600);
+}
 function fieldArrive(cid){
   S.pos=cid;if(S.field)S.field.active=false;
   S.msg=`🚶 步行抵達${CITY[cid].name}（${S.owners[cid]}）。`;
@@ -1614,7 +1645,7 @@ function viewField(){
     const dir=(dy<0?"北":dy>0?"南":"")+(dx>0?"東":dx<0?"西":"");
     marchHint=dist===0?"已抵達目標城。":`目標${CITY[F.march.target].name}在${dir||"附近"}方，距離 ${dist} 格。`;}
   return `<div class="card fld-card">
-    <h3 class="font-black gold"><span>${F.march?`🚩 行軍中：目標 ${esc(CITY[F.march.target].name)}`:`🗺️ 野外行走・${CHAPTER_MAP_NAMES[storyChapter()]}（${esc(CITY[nearId].name)}一帶・${esc(S.owners[nearId])}領）`}</span><span class="fld-food">🌾 ${S.food.toLocaleString()}</span></h3>${F.march&&FIELD_CITY_AT[F.x+","+F.y]===F.march.target?`<button class="btn w-full my-2" onclick="marchAssault()">⚔️ 已抵達${esc(CITY[F.march.target].name)}——發動攻勢！</button>`:""}
+    <h3 class="font-black gold"><span>${F.march?`🚩 行軍中：目標 ${esc(CITY[F.march.target].name)}`:`🗺️ 野外行走・${CHAPTER_MAP_NAMES[storyChapter()]}（${esc(CITY[nearId].name)}一帶・${esc(S.owners[nearId])}領）`}</span><button class="pillBtn" ${S.items.return?"":"disabled"} onclick="useReturnPill()" title="使用回城丹，回到出城地${esc(CITY[returnHomeCity()].name)}">${itemIconHTML("return",24)}回城丹×${S.items.return}</button><span class="fld-food">🌾 ${S.food.toLocaleString()}</span></h3>${returnFxHTML()}${F.march&&FIELD_CITY_AT[F.x+","+F.y]===F.march.target?`<button class="btn w-full my-2" onclick="marchAssault()">⚔️ 已抵達${esc(CITY[F.march.target].name)}——發動攻勢！</button>`:""}
     <div class="fld-grid${fieldZoom?" zoom":" full"}${chMap?" aimap":""}" style="grid-template-columns:repeat(${VW},minmax(0,1fr))${chMap?`;background-image:url(${chMap});background-size:${(FIELD_COLS/VW*100).toFixed(2)}% ${(FIELD_ROWS/VH*100).toFixed(2)}%;background-position:${VW<FIELD_COLS?(x0/(FIELD_COLS-VW)*100).toFixed(2):0}% ${VH<FIELD_ROWS?(y0/(FIELD_ROWS-VH)*100).toFixed(2):0}%`:""}">${cells}</div>
     <div class="fld-pad">
       <span></span><button class="btn2" onclick="fieldStep(0,-1)">▲</button><span></span>
@@ -1815,7 +1846,7 @@ function exitTown(){
   const T=S.town;if(!T)return;
   const cid=T.city;S.town=null;townNPCs=[];townTrail=[];townTrailHead=null;
   if(T.fromField){
-    S.field={active:true,x:T.fx,y:T.fy,grace:2};fieldTrailHead=null;tab="map";
+    S.field={active:true,x:T.fx,y:T.fy,grace:2,home:cid};fieldTrailHead=null;tab="map";
     S.msg=`🚶 離開${CITY[cid].name}，回到野外原地。`;
   }else{
     tab="city";S.msg=`🏯 回到${CITY[cid].name}城下町選單。`;
@@ -1875,7 +1906,7 @@ function viewTown(){
     cells+=`<div class="${cls}" onclick="townTap(${x},${y})" style="cursor:pointer">${townArt?"":townTileSVG(x,y,T.city)}${npcHtml}${members}${mark}${autoWalkMarks("town",x,y)}</div>`;
   }
   return `<div class="card fld-card">
-    <h3 class="font-black gold"><span>🏘️ ${esc(c.name)}城下町${badge}</span><span class="fld-food">💰 ${S.gold.toLocaleString()}</span></h3>
+    <h3 class="font-black gold"><span>🏘️ ${esc(c.name)}城下町${badge}</span><span class="fld-food">💰 ${S.gold.toLocaleString()}</span></h3>${returnFxHTML()}
     <div class="fld-grid zoom${townArt?" townmap":""}" style="grid-template-columns:repeat(${TOWN_COLS},minmax(0,1fr))${townArt?`;background-image:url(${townArt})`:""}">${cells}</div>
     <div class="fld-pad">
       <span></span><button class="btn2" onclick="townStep(0,-1)">▲</button><span></span>
@@ -2227,7 +2258,7 @@ function townPanelHTML(key){
       <div class="grid gap-2">
       <div class="townRow"><div class="flex-1"><b>🌾 軍糧 1000</b><div class="muted">行軍與維持軍隊所需</div></div>
         <button class="btn" ${S.gold<500?"disabled":""} onclick="buyFood()">購買 500金</button></div>
-      ${ITEMS.map(it=>`<div class="townRow"><div class="flex-1"><b>${it.name}</b> <span class="muted">${it.desc}・持有 ${S.items[it.id]}</span></div>
+      ${ITEMS.map(it=>`<div class="townRow">${itemIconHTML(it.id,44)}<div class="flex-1"><b>${it.name}</b> <span class="muted">${it.desc}・持有 ${S.items[it.id]}</span></div>
         <button class="btn" ${S.gold<it.cost?"disabled":""} onclick="buyItem('${it.id}')">購買 ${it.cost}</button></div>`).join("")}
       </div>`;
   }
@@ -2351,7 +2382,8 @@ function backpackHTML(){
       return `<span class="${n?"gold font-bold":"muted"}">${g}級×${n}</span>`;}).join("・");
     return `<div class="townRow"><div class="flex-1"><b>${x.icon} ${x.name}</b> <span class="muted">${x.desc[0]}／${x.desc[1]}／${x.desc[2]}</span></div><div>${counts}</div></div>`;}).join("");
   return `<div class="card"><h3 class="font-black gold">🎒 道具・術法卷軸（卷軸共 ${scrollTotal()} 張）</h3>
-    <p class="muted my-1">道具：${ITEMS.map(it=>it.name+" ×"+S.items[it.id]).join("・")}。術法卷軸為戰鬥消耗品（戰鬥「道具」選單使用），只能由野外對戰勝利隨機掉落，強敵掉高級卷軸機率較高。</p>
+    <div class="grid gap-2 my-2">${ITEMS.map(it=>`<div class="townRow">${itemIconHTML(it.id,40)}<div class="flex-1"><b>${it.name}</b> <span class="muted">${it.desc}</span></div><b class="${S.items[it.id]?"gold":"muted"}">×${S.items[it.id]}</b>${it.fieldOnly?`<button class="btn" ${S.items[it.id]&&S.field&&S.field.active&&!S.town?"":"disabled"} onclick="useReturnPill()">使用</button>`:""}</div>`).join("")}</div>
+    <p class="muted my-1">回城丹在野外地圖使用，瞬間回到出城地（市集 500 金購買，野外勝利亦可掉落）；戰鬥與城內不可用。術法卷軸為戰鬥消耗品（戰鬥「道具」選單使用），只能由野外對戰勝利隨機掉落，強敵掉高級卷軸機率較高。</p>
     <div class="grid gap-2">${rows}</div></div>`;
 }
 function viewParty(){
@@ -2584,6 +2616,7 @@ function cmdAreaHTML(){
       ${menuBtn("傷藥（持有"+S.items.heal+"）全隊回復800","useItem('heal')",{disabled:!S.items.heal||battle.busy})}
       ${menuBtn("軍酒（持有"+S.items.morale+"）士氣+30","useItem('morale')",{disabled:!S.items.morale||battle.busy})}
       ${menuBtn("焙烙玉（持有"+S.items.bomb+"）敵全體傷害","useItem('bomb')",{disabled:!S.items.bomb||battle.busy})}
+      ${menuBtn("🔮 回城丹（持有"+S.items.return+"）戰鬥中不可用","useReturnPill()",{disabled:true})}
       ${scrollBtns||menuBtn("📜 尚無術法卷軸（野外勝利掉落）","closeView()",{disabled:true})}
       ${menuBtn("返回","closeView()")}
       </div></div>`;
@@ -2787,6 +2820,7 @@ async function useSenpo(){
 }
 async function doDefend(){const a=curAlly();if(!a||battle.busy)return;battle.actor=a;a.defend=true;blog(`🛡️ ${a.name} 採取防禦態勢。`);gainExp(a,CMD_EXP.defend,"防禦");await afterAllyAction();}
 async function useItem(id){
+  if(id==="return"){toast("⚔️ 戰鬥中無法使用回城丹。");return;}
   if(!S.items[id]||battle.busy)return;
   if(id==="heal"&&alive(battle.allies).every(u=>u.troops>=u.max)&&
      !confirm("我方全員兵力已滿，傷藥幾乎沒有效果，仍要消耗 1 個使用嗎？"))return;
@@ -3055,7 +3089,7 @@ function startMarch(stage){
   const target=STORY_TARGET[stage];
   if(S.pos===target){storyAssault(stage);return;}
   const p=FIELD_CITY_POS[S.pos];
-  S.field={active:true,x:p.x,y:p.y,grace:2,march:{stage:stage,target:target}};
+  S.field={active:true,x:p.x,y:p.y,grace:2,home:S.pos,march:{stage:stage,target:target}};
   S.msg=`🚩 出征行軍：率軍前往${CITY[target].name}！點目標城（或地圖任意位置）隊伍會自動尋路行軍，抵達${CITY[target].name}後點「發動攻勢」。途中每步耗糧 6，小心盜匪與關卡士兵；行軍中無法使用城下町設施。`;
   tab="map";saveAuto();render();
 }
@@ -4032,6 +4066,7 @@ refreshStart();
   });
   loadBg('equip-icons.js',function(){
     Object.assign(EQUIP_ICONS,window.__GAME_EQUIP_ICONS__||{});
+    Object.assign(ITEM_ICONS,window.__GAME_ITEM_ICONS__||{});
     if(S&&!battle)render();
   });
   loadBg('maps.js',function(){

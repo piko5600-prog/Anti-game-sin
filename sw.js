@@ -1,5 +1,5 @@
 // 信長野望之吞食天地 — 離線快取
-const CACHE_NAME = 'tenka-fubu-v47';
+const CACHE_NAME = 'tenka-fubu-v48';
 const NAV_TIMEOUT_MS = 2500;
 // v19: with no cache at all, also cap the network wait; on timeout serve a waiting page
 // (auto-retries) while the real download continues in the background into the cache.
