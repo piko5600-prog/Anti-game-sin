@@ -577,6 +577,36 @@ const EQUIP=[
 {id:"scroll",name:"孫子兵法書",cost:2800,wis:6,lead:4,desc:"智略+6 統率+4"},
 {id:"maou_armor",name:"第六天魔王之鎧",cost:99999,lead:12,brave:12,secret:true,desc:"統率+12 武勇+12（魔王討伐戰利品）"},
 {id:"taiko_armor",name:"太閣魔王之鎧",cost:99999,wis:12,pol:12,secret:true,desc:"智略+12 政務+12（魔王討伐戰利品）"}];
+/* ============ v47 鍛冶屋家寶強化（+1~+5，依家寶種類計等級，同種多件共享） ============ */
+const EQUIP_MAX_LV=5;
+const EQUIP_UP_RATE=[1,0.9,0.8,0.7,0.6]; /* 升至+1..+5成功率 */
+function equipLvOf(id){const v=S&&S.equipLv?Math.floor(Number(S.equipLv[id])):0;return Number.isFinite(v)?Math.max(0,Math.min(EQUIP_MAX_LV,v)):0;}
+function equipStatVal(e,k,lv){if(!e[k])return 0;const L=lv===undefined?equipLvOf(e.id):lv;return e[k]+Math.floor(e[k]*0.25*L);}
+function equipNameLv(e){const lv=equipLvOf(e.id);return e.name+(lv>0?" +"+lv:"");}
+const STAT_CN={lead:"統率",brave:"武勇",wis:"智略",pol:"政務"};
+function equipDescLv(e,lv){const L=lv===undefined?equipLvOf(e.id):lv;
+  const parts=Object.keys(STAT_CN).filter(k=>e[k]).map(k=>STAT_CN[k]+"+"+equipStatVal(e,k,L));
+  return parts.join(" ")+(e.secret?"（魔王討伐戰利品）":"");}
+function equipUpCost(e){const lv=equipLvOf(e.id);if(lv>=EQUIP_MAX_LV)return null;
+  const base=e.secret?20000:e.cost;return base*(lv+1);}
+function equipUpRate(e){const lv=equipLvOf(e.id);if(lv>=EQUIP_MAX_LV)return 0;
+  if(S.equipPity&&S.equipPity[e.id]>=2)return 1; /* 連續失敗2次保底 */
+  return EQUIP_UP_RATE[lv];}
+let forgeFx=null;
+function upgradeEquip(id){if(townBlocked())return;const e=EQUIP.find(x=>x.id===id);if(!e)return;
+  if(!S.ownedEquip.includes(id)){toast("尚未持有此家寶。");return;}
+  const lv=equipLvOf(id);if(lv>=EQUIP_MAX_LV){toast(e.name+" 已強化至 +"+EQUIP_MAX_LV+" 上限。");return;}
+  const cost=equipUpCost(e);
+  if(S.gold<cost){toast("金錢不足，強化需 "+cost.toLocaleString()+" 金。");render();return;}
+  S.gold-=cost;
+  if(!S.equipLv)S.equipLv={};if(!S.equipPity)S.equipPity={};
+  const rate=equipUpRate(e);
+  if(Math.random()<rate){S.equipLv[id]=lv+1;S.equipPity[id]=0;
+    forgeFx={id,ok:true,lv:lv+1};
+    toast("🔨✨ 強化成功！"+e.name+" 升至 +"+(lv+1)+"（"+equipDescLv(e)+"）");}
+  else{S.equipPity[id]=(S.equipPity[id]||0)+1;forgeFx={id,ok:false,lv};
+    toast("💨 強化失敗…"+e.name+" 維持 +"+lv+"（保底進度 "+S.equipPity[id]+"/2，下次"+(S.equipPity[id]>=2?"必定成功":"成功率提升保底累積")+"）");}
+  saveAuto();render();}
 const ITEMS=[{id:"heal",name:"傷藥",cost:300,desc:"回復兵力800"},{id:"morale",name:"軍酒",cost:250,desc:"士氣+30"},{id:"bomb",name:"焙烙玉",cost:400,desc:"敵全體傷害"}];
 /* ============ 術法卷軸（野外勝利掉落・戰鬥消耗品・1~3級） ============ */
 const SCROLLS=[
@@ -764,6 +794,10 @@ function headSVG(g,cx,cy,sc){
 }
 const PAINTED_PORTRAITS={};/* 頭像改由 assets.js 背景載入，先以 SVG 佔位 */
 const DOLLS={};/* v41 武將專屬Q版公仔由 dolls.js 背景載入，未到齊以 SVG 公仔佔位 */
+const EQUIP_ICONS={};/* v47 家寶AI圖示由 equip-icons.js 背景載入，未到齊以💎佔位 */
+function equipIconHTML(eid,size){const e=EQUIP.find(x=>x.id===eid);const nm=e?e.name:eid;
+  if(EQUIP_ICONS[eid])return `<img src="${EQUIP_ICONS[eid]}" alt="${esc(nm)}圖示" title="${esc(nm)}" style="width:${size}px;height:${size}px;object-fit:contain;flex:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))">`;
+  return `<span title="${esc(nm)}" style="width:${size}px;height:${size}px;display:grid;place-items:center;font-size:${Math.round(size*0.62)}px;flex:none">💎</span>`;}
 function portraitSVG(idOrGen,size){
   const g=typeof idOrGen==="string"?(G[idOrGen]||{id:idOrGen,name:idOrGen,faction:"在野"}):idOrGen;
   if(PAINTED_PORTRAITS[g.id])return `<span class="portrait" style="width:${size}px;height:${size}px" title="${esc(g.name)}"><img src="${PAINTED_PORTRAITS[g.id]}" alt="${esc(g.name)}頭像" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block"></span>`;
@@ -882,7 +916,7 @@ function gateBattle(g){
 function maxTroops(id){const st=S.gens[id];return Math.round(600+stat(id,"lead")*14+st.level*120+rankOf(id)*250);}
 function rankOf(id){const m=S.gens[id].merit;return m>=120?4:m>=70?3:m>=35?2:m>=15?1:0;}
 function stat(id,k){let v=grownStat(G[id][k],S.gens[id].level);const eq=S.gens[id].equip;
-  if(eq){const e=EQUIP.find(x=>x.id===eq);if(e&&e[k])v+=e[k];}return Math.min(statCap(S.gens[id].level),v);}
+  if(eq){const e=EQUIP.find(x=>x.id===eq);if(e)v+=equipStatVal(e,k);}return Math.min(statCap(S.gens[id].level),v);}
 function newGenState(id){return{level:1,exp:0,expV:2,merit:0,loyalty:id==="nobunaga"?100:78,equip:null,troops:0};}
 /* ---- v33 二周目難度：困難敵綜合強度約×1.5、地獄約×2（兵力全倍率、能力三分之一倍率；魔王兵力倍率打六折避免疊加過頭），獎勵經驗/資金同倍率 ---- */
 const DIFF={normal:{enemy:1,reward:1,label:"普通",rank:0},hard:{enemy:1.5,reward:1.5,label:"困難",rank:1},hell:{enemy:2,reward:2,label:"地獄",rank:2}};
@@ -908,7 +942,7 @@ function defaultState(cycle,difficulty){
   const s={cycle:Math.max(1,Math.floor(cycle)||1),difficulty:DIFF[difficulty]?difficulty:"normal",
     gold:15000,food:3000,year:1560,month:5,stage:0,pos:"kiyosu",party:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],
     formation:["nobunaga","katsuie","nagahide","toshiie","hideyoshi"],gens,owners,lords,defs,items:{heal:2,morale:1,bomb:0},scrolls:emptyScrolls(),
-    ownedEquip:[],equipCycle:0,moraleBonus:0,wins:0,field:null,town:null,dojoMonth:"",advisor:null,formationType:"gyorin",gates:{},mapV:2,chapterDone:false,chapter2Done:false,chapter3Done:false,chapter4Done:false,chapter5Done:false,chapter6Done:false,honnoji:null,ch4Opened:false,ch5Opened:false,ch6Opened:false,masamuneEventDone:false,suikoDone:false,ujimasaGone:false,ieyasuMoved:false,settlementSeen:false,rikyuuDone:false,maouWins:0,maouFirstWin:false,maouBestDiff:0,ieyasuEventDone:false,katsuieGone:false,katsuieEventDone:false,kazumasuDone:false,nobukatsuEventDone:false,awayNobukatsu:false,awayIeyasu:false,murashigeDone:false,murashigeGone:false,hisahideDone:false,hisahideGone:false,mitsuhideGone:false,kenshinGone:false,phaseCleared:{},taxedMonth:"",msg:"今川大軍壓境尾張，決戰桶狹間的時刻到了！"};
+    ownedEquip:[],equipCycle:0,equipLv:{},equipPity:{},moraleBonus:0,wins:0,field:null,town:null,dojoMonth:"",advisor:null,formationType:"gyorin",gates:{},mapV:2,chapterDone:false,chapter2Done:false,chapter3Done:false,chapter4Done:false,chapter5Done:false,chapter6Done:false,honnoji:null,ch4Opened:false,ch5Opened:false,ch6Opened:false,masamuneEventDone:false,suikoDone:false,ujimasaGone:false,ieyasuMoved:false,settlementSeen:false,rikyuuDone:false,maouWins:0,maouFirstWin:false,maouBestDiff:0,ieyasuEventDone:false,katsuieGone:false,katsuieEventDone:false,kazumasuDone:false,nobukatsuEventDone:false,awayNobukatsu:false,awayIeyasu:false,murashigeDone:false,murashigeGone:false,hisahideDone:false,hisahideGone:false,mitsuhideGone:false,kenshinGone:false,phaseCleared:{},taxedMonth:"",msg:"今川大軍壓境尾張，決戰桶狹間的時刻到了！"};
   s.party.forEach(id=>{gens[id].troops=Math.round(600+grownStat(G[id].lead,1)*14+1*120+0*250);}); // 與 maxTroops 同公式（Lv1・組頭・無家寶）
   return s;
 }
@@ -982,6 +1016,13 @@ function normalizeState(state){
   if(!CITY[S.pos])S.pos="kiyosu";
   if(!Array.isArray(S.ownedEquip))S.ownedEquip=[];
   S.ownedEquip=S.ownedEquip.filter(id=>EQUIP.some(e=>e.id===id));
+  /* v47 家寶強化等級/保底：舊存檔無欄位補空物件，異常值夾回 0~5 / 0~2 */
+  {const lv={},pt={};
+   if(S.equipLv&&typeof S.equipLv==="object"&&!Array.isArray(S.equipLv))
+     EQUIP.forEach(e=>{const v=Math.floor(Number(S.equipLv[e.id]));if(Number.isFinite(v)&&v>0)lv[e.id]=Math.min(EQUIP_MAX_LV,v);});
+   if(S.equipPity&&typeof S.equipPity==="object"&&!Array.isArray(S.equipPity))
+     EQUIP.forEach(e=>{const v=Math.floor(Number(S.equipPity[e.id]));if(Number.isFinite(v)&&v>0)pt[e.id]=Math.min(2,v);});
+   S.equipLv=lv;S.equipPity=pt;}
   /* 隊伍/編成：去重、只留有效武將、編成上限5；信長必在隊 */
   S.party=Array.isArray(S.party)?[...new Set(S.party.filter(id=>G[id]))]:[];
   if(!S.party.includes("nobunaga"))S.party.unshift("nobunaga");
@@ -1678,7 +1719,7 @@ function npcLines(){
   if(st>=15)return["本能寺那一夜……大家都嚇壞了。還好織田家撐過來了。","賤岳一戰後，柴田大人的威名還留在越前。","小牧、長久手，德川家也不是省油的燈。","{owner}的領地裡，稅賦還算公道，町人沒什麼怨言。"];
   if(st>=8)return["石山合戰打了好久，本願寺的信徒真頑強。","武田家的騎兵在長篠被鐵炮打退，時代變了啊。","酒館裡常有在野武將喝酒，大人去看看，說不定能登用。","上洛之後，京都的物價漲了不少呢。"];
   if(st>=3)return["姊川一戰，淺井、朝倉聯軍退了，近江安穩多了。","聽說岐阜城已經是織田家的了，美濃的米運得進來。","宿屋休息能回復兵力，遠行前記得住一晚。","道場每月能訓練一次，武將們都在那裡練功。"];
-  return["今川義元的大軍壓境尾張，{city}的大家都很不安。","桶狹間就在熱田附近，大人一定要打贏啊！","出城野外行走要帶足軍糧，每步都要耗糧的。","家寶屋有好東西，鍛冶屋能幫武將裝備家寶。"];
+  return["今川義元的大軍壓境尾張，{city}的大家都很不安。","桶狹間就在熱田附近，大人一定要打贏啊！","出城野外行走要帶足軍糧，每步都要耗糧的。","家寶屋有好東西，鍛冶屋能裝備家寶，還能花錢把家寶強化到 +5 呢。"];
 }
 function npcLine(npc){
   const lines=npcLines(),c=CITY[S.town.city];
@@ -2119,12 +2160,23 @@ function townPanelHTML(key){
       const opts=`<option value="">（無家寶）</option>`+[...new Set(S.ownedEquip)].map(eid=>{const e=EQUIP.find(x=>x.id===eid);
         const copies=S.ownedEquip.filter(x=>x===eid).length;
         const others=Object.keys(G).filter(pp=>pp!==id&&S.gens[pp].equip===eid);
-        return `<option value="${eid}" ${st.equip===eid?"selected":""} ${others.length>=copies?"disabled":""}>${e.name}（${e.desc}）${copies>1?" ×"+copies:""}${others.length?"（"+others.map(pp=>G[pp].name).join("、")+"裝備中）":""}</option>`;}).join("");
+        return `<option value="${eid}" ${st.equip===eid?"selected":""} ${others.length>=copies?"disabled":""}>${equipNameLv(e)}（${equipDescLv(e)}）${copies>1?" ×"+copies:""}${others.length?"（"+others.map(pp=>G[pp].name).join("、")+"裝備中）":""}</option>`;}).join("");
       return `<div class="townRow">${portraitSVG(id,40)}<div class="flex-1"><b>${G[id].name}</b> <span class="muted">Lv.${st.level}</span>
-        <div class="flex items-center gap-2 mt-1"><span class="muted">家寶</span><select class="flex-1" onchange="equipGen('${id}',this.value)">${opts}</select></div></div></div>`;
+        <div class="flex items-center gap-2 mt-1"><span class="muted">家寶</span>${st.equip?equipIconHTML(st.equip,34):""}<select class="flex-1" onchange="equipGen('${id}',this.value)">${opts}</select></div></div></div>`;
     }).join("");
+    const upRows=[...new Set(S.ownedEquip)].map(eid=>{const e=EQUIP.find(x=>x.id===eid);
+      const lv=equipLvOf(eid),cost=equipUpCost(e),rate=equipUpRate(e);
+      const holders=Object.keys(G).filter(pp=>S.gens[pp].equip===eid);
+      const fx=forgeFx&&forgeFx.id===eid;
+      return `<div class="townRow" ${fx?`style="border-color:${forgeFx.ok?"#f2c94c":"#8a4a3a"};box-shadow:0 0 12px ${forgeFx.ok?"rgba(242,201,76,.55)":"rgba(200,80,60,.35)"}"`:""}>
+        ${equipIconHTML(eid,52)}<div class="flex-1"><b>${fx?(forgeFx.ok?"✨🔨 ":"💨 "):""}${equipNameLv(e)}</b> <span class="gold">${"★".repeat(lv)}${"☆".repeat(EQUIP_MAX_LV-lv)}</span>
+        <div class="muted">${equipDescLv(e)}${lv<EQUIP_MAX_LV?` → +${lv+1}：${equipDescLv(e,lv+1)}`:"（已達強化上限）"}${holders.length?`・${holders.map(pp=>G[pp].name).join("、")}裝備中`:""}</div>
+        ${lv<EQUIP_MAX_LV?`<div class="muted">成功率 ${Math.round(rate*100)}%${rate>=1?"（保底）":(S.equipPity&&S.equipPity[eid]?`・保底 ${S.equipPity[eid]}/2`:"")}・失敗不降級</div>`:""}</div>
+        ${lv<EQUIP_MAX_LV?`<button class="btn" ${S.gold<cost?"disabled":""} onclick="upgradeEquip('${eid}')">強化 +${lv+1}<br>${cost.toLocaleString()}金</button>`:`<span class="gold font-bold">MAX</span>`}</div>`;}).join("");
     return `<p class="muted mb-2">為武將裝備家寶提升能力（持有 ${S.ownedEquip.length} 件）。購買新家寶請到家寶屋。</p>
       <div class="grid gap-2">${rows}</div>
+      <p class="mt-3 mb-2"><b>🔨 家寶強化</b> <span class="muted">花費金錢升級家寶（上限 +${EQUIP_MAX_LV}，每級能力加成 +25%，同種家寶共享等級；失敗不降級、連續失敗 2 次保底成功）。持有金 ${S.gold.toLocaleString()}</span></p>
+      <div class="grid gap-2">${upRows}</div>
       <button class="btn2 w-full mt-3" onclick="openTownPanel('smith')">💎 家寶屋（購買家寶）</button>`;
   }
   if(key==="dojo"){
@@ -2166,7 +2218,7 @@ function townPanelHTML(key){
     return `<p class="muted mb-2">家寶購入後到「武將」頁裝備，提升武將能力。${(S.equipCycle||0)>0?`<br>🔄 家寶已重新進貨上架（第 ${(S.equipCycle||0)+1} 批），可再次購買，為其他武將添購。`:""}</p>
       <div class="grid gap-2">${EQUIP.filter(e=>!e.secret||equipOwnedCount(e.id)>0).map(e=>{const copies=equipOwnedCount(e.id),buyable=equipBuyable(e);
         const holders=Object.keys(G).filter(id=>S.gens[id].equip===e.id);
-        return `<div class="townRow"><div class="flex-1"><b>${e.name}</b> <span class="muted">${e.desc}</span>
+        return `<div class="townRow">${equipIconHTML(e.id,52)}<div class="flex-1"><b>${equipNameLv(e)}</b> <span class="muted">${equipDescLv(e)}</span>
           ${copies?`<div class="muted">已持有 ×${copies}${holders.length?`（${holders.map(id=>G[id].name).join("、")} 裝備中）`:"（未裝備）"}</div>`:""}</div>
           ${buyable?`<button class="btn" ${S.gold<e.cost?"disabled":""} onclick="buyEquip('${e.id}')">購買 ${e.cost.toLocaleString()}</button>`:`<span class="gold font-bold">${e.secret?"魔王討伐戰利品":"本批已售出"}</span>`}</div>`;}).join("")}</div>`;
   }
@@ -2275,7 +2327,7 @@ function genCard(id){
     const copies=S.ownedEquip.filter(x=>x===eid).length;
     const others=Object.keys(G).filter(p=>p!==id&&S.gens[p].equip===eid);
     const exhausted=others.length>=copies;
-    return `<option value="${eid}" ${st.equip===eid?"selected":""} ${exhausted?"disabled":""}>${e.name}${copies>1?" ×"+copies:""}${others.length?"（"+others.map(p=>G[p].name).join("、")+"裝備中）":""}</option>`;}).join("");
+    return `<option value="${eid}" ${st.equip===eid?"selected":""} ${exhausted?"disabled":""}>${equipNameLv(e)}（${equipDescLv(e)}）${copies>1?" ×"+copies:""}${others.length?"（"+others.map(p=>G[p].name).join("、")+"裝備中）":""}</option>`;}).join("");
   return `<div class="card"><div class="flex gap-2 items-start">${portraitSVG(id,72)}
     <div class="flex-1"><b class="text-base">${g.name}</b> <span class="muted">織田家臣・${RANKS[rankOf(id)]}・Lv.${st.level}</span>
     <div class="muted">戰法「${g.senpo}」・${g.traits}・主義${g.idea}・野心${g.amb}${g.cav?"・騎兵適性"+"★".repeat(g.cav):""}${g.gun?"・鐵炮適性"+"★".repeat(g.gun):""}</div>
@@ -2284,7 +2336,7 @@ function genCard(id){
     <div class="expbar mt-1"><i style="width:${expProgress(st).pct}%"></i></div></div></div>
     <div class="grid grid-cols-2 gap-x-3 gap-y-1 mt-2">
     ${statBar("統率",stat(id,"lead"),g.lead)}${statBar("武勇",stat(id,"brave"),g.brave)}${statBar("智略",stat(id,"wis"),g.wis)}${statBar("政務",stat(id,"pol"),g.pol)}</div>
-    <div class="flex items-center gap-2 mt-2"><span class="muted">家寶</span>
+    <div class="flex items-center gap-2 mt-2"><span class="muted">家寶</span>${st.equip?equipIconHTML(st.equip,40):""}
     <select class="flex-1" onchange="equipGen('${id}',this.value)">${equipOpts}</select></div></div>`;
 }
 function equipGen(id,eid){
@@ -3977,6 +4029,10 @@ refreshStart();
     var D=window.__GAME_DOLLS__||{};
     Object.assign(DOLLS,D);
     if(battle)renderBattle();else if(S)render();
+  });
+  loadBg('equip-icons.js',function(){
+    Object.assign(EQUIP_ICONS,window.__GAME_EQUIP_ICONS__||{});
+    if(S&&!battle)render();
   });
   loadBg('maps.js',function(){
     var Mp=window.__GAME_MAPS__||{};

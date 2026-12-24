@@ -1,5 +1,5 @@
 // 信長野望之吞食天地 — 離線快取
-const CACHE_NAME = 'tenka-fubu-v46';
+const CACHE_NAME = 'tenka-fubu-v47';
 const NAV_TIMEOUT_MS = 2500;
 // v19: with no cache at all, also cap the network wait; on timeout serve a waiting page
 // (auto-retries) while the real download continues in the background into the cache.
@@ -18,7 +18,7 @@ const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg
 // wait on the multi-MB downloads. The page also loads both files itself; the fetch
 // handler below dedupes against these promises and caches the responses, so
 // offline-after-first-online-visit still gets full assets.
-const BG_ASSETS = ['./assets.js', './music.js', './maps.js', './dolls.js'];
+const BG_ASSETS = ['./assets.js', './music.js', './maps.js', './dolls.js', './equip-icons.js'];
 let bgPrecache = {};
 
 self.addEventListener('install', (event) => {
