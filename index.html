@@ -295,6 +295,9 @@ button.plate{cursor:pointer;font-family:inherit}
 .fld-grid.full .fld{border-radius:0}
 .fld-grid.full .fld-party{width:170%}
 .fld-grid.full .fld-party.leader{width:200%}
+.fld-grid.aimap{padding:0;background-repeat:no-repeat;background-color:#47763a}
+.fld-grid.aimap .fld{background:transparent}
+.fld-grid.aimap .tile{filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
 @media (prefers-reduced-motion:reduce){.fld-party,.fld-bob{animation:none}}
 .twn-sign{position:absolute;left:50%;bottom:1px;transform:translateX(-50%);font-size:9px;line-height:1.3;font-weight:800;color:#fff8e6;padding:0 4px;border-radius:4px;white-space:nowrap;pointer-events:none;z-index:5;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .twn-door{position:absolute;left:50%;top:8px;transform:translateX(-50%);font-size:11px;pointer-events:none;z-index:4;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
@@ -1129,6 +1132,12 @@ function render(){
 const FIELD_COLS=36,FIELD_ROWS=20;
 const FIELD_CITY_POS={};CITIES.forEach(c=>{FIELD_CITY_POS[c.id]={x:c.fx,y:c.fy};});
 const FIELD_CITY_AT={};Object.entries(FIELD_CITY_POS).forEach(([id,p])=>{FIELD_CITY_AT[p.x+","+p.y]=id;});
+/* v40 AI章節野外地圖：每章一張AI底圖，只呈現本章以前登場的城市，未來章節城市不出現 */
+const CITY_CHAPTER={kiyosu:1,atsuta:1,inuyama:1,okazaki:1,sunpu:1,gifu:1,nagashima:1,odani:1,ichijodani:1,kyoto:1,ishiyama:1,sakai:1,sawayama:2,hamamatsu:2,nagashino:2,nanao:3,arioka:3,kofu:3,igaueno:3,takamatsu:3,yamazaki:4,kitanosho:4,komakiyama:4,iwakizaki:4,okofune:5,iwaya:5,funai:5,yanagawa:5,kagoshima:5,yamanaka:6,oshijo:6,edo:6,odawara:6,aizuwakamatsu:6};
+const CHAPTER_MAP_NAMES={1:"第一章・尾張美濃",2:"第二章・姊川長篠",3:"第三章・天正風雲",4:"第四章・秀吉崛起",5:"第五章・西國平定",6:"第六章・天下統一"};
+function storyChapter(){const st=S?S.stage:0;return st<3?1:st<8?2:st<15?3:st<22?4:st<29?5:6;}
+function cityVisible(id){if(!id)return false;if((CITY_CHAPTER[id]||6)<=storyChapter())return true;if(S&&S.pos===id)return true;if(S&&S.field&&S.field.march&&S.field.march.target===id)return true;return false;}
+const CHAPTER_MAPS={};
 const FIELD_MAP=(()=>{
   const g=Array.from({length:FIELD_ROWS},()=>Array(FIELD_COLS).fill("."));
   const put=(x,y,t)=>{if(x>=0&&x<FIELD_COLS&&y>=0&&y<FIELD_ROWS)g[y][x]=t;};
@@ -1260,7 +1269,7 @@ function fieldPartyPos(){
 function fieldRegion(x){return x<=11?"west":x>=28?"east":"kinai";}
 function fieldNearCity(x,y){const rg=fieldRegion(x);let best=null,bd=1e9;
   const scan=list=>list.forEach(c=>{const p=FIELD_CITY_POS[c.id];const d=Math.abs(p.x-x)+Math.abs(p.y-y);if(d<bd){bd=d;best=c.id;}});
-  scan(CITIES.filter(c=>zoneOf(c.id)===rg));if(!best)scan(CITIES);return best;}
+  scan(CITIES.filter(c=>zoneOf(c.id)===rg&&cityVisible(c.id)));if(!best)scan(CITIES.filter(c=>cityVisible(c.id)));if(!best)scan(CITIES);return best;}
 function enterField(){
   S.town=null;townNPCs=[];
   const p=FIELD_CITY_POS[S.pos];
@@ -1313,7 +1322,7 @@ function fieldPathTo(tx,ty){
   const pass=(x,y)=>{
     if(!fieldPassable(x,y))return false;
     const cid=FIELD_CITY_AT[x+","+y];
-    if(cid&&!(x===tx&&y===ty)&&!(x===F.x&&y===F.y)&&!F.march)return false; /* 非目標城不穿越（踩到會進城） */
+    if(cid&&cityVisible(cid)&&!(x===tx&&y===ty)&&!(x===F.x&&y===F.y)&&!F.march)return false; /* 非目標城不穿越（踩到會進城）；未登場城市視為空地 */
     return true;
   };
   const cost=(x,y)=>{
@@ -1395,7 +1404,7 @@ function fieldGoTo(x,y){
   if(!fieldPassable(x,y)){toast(FIELD_MAP[y][x]==="R"?"🏞️ 河川湍急，請點橋樑或對岸陸地，隊伍會自己找橋過去。":"🌊 那裡是水域，無法前往，請點陸地或城池。");return;}
   const path=fieldPathTo(x,y);
   if(!path){toast("🚧 找不到可走的路線（可能被海域隔開，跨區請經門戶城船路行軍）。");return;}
-  const cid=FIELD_CITY_AT[x+","+y];
+  const cidRaw=FIELD_CITY_AT[x+","+y];const cid=cityVisible(cidRaw)?cidRaw:null;
   toast(cid?`🚶 前往${CITY[cid].name}（${path.length} 步，每步耗糧 6）…點隊伍或「停止」可停下。`:`🚶 移動中（${path.length} 步）…再點新位置改道，點隊伍停止。`);
   startAutoWalk("field",path,{x,y});
 }
@@ -1465,7 +1474,7 @@ function fieldStep(dx,dy,fromAuto){
   fieldTrail.unshift({x:F.x,y:F.y});fieldTrail=fieldTrail.slice(0,4);
   if(dx)fieldFacing=dx>0?1:-1;
   S.food-=6;F.x=nx;F.y=ny;fieldTrailHead={x:nx,y:ny};
-  const cid=FIELD_CITY_AT[nx+","+ny];
+  const cidRaw=FIELD_CITY_AT[nx+","+ny];const cid=cityVisible(cidRaw)?cidRaw:null;
   if(cid&&!F.march){
     if(cityKind(CITY[cid])!=="enemy"){enterTown(cid,nx,ny,true);return;}
     fieldArrive(cid);return;
@@ -1503,9 +1512,10 @@ function viewField(){
     (partyByCell[m.x+","+m.y]=partyByCell[m.x+","+m.y]||[]).push({...m,fx,fy});
   });
   fieldPartyPrev={x0,y0,ids:party.map(m=>m.id),pos:party.map(m=>({x:m.x,y:m.y}))};
+  const chMap=CHAPTER_MAPS[storyChapter()]||null;
   let cells="";
   for(let y=y0;y<y0+VH;y++)for(let x=x0;x<x0+VW;x++){
-    const cid=FIELD_CITY_AT[x+","+y];
+    const cidRaw=FIELD_CITY_AT[x+","+y];const cid=cityVisible(cidRaw)?cidRaw:null;
     const here=F.x===x&&F.y===y,adj=Math.abs(F.x-x)+Math.abs(F.y-y)===1;
     let cls="fld",mark="";
     if(cid){
@@ -1518,16 +1528,16 @@ function viewField(){
     const cellParty=partyByCell[x+","+y]||[];
     const members=cellParty.map((m,ci)=>
       `<div class="fld-party${m.i===0?" leader":""}${fieldFacing<0?" flip":""}" data-pid="${m.id}" style="--fx:${m.fx};--fy:${m.fy};--ox:${cellParty.length>1?(ci-(cellParty.length-1)/2)*34:0}%"><div class="fld-bob" style="animation-delay:${(m.i*0.07).toFixed(2)}s"><div class="fld-fig">${figureSVG({id:m.id})}</div></div>${m.i===0&&fieldZoom?`<span class="fld-pnm">${esc(G[m.id].name)}</span>`:""}</div>`).join("");
-    cells+=`<div class="${cls}" onclick="fieldTap(${x},${y})" style="cursor:pointer" title="${cid?esc(CITY[cid].name):''}">${fieldTileSVG(x,y,fieldZoom)}${members}${mark}${autoWalkMarks("field",x,y)}</div>`;
+    cells+=`<div class="${cls}" onclick="fieldTap(${x},${y})" style="cursor:pointer${cidRaw&&!cid&&!chMap?";background:#4a7c3a":""}" title="${cid?esc(CITY[cid].name):''}">${chMap?(cid?fieldTileSVG(x,y,fieldZoom):""):(cidRaw&&!cid?"":fieldTileSVG(x,y,fieldZoom))}${members}${mark}${autoWalkMarks("field",x,y)}</div>`;
   }
   let marchHint="";
   if(F.march){const tp=FIELD_CITY_POS[F.march.target],dx=tp.x-F.x,dy=tp.y-F.y,dist=Math.abs(dx)+Math.abs(dy);
     const dir=(dy<0?"北":dy>0?"南":"")+(dx>0?"東":dx<0?"西":"");
     marchHint=dist===0?"已抵達目標城。":`目標${CITY[F.march.target].name}在${dir||"附近"}方，距離 ${dist} 格。`;}
   return `<div class="card">
-    <h3 class="font-black gold">${F.march?`🚩 行軍中：目標 ${esc(CITY[F.march.target].name)}`:`🗺️ 野外行走（${esc(CITY[nearId].name)}一帶・${esc(S.owners[nearId])}領）`}</h3>
+    <h3 class="font-black gold">${F.march?`🚩 行軍中：目標 ${esc(CITY[F.march.target].name)}`:`🗺️ 野外行走・${CHAPTER_MAP_NAMES[storyChapter()]}（${esc(CITY[nearId].name)}一帶・${esc(S.owners[nearId])}領）`}</h3>
     <p class="muted">所在地形：${tName}（遇敵率約 ${ratePct}%）｜軍糧 ${S.food.toLocaleString()}（每步耗 6）｜📜 卷軸 ${scrollTotal()} 張<br>${F.march?marchHint+"行軍目標以 🎯 標示，抵達後點「發動攻勢」；途中會遭遇盜匪與關卡士兵，勝利可掉落道具・術法卷軸。":"踩到城池格即抵達該城；🚧 柵門守將攔路，打贏開門（可繞路）；敵領・森林・山地遇敵率較高，野外勝利可隨機掉落道具或術法卷軸（強敵掉高級卷軸機率較高）。"}</p>${F.march&&FIELD_CITY_AT[F.x+","+F.y]===F.march.target?`<button class="btn w-full my-2" onclick="marchAssault()">⚔️ 已抵達${esc(CITY[F.march.target].name)}——發動攻勢！</button>`:""}
-    <div class="fld-grid${fieldZoom?" zoom":" full"}" style="grid-template-columns:repeat(${VW},minmax(0,1fr))">${cells}</div>
+    <div class="fld-grid${fieldZoom?" zoom":" full"}${chMap?" aimap":""}" style="grid-template-columns:repeat(${VW},minmax(0,1fr))${chMap?`;background-image:url(${chMap});background-size:${(FIELD_COLS/VW*100).toFixed(2)}% ${(FIELD_ROWS/VH*100).toFixed(2)}%;background-position:${VW<FIELD_COLS?(x0/(FIELD_COLS-VW)*100).toFixed(2):0}% ${VH<FIELD_ROWS?(y0/(FIELD_ROWS-VH)*100).toFixed(2):0}%`:""}">${cells}</div>
     <div class="fld-pad">
       <span></span><button class="btn2" onclick="fieldStep(0,-1)">▲</button><span></span>
       <button class="btn2" onclick="fieldStep(-1,0)">◀</button><button class="btn2" onclick="fieldStep(0,1)">▼</button><button class="btn2" onclick="fieldStep(1,0)">▶</button>
@@ -3930,6 +3940,11 @@ refreshStart();
     var A=window.__GAME_ASSETS__||{};
     if(A.portraits)Object.assign(PAINTED_PORTRAITS,A.portraits);
     if(battle)renderBattle();else{refreshStart();render();}
+  });
+  loadBg('maps.js',function(){
+    var Mp=window.__GAME_MAPS__||{};
+    Object.assign(CHAPTER_MAPS,Mp);
+    if(S&&S.field&&S.field.active&&!battle)render();
   });
   loadBg('music.js',function(){
     var M=window.__GAME_MUSIC__||{};
