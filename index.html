@@ -1126,7 +1126,7 @@ function render(){
   if(!S)return;
   if(tab==="city"&&fieldActive())tab="map";
   const cityCount=Object.values(S.owners).filter(o=>o==="織田").length;
-  const stageNames=["第一章：桶狹間之戰","第一章：美濃攻略","第一章：上洛","第二章：姊川之戰","第二章：小谷城攻城戰","第二章：一乘谷攻城戰","第二章：三方原之戰","第二章：長篠之戰","第三章：石山合戰","第三章：手取川之戰","第三章：有岡城之戰","第三章：甲州征伐","第三章：天正伊賀之亂","第三章：備中高松城之戰","第三章：本能寺之變","第四章：山崎之戰","第四章：清洲會議・岐阜攻防","第四章：賤岳之戰・前哨","第四章：賤岳決戰・北之庄城","第四章：伊勢攻防・信雄離反","第四章：小牧之戰","第四章：長久手之戰","第五章：四國征伐・阿波上陸","第五章：土佐決戰・元親降伏","第五章：九州救援・岩屋城","第五章：戶次川之戰","第五章：豐前・筑後進軍","第五章：日向進軍・高城之戰","第五章：島津降伏・九州平定","第六章：小田原征伐・山中城","第六章：忍城水攻","第六章：八王子城・關東掃蕩","第六章：小田原城包圍戰","第六章：北條降伏・家康移封","第六章：奧州仕置・會津","第六章：葛西・大崎一揆・天下統一","第六章完結・天下統一自由遊玩"];
+  const stageNames=STAGE_TITLES;
   const fldMode=fieldActive()&&tab==="map";
   let h=`<header class="pt-3 stickyTop${fldMode?" fieldMode":""}">
     <div class="flex items-center gap-2" style="padding-right:52px"><div class="kamon">🍈</div>
@@ -1157,10 +1157,15 @@ const CITY_CHAPTER={kiyosu:1,atsuta:1,inuyama:1,okazaki:1,sunpu:1,gifu:1,nagashi
 const CHAPTER_MAP_NAMES={1:"第一章・尾張美濃",2:"第二章・姊川長篠",3:"第三章・天正風雲",4:"第四章・秀吉崛起",5:"第五章・西國平定",6:"第六章・天下統一"};
 function storyChapter(){const st=S?S.stage:0;return st<3?1:st<8?2:st<15?3:st<22?4:st<29?5:6;}
 function cityVisible(id){if(!id)return false;if((CITY_CHAPTER[id]||6)<=storyChapter())return true;if(S&&S.pos===id)return true;if(S&&S.field&&S.field.march&&S.field.march.target===id)return true;return false;}
-/* v43 攻城門檻：敵城所屬章節未開放（劇情進度未到該章）不可直接攻城，避免跳關；已開放章節與自由遊玩（第六章）維持可攻 */
-function siegeUnlocked(id){return (CITY_CHAPTER[id]||6)<=storyChapter();}
+/* v44 攻城門檻逐關鎖定：敵城以其所屬劇情關卡（stage）開放，進度未到該關不可直接攻城（同章後段關卡敵城也鎖），避免跳關；當前關目標城、已通關關卡城池與自由遊玩（stage36）維持可攻。CITY_STAGE＝各城首次成為劇情目標的 stage（STORY_TARGET 對照）；無劇情關卡的犬山（美濃攻略門戶）與駿府（桶狹間後今川衰弱）以登場的 stage1 為準 */
+const STAGE_TITLES=["第一章：桶狹間之戰","第一章：美濃攻略","第一章：上洛","第二章：姊川之戰","第二章：小谷城攻城戰","第二章：一乘谷攻城戰","第二章：三方原之戰","第二章：長篠之戰","第三章：石山合戰","第三章：手取川之戰","第三章：有岡城之戰","第三章：甲州征伐","第三章：天正伊賀之亂","第三章：備中高松城之戰","第三章：本能寺之變","第四章：山崎之戰","第四章：清洲會議・岐阜攻防","第四章：賤岳之戰・前哨","第四章：賤岳決戰・北之庄城","第四章：伊勢攻防・信雄離反","第四章：小牧之戰","第四章：長久手之戰","第五章：四國征伐・阿波上陸","第五章：土佐決戰・元親降伏","第五章：九州救援・岩屋城","第五章：戶次川之戰","第五章：豐前・筑後進軍","第五章：日向進軍・高城之戰","第五章：島津降伏・九州平定","第六章：小田原征伐・山中城","第六章：忍城水攻","第六章：八王子城・關東掃蕩","第六章：小田原城包圍戰","第六章：北條降伏・家康移封","第六章：奧州仕置・會津","第六章：葛西・大崎一揆・天下統一","第六章完結・天下統一自由遊玩"];
+const CITY_STAGE={kiyosu:0,atsuta:0,inuyama:1,okazaki:0,sunpu:1,gifu:1,nagashima:19,odani:4,ichijodani:5,kyoto:2,ishiyama:8,sakai:0,sawayama:3,hamamatsu:6,nagashino:7,nanao:9,arioka:10,kofu:11,igaueno:12,takamatsu:13,yamazaki:15,kitanosho:18,komakiyama:20,iwakizaki:21,okofune:22,iwaya:24,funai:25,yanagawa:26,kagoshima:27,yamanaka:29,oshijo:30,edo:31,odawara:32,aizuwakamatsu:34};
+function stageChapterOf(st){return st<3?1:st<8?2:st<15?3:st<22?4:st<29?5:6;}
+function stageShort(st){const off=[0,0,3,8,15,22,29][stageChapterOf(st)];return `第${stageChapterOf(st)}章第${st-off+1}關`;}
+function stageLabel(st){return `${stageShort(st)}「${(STAGE_TITLES[st]||"").replace(/^第.章：/,"")}」`;}
+function siegeUnlocked(id){return (CITY_STAGE[id]??0)<=(S?S.stage:0);}
 function siegeLocked(id){return !!(S&&CITY[id]&&S.owners[id]!=="織田"&&!CITY[id].neutral&&!siegeUnlocked(id));}
-function siegeLockText(id){const ch=CITY_CHAPTER[id]||6;return `🔒 ${CITY[id].name}尚未開放攻城：劇情進度到${CHAPTER_MAP_NAMES[ch]}後才可攻打，不能跳關直接攻城。`;}
+function siegeLockText(id){return `🔒 ${CITY[id].name}尚未開放攻城：劇情進度到${stageLabel(CITY_STAGE[id]??0)}後才可攻打，不能跳關直接攻城。`;}
 function siegeBlocked(id){if(!siegeLocked(id))return false;toast(siegeLockText(id));render();return true;}
 const CHAPTER_MAPS={};
 const FIELD_MAP=(()=>{
@@ -1878,7 +1883,7 @@ function clickCity(id){
   const gateHint=gk&&!neighbors(id).some(n=>zoneOf(n)!==zoneOf(id))
     ?`<p class="muted">${gk==="sea"?"⚓ 船路門戶：第五章開放後可由此渡海前往四國・九州。":"🛤️ 跨區陸路門戶：第六章開放後可由此前往關東・奧州。"}</p>`:"";
   if(neighbors(S.pos).includes(id)){
-    if(siegeBlocked(id))return; /* v43 未開放敵城不可直接攻城 */
+    if(siegeBlocked(id))return; /* v44 未開放敵城（逐關鎖定）不可直接攻城 */
     march(id); /* v42 直接移動，不用再問（敵城抵達後城下町有「攻打此城」） */
   }else{
     modal(`<h3 class="text-lg font-black gold">${c.name}（${esc(S.owners[id])}）</h3><p class="my-2">${esc(c.desc)}</p>${gateHint}
@@ -1888,7 +1893,7 @@ function clickCity(id){
   }
 }
 function march(id){
-  if(siegeBlocked(id))return; /* v43 未開放敵城封鎖行軍攻城入口 */
+  if(siegeBlocked(id))return; /* v44 未開放敵城封鎖行軍攻城入口 */
   townPanel=null;S.town=null;townNPCs=[];
   closeModal();
   if(S.food<150){toast("軍糧不足，無法行軍！先在商人處買糧。");render();return;}
@@ -1980,7 +1985,7 @@ function townTiles(){
   if(enemy){
     const locked=siegeLocked(c.id);
     tiles.push({key:"siege",icon:"🔥",name:locked?"攻打此城（未開放）":"攻打此城",hot:!locked,locked,
-      status:locked?`${CHAPTER_MAP_NAMES[CITY_CHAPTER[c.id]||6]}<br>開放後可攻城`:`守軍 ${visibleDefenders(c).length||1} 隊・城防 <b>${S.defs[c.id]}</b>`});
+      status:locked?`${stageShort(CITY_STAGE[c.id]??0)}<br>開放後可攻城`:`守軍 ${visibleDefenders(c).length||1} 隊・城防 <b>${S.defs[c.id]}</b>`});
   }
   const lockStatus=enemy?"敵城不可使用<br>攻陷後開放":null;
   tiles.push({key:"rest",icon:"🛏️",name:"本丸・補兵",locked:enemy,
@@ -2015,7 +2020,7 @@ function viewCity(){
   const c=CITY[S.pos],kind=cityKind(c),own=kind==="own";
   const badge=kind==="own"?'<span class="ownerBadge own">我方城池</span>'
     :kind==="neutral"?'<span class="ownerBadge neutral">中立・可休整</span>'
-    :siegeLocked(c.id)?`<span class="ownerBadge enemy">敵勢力・${CHAPTER_MAP_NAMES[CITY_CHAPTER[c.id]||6]}開放攻城</span>`:'<span class="ownerBadge enemy">敵勢力・只能攻城</span>';
+    :siegeLocked(c.id)?`<span class="ownerBadge enemy">敵勢力・${stageShort(CITY_STAGE[c.id]??0)}開放攻城</span>`:'<span class="ownerBadge enemy">敵勢力・只能攻城</span>';
   const lord=S.lords[c.id];
   const pol=lord?stat(lord,"pol"):40;
   const stats=[
@@ -2079,7 +2084,7 @@ function townPanelHTML(key){
       <button class="btn w-full mt-3" onclick="closeTownPanel();storyBattle(${S.stage})">⚔️ 出陣：${st.name}</button>`;
   }
   if(key==="siege"){
-    if(siegeLocked(c.id))return `<p class="leading-relaxed">${siegeLockText(c.id)}</p><p class="muted mt-2">先推進劇情到該章節，再回來攻打此城。</p>`;
+    if(siegeLocked(c.id))return `<p class="leading-relaxed">${siegeLockText(c.id)}</p><p class="muted mt-2">先推進劇情到該關卡，再回來攻打此城。</p>`;
     const defs=visibleDefenders(c);
     return `<p class="leading-relaxed">攻打<b>${c.name}</b>（${esc(S.owners[c.id])}）。</p>
       <p class="muted my-2">守軍：${defs.map(d=>G[d].name).join("、")||"城兵"}・城防 ${S.defs[c.id]}</p>
@@ -3845,7 +3850,7 @@ function siegeChoice(cityId){
 }
 function siege(cityId,mode){
   if(townBlocked())return;
-  if(siegeBlocked(cityId))return; /* v43 所有直接攻城入口一致封鎖未開放敵城 */
+  if(siegeBlocked(cityId))return; /* v44 所有直接攻城入口一致封鎖未開放敵城 */
   closeModal();S.pos=cityId;const c=CITY[cityId];
   const siegeLv=Math.max(3,3+S.stage*2+(c.def>=750?2:c.def>=600?1:0));
   const defs=visibleDefenders(c);
