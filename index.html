@@ -314,6 +314,11 @@ header.fieldMode .text-lg{font-size:1rem}
 .fld-card .fld-pad{margin:5px 0;gap:4px;grid-template-columns:repeat(3,56px)}
 .fld-card .fld-pad .btn2{padding:5px 0;min-height:34px}
 .fld-card>.grid .btn2{padding:6px 8px;min-height:36px}
+/* v46 城下町AI底圖：說明僅保留標題、地圖上下放大 */
+.fld-grid.townmap{padding:0;background-repeat:no-repeat;background-size:100% 100%;background-color:#6b7c4a}
+.fld-grid.townmap .fld{background:transparent;aspect-ratio:1/1.18}
+.fld-grid.townmap .twn-sign{font-size:10px;padding:1px 6px;bottom:2px}
+.fld-grid.townmap .twn-door{top:auto;bottom:14px;font-size:12px}
 @media (prefers-reduced-motion:reduce){.fld-party,.fld-bob{animation:none}}
 .twn-sign{position:absolute;left:50%;bottom:1px;transform:translateX(-50%);font-size:9px;line-height:1.3;font-weight:800;color:#fff8e6;padding:0 4px;border-radius:4px;white-space:nowrap;pointer-events:none;z-index:5;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .twn-door{position:absolute;left:50%;top:8px;transform:translateX(-50%);font-size:11px;pointer-events:none;z-index:4;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
@@ -1130,7 +1135,7 @@ function render(){
   if(tab==="city"&&fieldActive())tab="map";
   const cityCount=Object.values(S.owners).filter(o=>o==="織田").length;
   const stageNames=STAGE_TITLES;
-  const fldMode=fieldActive()&&tab==="map";
+  const fldMode=(fieldActive()||!!S.town)&&tab==="map"; /* v46 城下町比照野外壓縮上下介面 */
   let h=`<header class="pt-3 stickyTop${fldMode?" fieldMode":""}">
     <div class="flex items-center gap-2" style="padding-right:52px"><div class="kamon">🍈</div>
       <div class="flex-1"><div class="font-black text-lg gold leading-tight">信長野望之吞食天地</div>
@@ -1810,6 +1815,7 @@ function viewTown(){
   });
   townPartyPrev={ids:party.map(m=>m.id),pos:party.map(m=>({x:m.x,y:m.y}))};
   const npcByCell={};townNPCs.forEach(n=>npcByCell[n.x+","+n.y]=n);
+  const townArt=CHAPTER_MAPS.town||null; /* v46 AI城下町底圖，未到齊維持圖塊版 */
   let cells="";
   for(let y=0;y<TOWN_ROWS;y++)for(let x=0;x<TOWN_COLS;x++){
     const here=T.x===x&&T.y===y,adj=Math.abs(T.x-x)+Math.abs(T.y-y)===1;
@@ -1825,17 +1831,15 @@ function viewTown(){
     const cellParty=partyByCell[x+","+y]||[];
     const members=cellParty.map((m,ci)=>
       `<div class="fld-party${m.i===0?" leader":""}${townFacing<0?" flip":""}" data-pid="${m.id}" style="--fx:${m.fx};--fy:${m.fy};--ox:${cellParty.length>1?(ci-(cellParty.length-1)/2)*34:0}%"><div class="fld-bob" style="animation-delay:${(m.i*0.07).toFixed(2)}s"><div class="fld-fig">${figureSVG({id:m.id})}</div></div>${m.i===0?`<span class="fld-pnm">${esc(G[m.id].name)}</span>`:""}</div>`).join("");
-    cells+=`<div class="${cls}" onclick="townTap(${x},${y})" style="cursor:pointer">${townTileSVG(x,y,T.city)}${npcHtml}${members}${mark}${autoWalkMarks("town",x,y)}</div>`;
+    cells+=`<div class="${cls}" onclick="townTap(${x},${y})" style="cursor:pointer">${townArt?"":townTileSVG(x,y,T.city)}${npcHtml}${members}${mark}${autoWalkMarks("town",x,y)}</div>`;
   }
-  return `<div class="card">
-    <h3 class="font-black gold">🏘️ ${esc(c.name)}城下町${badge}</h3>
-    <p class="muted">${esc(c.desc)}<br>走進建築使用設施（宿屋回復兵力・酒館登用・家寶屋・鍛冶屋裝備・道場訓練・市集購物・天守閣政務），撞到町人可聊天；城內不遇敵、不耗軍糧。南門出城${T.fromField?"回野外原地":"回選單"}。</p>
-    <div class="fld-grid zoom" style="grid-template-columns:repeat(${TOWN_COLS},minmax(0,1fr))">${cells}</div>
+  return `<div class="card fld-card">
+    <h3 class="font-black gold"><span>🏘️ ${esc(c.name)}城下町${badge}</span><span class="fld-food">💰 ${S.gold.toLocaleString()}</span></h3>
+    <div class="fld-grid zoom${townArt?" townmap":""}" style="grid-template-columns:repeat(${TOWN_COLS},minmax(0,1fr))${townArt?`;background-image:url(${townArt})`:""}">${cells}</div>
     <div class="fld-pad">
       <span></span><button class="btn2" onclick="townStep(0,-1)">▲</button><span></span>
       <button class="btn2" onclick="townStep(-1,0)">◀</button><button class="btn2" onclick="townStep(0,1)">▼</button><button class="btn2" onclick="townStep(1,0)">▶</button>
     </div>
-    <p class="muted">操作：<b>點街道任意位置隊伍自己走過去；點建築直接走到門口進入、點町人走過去聊天、點南門出城</b>；走動中再點改道、點隊伍停止。方向鈕／方向鍵逐格移動也可。</p>
     ${autoWalk&&autoWalk.kind==="town"?'<button class="btn w-full my-2" onclick="cancelAutoWalkBtn()">🛑 停止移動</button>':""}
     <div class="grid grid-cols-2 gap-2">
       <button class="btn2" onclick="goTab('city')">🏘️ 城下町選單（快速入口）</button>
@@ -3977,7 +3981,7 @@ refreshStart();
   loadBg('maps.js',function(){
     var Mp=window.__GAME_MAPS__||{};
     Object.assign(CHAPTER_MAPS,Mp);
-    if(S&&S.field&&S.field.active&&!battle)render();
+    if(S&&(S.town||(S.field&&S.field.active))&&!battle)render();
   });
   loadBg('music.js',function(){
     var M=window.__GAME_MUSIC__||{};
