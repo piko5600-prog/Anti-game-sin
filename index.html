@@ -275,6 +275,8 @@ button.plate{cursor:pointer;font-family:inherit}
 .fld-target{box-shadow:inset 0 0 0 2px #ff7847,0 0 7px #ff7847;z-index:3}
 .fld-tgt{position:absolute;top:-3px;right:-3px;font-size:10px;line-height:1;z-index:8;filter:drop-shadow(0 0 2px #000)}
 .fld-gate{box-shadow:inset 0 0 0 2px rgba(194,59,46,.85)}
+.fld-path{position:absolute;left:50%;top:50%;width:22%;height:22%;transform:translate(-50%,-50%);border-radius:50%;background:rgba(255,217,74,.85);box-shadow:0 0 4px rgba(0,0,0,.6);pointer-events:none;z-index:4}
+.fld-dest{position:absolute;left:50%;top:6%;transform:translateX(-50%);font-size:13px;line-height:1;z-index:8;pointer-events:none;filter:drop-shadow(0 1px 2px #000);animation:fldBob .38s ease-in-out infinite alternate}
 .fld-gate-ic{position:absolute;top:0;left:0;font-size:13px;line-height:1;z-index:8;filter:drop-shadow(0 1px 2px #000);pointer-events:none}
 .fld-gnm{position:absolute;left:50%;bottom:1px;transform:translateX(-50%);font-size:8px;line-height:1.15;font-weight:700;color:#ffb3a3;text-shadow:0 1px 2px #000,0 0 3px #000;white-space:nowrap;pointer-events:none;z-index:5}
 .fld-party{position:absolute;left:calc(50% + var(--ox,0%));bottom:4%;width:94%;z-index:6;pointer-events:none;transform:translateX(-50%);animation:fldSlide .22s ease-out}
@@ -1263,10 +1265,10 @@ function enterField(){
   S.town=null;townNPCs=[];
   const p=FIELD_CITY_POS[S.pos];
   S.field={active:true,x:p.x,y:p.y,grace:2};fieldTrailHead=null;fieldFacing=1;
-  S.msg="🗺️ 出城行走：點相鄰格或用方向鈕／方向鍵移動，踩到城池格即抵達該城。野外隨機遇敵，勝利可練功賺金並掉落道具・術法卷軸。";
+  S.msg="🗺️ 出城行走：點地圖任意位置，隊伍會自己找路線走過去；點城池直接前往。野外隨機遇敵，勝利可練功賺金並掉落道具・術法卷軸。";
   saveAuto();render();
 }
-function exitField(){if(S.field){S.field.active=false;delete S.field.march;}S.msg="🏯 結束行走，回到"+CITY[S.pos].name+"。";saveAuto();render();}
+function exitField(){stopAutoWalk();if(S.field){S.field.active=false;delete S.field.march;}S.msg="🏯 結束行走，回到"+CITY[S.pos].name+"。";saveAuto();render();}
 function fieldArrive(cid){
   S.pos=cid;if(S.field)S.field.active=false;
   S.msg=`🚶 步行抵達${CITY[cid].name}（${S.owners[cid]}）。`;
@@ -1279,7 +1281,179 @@ function fieldEncounterRate(t,owner,neutral){
   if(owner==="織田")r*=0.75;else if(!neutral)r*=1.15;
   return Math.min(0.32,r);
 }
-function fieldStep(dx,dy){
+
+/* ============ v39 觸控點選自動尋路（野外＋城下町） ============ */
+let autoWalk=null; /* {kind,path:[{x,y}],dest:{x,y},timer,talk} 不入存檔 */
+function stopAutoWalk(){if(autoWalk){clearInterval(autoWalk.timer);autoWalk=null;}}
+function astarPath(sx,sy,tx,ty,passable,costOf){
+  if(sx===tx&&sy===ty)return[];
+  const key=(x,y)=>x+","+y,open=[{x:sx,y:sy,g:0,f:Math.abs(tx-sx)+Math.abs(ty-sy)}];
+  const came=new Map(),gs=new Map([[key(sx,sy),0]]),closed=new Set();
+  while(open.length){
+    let bi=0;for(let i=1;i<open.length;i++)if(open[i].f<open[bi].f)bi=i;
+    const cur=open.splice(bi,1)[0],ck=key(cur.x,cur.y);
+    if(closed.has(ck))continue;closed.add(ck);
+    if(cur.x===tx&&cur.y===ty){
+      const path=[];let k=ck;
+      while(k!==key(sx,sy)){const[a,b]=k.split(",").map(Number);path.unshift({x:a,y:b});k=came.get(k);}
+      return path;
+    }
+    for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){
+      const nx=cur.x+dx,ny=cur.y+dy,nk=key(nx,ny);
+      if(closed.has(nk)||!passable(nx,ny))continue;
+      const g=cur.g+costOf(nx,ny);
+      if(g<(gs.get(nk)??Infinity)){gs.set(nk,g);came.set(nk,ck);
+        open.push({x:nx,y:ny,g,f:g+Math.abs(tx-nx)+Math.abs(ty-ny)});}
+    }
+  }
+  return null;
+}
+function fieldPathTo(tx,ty){
+  const F=S.field;
+  const pass=(x,y)=>{
+    if(!fieldPassable(x,y))return false;
+    const cid=FIELD_CITY_AT[x+","+y];
+    if(cid&&!(x===tx&&y===ty)&&!(x===F.x&&y===F.y)&&!F.march)return false; /* 非目標城不穿越（踩到會進城） */
+    return true;
+  };
+  const cost=(x,y)=>{
+    const t=FIELD_MAP[y][x];
+    let c=t==="="||t==="B"||t==="C"?1:t==="."?1.6:t==="F"?2.2:2.8; /* 街道橋樑優先、山地最後 */
+    const gt=GATE_AT[x+","+y];if(gt&&gateActive(gt))c+=8; /* 柵門能繞就繞 */
+    return c;
+  };
+  return astarPath(F.x,F.y,tx,ty,pass,cost);
+}
+function townPathTo(tx,ty){
+  const T=S.town;
+  const npcCells=new Set(townNPCs.map(n=>n.x+","+n.y));
+  const pass=(x,y)=>{
+    if(!townPassable(x,y)||npcCells.has(x+","+y))return false;
+    if(x===tx&&y===ty)return true;
+    if(townDoorAt(x,y))return false; /* 經過別家門口會誤開設施面板 */
+    if(x===TOWN_GATE.x&&y===TOWN_GATE.y)return false; /* 非目標不穿越南門 */
+    return true;
+  };
+  const cost=(x,y)=>(y===3||y===7||y===11||x===7)?1:1.5; /* 街道優先 */
+  return astarPath(T.x,T.y,tx,ty,pass,cost);
+}
+function startAutoWalk(kind,path,dest,talk){
+  stopAutoWalk();
+  if(!path||!path.length){if(talk)talk();return;}
+  autoWalk={kind,path:path.slice(),dest,talk,timer:setInterval(autoWalkTick,kind==="field"?270:240)};
+  render();
+}
+function autoWalkTick(){
+  const aw=autoWalk;if(!aw)return;
+  const mr=$("modalRoot");
+  if(battle||(mr&&mr.innerHTML)){stopAutoWalk();return;} /* 遇敵/彈窗停下，戰後由玩家再點目的地 */
+  if(aw.kind==="field"){
+    const F=S.field;
+    if(!F||!F.active||S.town){stopAutoWalk();return;}
+    const nxt=aw.path[0];
+    if(!nxt){stopAutoWalk();render();return;}
+    if(Math.abs(nxt.x-F.x)+Math.abs(nxt.y-F.y)!==1){ /* 位置被改動→重算路線 */
+      const p=fieldPathTo(aw.dest.x,aw.dest.y);
+      if(!p||!p.length){stopAutoWalk();render();return;}
+      aw.path=p;return;
+    }
+    aw.path.shift();
+    const bx=F.x,by=F.y;
+    fieldStep(nxt.x-F.x,nxt.y-F.y,true);
+    if(battle){stopAutoWalk();return;}
+    if(S.town||!S.field||!S.field.active){stopAutoWalk();return;} /* 進城/抵達 */
+    if(S.field.x===bx&&S.field.y===by){stopAutoWalk();render();return;} /* 糧不足等被擋 */
+    if(!aw.path.length){const t=aw.talk;stopAutoWalk();if(t)t();else render();}
+  }else{
+    const T=S.town;
+    if(!T){stopAutoWalk();return;}
+    if(townPanel){stopAutoWalk();return;}
+    const nxt=aw.path[0];
+    if(!nxt){stopAutoWalk();return;}
+    if(Math.abs(nxt.x-T.x)+Math.abs(nxt.y-T.y)!==1){
+      const p=townPathTo(aw.dest.x,aw.dest.y);
+      if(!p||!p.length){stopAutoWalk();render();return;}
+      aw.path=p;return;
+    }
+    if(townNPCs.some(n=>n.x===nxt.x&&n.y===nxt.y)){ /* 町人擋路→繞行 */
+      const p=townPathTo(aw.dest.x,aw.dest.y);
+      if(!p||!p.length){stopAutoWalk();toast("🚶 前方被町人擋住，先等一下再點目的地。");render();return;}
+      aw.path=p;return;
+    }
+    aw.path.shift();
+    const bx=T.x,by=T.y;
+    townStep(nxt.x-T.x,nxt.y-T.y,true);
+    if(!S.town){stopAutoWalk();return;} /* 出城 */
+    if(townPanel){stopAutoWalk();return;} /* 到門口開設施 */
+    if(S.town.x===bx&&S.town.y===by){stopAutoWalk();render();return;}
+    if(!aw.path.length){const t=aw.talk;stopAutoWalk();if(t)t();else render();}
+  }
+}
+function fieldGoTo(x,y){
+  const F=S.field;if(!F||!F.active||battle)return;
+  if(x===F.x&&y===F.y){if(autoWalk){stopAutoWalk();toast("🛑 已停止移動。");render();}return;}
+  if(!fieldPassable(x,y)){toast(FIELD_MAP[y][x]==="R"?"🏞️ 河川湍急，請點橋樑或對岸陸地，隊伍會自己找橋過去。":"🌊 那裡是水域，無法前往，請點陸地或城池。");return;}
+  const path=fieldPathTo(x,y);
+  if(!path){toast("🚧 找不到可走的路線（可能被海域隔開，跨區請經門戶城船路行軍）。");return;}
+  const cid=FIELD_CITY_AT[x+","+y];
+  toast(cid?`🚶 前往${CITY[cid].name}（${path.length} 步，每步耗糧 6）…點隊伍或「停止」可停下。`:`🚶 移動中（${path.length} 步）…再點新位置改道，點隊伍停止。`);
+  startAutoWalk("field",path,{x,y});
+}
+function townGoTo(x,y){
+  const T=S.town;if(!T||battle)return;
+  if(x===T.x&&y===T.y){if(autoWalk){stopAutoWalk();toast("🛑 已停止移動。");render();}return;}
+  const npc=townNPCs.find(n=>n.x===x&&n.y===y);
+  if(npc){
+    if(Math.abs(x-T.x)+Math.abs(y-T.y)===1){stopAutoWalk();townStep(x-T.x,y-T.y);return;}
+    /* 走到町人身旁再聊天：挑最近的可達相鄰格 */
+    let best=null;
+    for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){
+      const ax=x+dx,ay=y+dy;
+      if(!townPassable(ax,ay)||townDoorAt(ax,ay)||(ax===TOWN_GATE.x&&ay===TOWN_GATE.y)||townNPCs.some(n=>n.x===ax&&n.y===ay))continue;
+      const p=townPathTo(ax,ay);
+      if(p&&(!best||p.length<best.path.length))best={path:p,dest:{x:ax,y:ay}};
+    }
+    if(!best){toast("🚶 走不到那位町人身旁。");return;}
+    startAutoWalk("town",best.path,best.dest,()=>{const n=townNPCs.find(m=>m.name===npc.name);if(n&&S.town)talkNPC(n);});
+    return;
+  }
+  const b=townBuildingAt(x,y);
+  if(b){ /* 點建築→走到門口開設施 */
+    const[dx,dy]=b.door;
+    if(T.x===dx&&T.y===dy){stopAutoWalk();openTownPanel(b.key);return;}
+    const p=townPathTo(dx,dy);
+    if(!p){toast(`🚶 走不到${b.name}門口。`);return;}
+    toast(`🚶 前往${b.icon}${b.name}…`);
+    startAutoWalk("town",p,{x:dx,y:dy});
+    return;
+  }
+  if(!townPassable(x,y)){
+    /* 牆/裝飾：走到最近的可走相鄰格 */
+    let best=null;
+    for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){
+      const ax=x+dx,ay=y+dy;
+      if(!townPassable(ax,ay)||townDoorAt(ax,ay)||(ax===TOWN_GATE.x&&ay===TOWN_GATE.y)||townNPCs.some(n=>n.x===ax&&n.y===ay))continue;
+      const p=townPathTo(ax,ay);
+      if(p&&(!best||p.length<best.path.length))best={path:p,dest:{x:ax,y:ay}};
+    }
+    if(!best){toast("🚶 那裡走不過去。");return;}
+    startAutoWalk("town",best.path,best.dest);
+    return;
+  }
+  const p=townPathTo(x,y);
+  if(!p){toast("🚶 找不到可走的路線。");return;}
+  startAutoWalk("town",p,{x,y});
+}
+function autoWalkMarks(kind,x,y){
+  if(!autoWalk||autoWalk.kind!==kind)return"";
+  let m="";
+  if(autoWalk.dest.x===x&&autoWalk.dest.y===y)m+='<span class="fld-dest">📍</span>';
+  else if(autoWalk.path.some(p=>p.x===x&&p.y===y))m+='<span class="fld-path"></span>';
+  return m;
+}
+function cancelAutoWalkBtn(){stopAutoWalk();toast("🛑 已停止移動。");render();}
+function fieldStep(dx,dy,fromAuto){
+  if(!fromAuto)stopAutoWalk();
   const F=S.field;if(!F||!F.active||battle)return;
   const nx=F.x+dx,ny=F.y+dy;
   if(nx<0||ny<0||nx>=FIELD_COLS||ny>=FIELD_ROWS)return;
@@ -1308,7 +1482,7 @@ function fieldStep(dx,dy){
   if(Math.random()<rate){saveAuto();randomEncounter();return;}
   saveAuto();render();
 }
-function fieldTap(x,y){const F=S.field;if(!F||!F.active)return;const dx=x-F.x,dy=y-F.y;if(Math.abs(dx)+Math.abs(dy)===1)fieldStep(dx,dy);}
+function fieldTap(x,y){fieldGoTo(x,y);}
 let fieldZoom=true;
 function toggleFieldZoom(){fieldZoom=!fieldZoom;fieldPartyPrev=null;render();}
 function viewField(){
@@ -1344,7 +1518,7 @@ function viewField(){
     const cellParty=partyByCell[x+","+y]||[];
     const members=cellParty.map((m,ci)=>
       `<div class="fld-party${m.i===0?" leader":""}${fieldFacing<0?" flip":""}" data-pid="${m.id}" style="--fx:${m.fx};--fy:${m.fy};--ox:${cellParty.length>1?(ci-(cellParty.length-1)/2)*34:0}%"><div class="fld-bob" style="animation-delay:${(m.i*0.07).toFixed(2)}s"><div class="fld-fig">${figureSVG({id:m.id})}</div></div>${m.i===0&&fieldZoom?`<span class="fld-pnm">${esc(G[m.id].name)}</span>`:""}</div>`).join("");
-    cells+=`<div class="${cls}" ${adj?`onclick="fieldTap(${x},${y})" style="cursor:pointer"`:''} title="${cid?esc(CITY[cid].name):''}">${fieldTileSVG(x,y,fieldZoom)}${members}${mark}</div>`;
+    cells+=`<div class="${cls}" onclick="fieldTap(${x},${y})" style="cursor:pointer" title="${cid?esc(CITY[cid].name):''}">${fieldTileSVG(x,y,fieldZoom)}${members}${mark}${autoWalkMarks("field",x,y)}</div>`;
   }
   let marchHint="";
   if(F.march){const tp=FIELD_CITY_POS[F.march.target],dx=tp.x-F.x,dy=tp.y-F.y,dist=Math.abs(dx)+Math.abs(dy);
@@ -1358,7 +1532,8 @@ function viewField(){
       <span></span><button class="btn2" onclick="fieldStep(0,-1)">▲</button><span></span>
       <button class="btn2" onclick="fieldStep(-1,0)">◀</button><button class="btn2" onclick="fieldStep(0,1)">▼</button><button class="btn2" onclick="fieldStep(1,0)">▶</button>
     </div>
-    <p class="muted">操作：點棋盤上相鄰格、方向鈕，或鍵盤方向鍵／WASD；出戰編成隊伍會排成一列跟隨領隊。戰鬥勝利後會回到野外原地；戰敗或撤退將退回清洲城。</p>
+    <p class="muted">操作：<b>手指點地圖任意位置（或城池），隊伍會自己找路線走過去</b>（優先走街道橋樑、避開水域）；走動中再點新位置改道，點隊伍或按停止停下。方向鈕／方向鍵／WASD 逐格移動也可。遇敵或柵門攔路會停下戰鬥，戰後再點目的地續走；戰敗或撤退將退回清洲城。</p>
+    ${autoWalk&&autoWalk.kind==="field"?'<button class="btn w-full my-2" onclick="cancelAutoWalkBtn()">🛑 停止移動</button>':""}
     <div class="grid grid-cols-2 gap-2">
       <button class="btn2" onclick="toggleFieldZoom()">${fieldZoom?"🗺️ 切換全圖檢視":"🔍 切換放大檢視"}</button>
       <button class="btn2" onclick="exitField()">${F.march?`🚩 放棄行軍（回${esc(CITY[S.pos].name)}）`:`🏯 結束行走（回${esc(CITY[S.pos].name)}）`}</button>
@@ -1539,6 +1714,7 @@ function townPartyPos(){
 }
 /* ---- 進出城與移動 ---- */
 function enterTown(cid,fx,fy,fromField){
+  stopAutoWalk();
   const c=CITY[cid];
   if(!c||cityKind(c)==="enemy")return false;
   S.pos=cid;if(S.field)S.field.active=false;
@@ -1548,6 +1724,7 @@ function enterTown(cid,fx,fy,fromField){
   saveAuto();render();return true;
 }
 function exitTown(){
+  stopAutoWalk();
   const T=S.town;if(!T)return;
   const cid=T.city;S.town=null;townNPCs=[];townTrail=[];townTrailHead=null;
   if(T.fromField){
@@ -1558,7 +1735,8 @@ function exitTown(){
   }
   saveAuto();render();
 }
-function townStep(dx,dy){
+function townStep(dx,dy,fromAuto){
+  if(!fromAuto)stopAutoWalk();
   const T=S.town;if(!T||battle)return;
   const nx=T.x+dx,ny=T.y+dy;
   const npc=townNPCs.find(n=>n.x===nx&&n.y===ny);
@@ -1576,15 +1754,7 @@ function townStep(dx,dy){
   const door=townDoorAt(nx,ny);
   if(door)openTownPanel(door.key);
 }
-function townTap(x,y){
-  const T=S.town;if(!T)return;
-  const dx=x-T.x,dy=y-T.y;
-  if(Math.abs(dx)+Math.abs(dy)===1){townStep(dx,dy);return;}
-  const b=townBuildingAt(x,y),door=townDoorAt(x,y);
-  if(b)toast(`${b.icon} ${b.name}：走到門口（招牌下方）進入。`);
-  else if(door)toast(`${door.icon} ${door.name}的門口，走過去即可進入。`);
-  else if(x===TOWN_GATE.x&&y===TOWN_GATE.y)toast("🚪 南門：走過去出城回野外。");
-}
+function townTap(x,y){townGoTo(x,y);}
 function viewTown(){
   const T=S.town,c=CITY[T.city],kind=cityKind(c);
   const badge=kind==="own"?'<span class="ownerBadge own">我方城池</span>':'<span class="ownerBadge neutral">中立・可休整</span>';
@@ -1614,7 +1784,7 @@ function viewTown(){
     const cellParty=partyByCell[x+","+y]||[];
     const members=cellParty.map((m,ci)=>
       `<div class="fld-party${m.i===0?" leader":""}${townFacing<0?" flip":""}" data-pid="${m.id}" style="--fx:${m.fx};--fy:${m.fy};--ox:${cellParty.length>1?(ci-(cellParty.length-1)/2)*34:0}%"><div class="fld-bob" style="animation-delay:${(m.i*0.07).toFixed(2)}s"><div class="fld-fig">${figureSVG({id:m.id})}</div></div>${m.i===0?`<span class="fld-pnm">${esc(G[m.id].name)}</span>`:""}</div>`).join("");
-    cells+=`<div class="${cls}" onclick="townTap(${x},${y})" style="cursor:pointer">${townTileSVG(x,y,T.city)}${npcHtml}${members}${mark}</div>`;
+    cells+=`<div class="${cls}" onclick="townTap(${x},${y})" style="cursor:pointer">${townTileSVG(x,y,T.city)}${npcHtml}${members}${mark}${autoWalkMarks("town",x,y)}</div>`;
   }
   return `<div class="card">
     <h3 class="font-black gold">🏘️ ${esc(c.name)}城下町${badge}</h3>
@@ -1624,7 +1794,8 @@ function viewTown(){
       <span></span><button class="btn2" onclick="townStep(0,-1)">▲</button><span></span>
       <button class="btn2" onclick="townStep(-1,0)">◀</button><button class="btn2" onclick="townStep(0,1)">▼</button><button class="btn2" onclick="townStep(1,0)">▶</button>
     </div>
-    <p class="muted">操作：點相鄰格、方向鈕，或鍵盤方向鍵／WASD；出戰編成隊伍排成一列跟隨領隊。</p>
+    <p class="muted">操作：<b>點街道任意位置隊伍自己走過去；點建築直接走到門口進入、點町人走過去聊天、點南門出城</b>；走動中再點改道、點隊伍停止。方向鈕／方向鍵逐格移動也可。</p>
+    ${autoWalk&&autoWalk.kind==="town"?'<button class="btn w-full my-2" onclick="cancelAutoWalkBtn()">🛑 停止移動</button>':""}
     <div class="grid grid-cols-2 gap-2">
       <button class="btn2" onclick="goTab('city')">🏘️ 城下町選單（快速入口）</button>
       <button class="btn2" onclick="exitTown()">🚪 出城${T.fromField?"（回野外）":"（回選單）"}</button>
@@ -2788,7 +2959,7 @@ function startMarch(stage){
   if(S.pos===target){storyAssault(stage);return;}
   const p=FIELD_CITY_POS[S.pos];
   S.field={active:true,x:p.x,y:p.y,grace:2,march:{stage:stage,target:target}};
-  S.msg=`🚩 出征行軍：率軍前往${CITY[target].name}！在地圖上點相鄰格（或方向鍵）移動，抵達${CITY[target].name}後點「發動攻勢」。途中每步耗糧 6，小心盜匪與關卡士兵；行軍中無法使用城下町設施。`;
+  S.msg=`🚩 出征行軍：率軍前往${CITY[target].name}！點目標城（或地圖任意位置）隊伍會自動尋路行軍，抵達${CITY[target].name}後點「發動攻勢」。途中每步耗糧 6，小心盜匪與關卡士兵；行軍中無法使用城下町設施。`;
   tab="map";saveAuto();render();
 }
 function storyAssault(stage){
